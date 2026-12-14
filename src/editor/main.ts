@@ -1,5 +1,5 @@
-import '../ui/styles/fonts.css';
-import '../ui/styles/tokens.css';
+// 편집기는 게임의 도트 글꼴 대신 읽기 좋은 Pretendard를 쓴다 (쓰인 글자 조각만 내려받는 동적 서브셋)
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './editor.css';
 import { publishChanges, type PublishResult } from './github';
 import { classifyStored, LIVE, loadBases, loadPatch, PATCH_KEY, saveBases, savePatch } from './store';
@@ -89,6 +89,19 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: stri
   if (text !== undefined) e.textContent = text;
   return e;
 }
+/** 선 아이콘 (Lucide 모양, 한 굵기) */
+const ICONS: Record<'chevron' | 'external', string> = {
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+};
+function icon(name: keyof typeof ICONS): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'ed-ico');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = ICONS[name];
+  return svg;
+}
 function btn(label: string, cls: string, on: () => void): HTMLButtonElement {
   const b = el('button', cls, label);
   b.type = 'button';
@@ -150,7 +163,7 @@ function say(text: string, kind: 'ok' | 'warn' = 'ok'): void {
 const title = el('h1', 'ed-title', '문구 편집기');
 const search = el('input', 'ed-search');
 search.type = 'search';
-search.placeholder = '검색: 대사·경로·손님 이름';
+search.placeholder = '검색: 대사·손님 이름·경로  ( / )';
 search.setAttribute('aria-label', '문구 검색');
 search.addEventListener('input', () => { state.query = search.value.trim().toLowerCase(); state.limit = 60; if (state.mode === 'script') renderSide(); renderList(); });
 const changedToggle = el('label', 'ed-check');
@@ -163,21 +176,36 @@ status.setAttribute('aria-live', 'polite');
 
 const actions = el('div', 'ed-actions');
 const previewLink = el('a', 'ed-btn ed-btn--accent', '게임에서 미리보기');
+previewLink.append(icon('external'));
 previewLink.href = './?edited=1';
 previewLink.target = '_blank';
 previewLink.rel = 'noopener';
 previewLink.title = '이 브라우저에 저장된 수정 내용으로 게임을 새 탭에서 엽니다';
 const publishBtn = btn('게임에 반영(게시)', 'ed-btn ed-btn--primary', () => openPublish());
 publishBtn.title = '수정한 글을 저장소의 게임 데이터에 올려, 배포된 게임 전체에 반영합니다';
-actions.append(
-  publishBtn,
-  previewLink,
-  btn('패치 복사', 'ed-btn', () => void copyPatch()),
-  btn('패치 내려받기', 'ed-btn', downloadPatch),
-  btn('수정된 JSON 내려받기', 'ed-btn', downloadFiles),
-  btn('불러오기', 'ed-btn', () => importDialog.showModal()),
-  btn('모두 되돌리기', 'ed-btn ed-btn--danger', resetAll),
+// 자주 쓰지 않는 파일 도구는 메뉴 하나로 접는다
+const more = el('details', 'ed-menu');
+const moreSum = el('summary', 'ed-btn', '파일·되돌리기');
+moreSum.append(icon('chevron'));
+const moreList = el('div', 'ed-menu__list');
+const close = (fn: () => void) => () => { more.open = false; fn(); };
+moreList.append(
+  btn('패치 복사', 'ed-btn', close(() => void copyPatch())),
+  btn('패치 내려받기', 'ed-btn', close(downloadPatch)),
+  btn('수정된 JSON 내려받기', 'ed-btn', close(downloadFiles)),
+  btn('패치 불러오기…', 'ed-btn', close(() => importDialog.showModal())),
+  el('div', 'ed-menu__sep'),
+  btn('모두 원문으로 되돌리기…', 'ed-btn ed-btn--danger', close(resetAll)),
 );
+more.append(moreSum, moreList);
+document.addEventListener('click', (e) => { if (more.open && !more.contains(e.target as Node)) more.open = false; });
+actions.append(previewLink, publishBtn, more);
+// "/" 로 검색 칸 (글을 고치는 중이 아닐 때)
+document.addEventListener('keydown', (e) => {
+  const t = e.target as HTMLElement | null;
+  if (e.key === '/' && !(t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT'))) { e.preventDefault(); search.focus(); search.select(); }
+  if (e.key === 'Escape' && t === search && search.value) { search.value = ''; search.dispatchEvent(new Event('input')); }
+});
 const modeSeg = el('div', 'ed-seg');
 modeSeg.setAttribute('role', 'group');
 modeSeg.setAttribute('aria-label', '보기');
@@ -267,6 +295,11 @@ function autosize(t: HTMLTextAreaElement): void {
   t.style.height = 'auto';
   t.style.height = `${t.scrollHeight + 2}px`;
 }
+/** 글꼴(Pretendard)이 늦게 오거나 창 폭이 바뀌면 줄바꿈이 달라지므로 칸 높이를 다시 잰다 */
+function resizeAll(): void { for (const t of document.querySelectorAll<HTMLTextAreaElement>('.ed-ta')) autosize(t); }
+void document.fonts?.ready.then(resizeAll);
+let resizeTimer = 0;
+window.addEventListener('resize', () => { window.clearTimeout(resizeTimer); resizeTimer = window.setTimeout(resizeAll, 120); });
 
 /** 글 하나를 고치는 칸 (목록·대본 공용). row는 수정 여부 표시(data-changed)를 받는 바깥 요소 */
 function editorFor(r: Row, row: HTMLElement, ariaLabel: string): HTMLElement {
@@ -295,7 +328,7 @@ function editorFor(r: Row, row: HTMLElement, ariaLabel: string): HTMLElement {
     warn.hidden = warn.textContent === '';
     reset.hidden = !changed;
     orig.hidden = !changed;
-    orig.textContent = changed ? `원문: ${r.leaf.text}` : '';
+    orig.textContent = changed ? r.leaf.text : '';
   };
   const onInput = (): void => {
     setText(r, ta.value);
@@ -314,7 +347,7 @@ function buildRow(r: Row): HTMLElement {
   row.dataset.changed = String(isChanged(r.id));
   const meta = el('div', 'ed-row__meta');
   const head = el('div', 'ed-row__head');
-  head.append(el('span', 'ed-row__sec', r.label.section));
+  head.append(el('span', 'ed-row__sec', r.label.section), el('span', 'ed-mark', '수정됨'));
   if (isNarration(r.leaf.text)) {
     const tag = el('span', 'ed-tag', '지문');
     tag.title = '"> "로 시작하는 글은 대사가 아니라 장면 묘사로 나옵니다. 맨 앞의 "> "는 지우지 마세요.';
@@ -357,9 +390,11 @@ function buildLine(line: ScriptLine): HTMLElement {
   row.dataset.changed = String(isChanged(r.id));
   const who = el('div', 'ed-line__who');
   // 상황 이름: 손님·연락처·수칙은 "인사 › 맞았을 때"처럼 뜻이 있다. UI 문구 경로(afternoon › intro › 1번째)는 감춘다
-  const what = r.leaf.file === 'strings' ? '' : r.leaf.file === 'rules' ? r.label.section : r.label.name;
+  let what = r.leaf.file === 'strings' ? '' : r.leaf.file === 'rules' ? r.label.section : r.label.name;
+  what = what.replace(/^속마음 › /, ''); // 왼쪽 이름이 이미 "속마음"이다
   who.append(el('b', '', line.who));
   if (what) who.append(el('span', 'ed-line__what', what));
+  who.append(el('span', 'ed-mark', '수정됨'));
   who.title = r.id;
   row.append(who, editorFor(r, row, `${line.who} · ${r.label.name}`));
   return row;
