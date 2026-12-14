@@ -298,11 +298,13 @@ export type Phase =
   | { kind: 'ending'; ending: EndingId }
   | { kind: 'badEnding' };
 
-export type EndingId =
-  | 'display' | 'resign' | 'regulars' // 진열 · 퇴사 · 단골의 값
-  | 'sisterDoor' | 'twinDisplay' // 한서진에게 문자했지만 조건이 부족했을 때
-  | 'topSeller' | 'tenure' | 'emptyBook' // 플레이 결과(매출·무사고·단골 수)
-  | 'marsh' | 'baek' | 'faceless'; // 새벽 단골과의 결말
+/**
+ * 결말 셋 (docs/STORY_REVISION.md §3). 배드엔딩(마감)은 badEnding 단계가 따로 맡는다.
+ * - display 진열: 마지막에 "네" — 서윤과 자리를 바꾼다
+ * - recommend 추천: 거절하고 퇴근 — 살아 나오지만 다음 사람을 추천하라는 연락을 받는다 (가장 가까운 새벽 단골이 배웅하는 변형)
+ * - regulars 값: 단서와 단골을 모아 서윤을 동생에게 "판다" (저장된 엔딩 도장과 맞추려고 id는 그대로)
+ */
+export type EndingId = 'display' | 'recommend' | 'regulars';
 
 export interface EncounterState {
   customerId: string;

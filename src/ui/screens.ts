@@ -311,7 +311,7 @@ export function endingScreen(host: HTMLElement, o: { onRestart: () => void; onLo
 }
 
 /** 3일차 엔딩: 진열 · 퇴사 · 단골의 값. 도장(본 엔딩)과 처음부터 버튼 */
-export const ENDING_IDS = ['display', 'resign', 'regulars', 'sisterDoor', 'twinDisplay', 'topSeller', 'tenure', 'emptyBook', 'marsh', 'baek', 'faceless', 'bad'] as const;
+export const ENDING_IDS = ['display', 'recommend', 'regulars', 'bad'] as const;
 const endingTitle = (id: string): string => t(id === 'bad' ? 'ending.bad.title' : `ending.${id}.title`);
 
 export function finalEndingScreen(host: HTMLElement, o: { ending: string; trophies: string[]; onRestart: () => void }): Overlay {

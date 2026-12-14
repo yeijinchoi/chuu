@@ -3,7 +3,7 @@ import { classifyProposal } from '../../src/core/reactions';
 import { applicableRules, checkChoice } from '../../src/core/rules';
 import type { Game } from '../../src/core/game';
 import type { CloseId, CustomerDef, GreetStyle, ProbeId } from '../../src/core/types';
-import { dawnBond, leaveEnding, TOP_SELLER_REVENUE, yesEnding } from '../../src/core/plot';
+import { dawnBond, leaveEnding, yesEnding } from '../../src/core/plot';
 import { act, ctxOf, customer, data, encOf, newGame, registered, rightDrink, st, txt } from './helpers';
 
 const PROBES: ProbeId[] = ['askCategory', 'askOccasion', 'observe', 'askBudget'];
@@ -139,7 +139,7 @@ describe('2~5일차', () => {
     expect(st(g).phase).toEqual({ kind: 'ending', ending: 'regulars' });
   });
 
-  it('조건이 부족하면 서윤이 힌트를 주고 진열·퇴사만 남는다', () => {
+  it('조건이 부족하면 서윤이 힌트를 주고 진열·추천만 남는다', () => {
     const g = newGame(15);
     st(g).day = 5;
     st(g).phase = { kind: 'finale', allyTried: false };
@@ -150,7 +150,7 @@ describe('2~5일차', () => {
     const acts = g.availableActions().map((a) => (a.type === 'finale' ? a.choice : a.type)).sort();
     expect(acts).toEqual(['leave', 'yes']);
     const end = act(g, { type: 'finale', choice: 'yes' });
-    expect(end.some((e) => e.type === 'ending' && e.ending === 'twinDisplay')).toBe(true);
+    expect(end.some((e) => e.type === 'ending' && e.ending === 'display')).toBe(true);
   });
 
   it('협력자가 아니면 문자 선택지가 없다', () => {
@@ -161,7 +161,7 @@ describe('2~5일차', () => {
     st(g).violations = 1;
     st(g).cards['hanyeoreum'] = registered('hanyeoreum', 'afternoon');
     const end = act(g, { type: 'finale', choice: 'leave' });
-    expect(end.some((e) => e.type === 'ending' && e.ending === 'resign')).toBe(true);
+    expect(end.some((e) => e.type === 'ending' && e.ending === 'recommend')).toBe(true);
   });
 
   it('날짜별 일정이 5일 모두 정의돼 있고, 마지막 날만 finale', () => {
@@ -171,59 +171,41 @@ describe('2~5일차', () => {
   });
 });
 
-describe('엔딩 분기', () => {
+describe('엔딩 분기 (진열 · 추천 · 값 + 배드)', () => {
   const finaleGame = (seed: number) => {
     const g = newGame(seed);
-    st(g).day = 3;
+    st(g).day = 5;
     st(g).composure = 100;
     st(g).phase = { kind: 'finale', allyTried: false };
     return g;
   };
 
-  it('"…네": 기본은 진열, 매출이 높으면 실적 1위, 한서진에게 문자한 뒤에는 자매 진열', () => {
-    const g = finaleGame(21);
-    expect(yesEnding(ctxOf(g), false)).toBe('display');
-    st(g).totalRevenue = TOP_SELLER_REVENUE;
-    expect(yesEnding(ctxOf(g), false)).toBe('topSeller');
-    expect(yesEnding(ctxOf(g), true)).toBe('twinDisplay');
+  it('"…네"는 언제나 진열, "퇴근할게요"는 언제나 추천', () => {
+    expect(yesEnding()).toBe('display');
+    expect(leaveEnding()).toBe('recommend');
   });
 
-  it('"퇴근할게요": 기본 퇴사 → 빈 명부 → 정규직 전환 → 새벽 단골 순으로 우선', () => {
+  it('추천 엔딩: 가장 가까운 새벽 단골이 배웅하러 나온다 (변형 장면, 엔딩 도장은 같다)', () => {
     const g = finaleGame(22);
-    st(g).violations = 1; // 무사고가 아니다
-    st(g).cards['hanyeoreum'] = registered('hanyeoreum', 'afternoon');
-    expect(leaveEnding(ctxOf(g), false)).toBe('resign');
-    st(g).cards = {};
-    expect(leaveEnding(ctxOf(g), false)).toBe('emptyBook');
-    st(g).violations = 0;
-    st(g).totalViolations = 0;
-    expect(leaveEnding(ctxOf(g), false)).toBe('tenure');
-    st(g).composure = 60;
-    expect(leaveEnding(ctxOf(g), false)).toBe('emptyBook');
+    expect(dawnBond(ctxOf(g))).toBeNull();
     st(g).cards['baek'] = registered('baek', 'dawn', { tier: 'vip', score: 7 });
     st(g).cards['marsh'] = registered('marsh', 'dawn', { tier: 'vip', score: 9 });
     expect(dawnBond(ctxOf(g))).toBe('marsh');
-    expect(leaveEnding(ctxOf(g), false)).toBe('marsh');
-    st(g).cards['marsh'] = registered('marsh', 'dawn', { tier: 'vip', score: 5 });
-    expect(leaveEnding(ctxOf(g), false)).toBe('baek');
-    expect(leaveEnding(ctxOf(g), true)).toBe('sisterDoor');
+    const ev = act(g, { type: 'finale', choice: 'leave' });
+    expect(ev.some((e) => e.type === 'ending' && e.ending === 'recommend')).toBe(true);
+    const bondLines = (data.strings as { ending: { recommend: { bond: Record<string, string[]> } } }).ending.recommend.bond.marsh!;
+    const said = ev.flatMap((e) => (e.type === 'line' ? [e.text] : []));
+    expect(said.some((t) => bondLines.some((b) => b.endsWith(t)))).toBe(true);
   });
 
-  it('모든 엔딩에 제목·마무리·장면이 있다', () => {
-    const ids = ['display', 'resign', 'regulars', 'sisterDoor', 'twinDisplay', 'topSeller', 'tenure', 'emptyBook', 'marsh', 'baek', 'faceless'];
-    const ending = (data.strings as { ending: Record<string, { title: string; final: string; scene: string[] }> }).ending;
-    for (const id of ids) {
+  it('모든 엔딩에 제목·부제·장면이 있고, 추천 엔딩은 새벽 단골 셋의 변형과 마무리를 갖는다', () => {
+    const ending = (data.strings as { ending: Record<string, { title: string; final: string; scene: string[]; coda?: string[]; bond?: Record<string, string[]> }> }).ending;
+    for (const id of ['display', 'recommend', 'regulars']) {
       expect(ending[id]?.title, id).toBeTruthy();
       expect(ending[id]?.final, id).toBeTruthy();
-      expect(ending[id]?.scene.length, id).toBeGreaterThan(3);
+      expect(ending[id]?.scene.length, id).toBeGreaterThan(1);
     }
-  });
-
-  it('게임 안에서 끝까지 가면 선택한 엔딩 이벤트가 나온다', () => {
-    const g = finaleGame(23);
-    st(g).cards['faceless'] = registered('faceless', 'dawn', { tier: 'vip', score: 6 });
-    const ev = act(g, { type: 'finale', choice: 'leave' });
-    expect(ev.some((e) => e.type === 'ending' && e.ending === 'faceless')).toBe(true);
-    expect(st(g).phase).toEqual({ kind: 'ending', ending: 'faceless' });
+    expect(ending.recommend?.coda?.length).toBeGreaterThan(2);
+    for (const b of ['marsh', 'baek', 'faceless']) expect(ending.recommend?.bond?.[b]?.length, b).toBeGreaterThan(1);
   });
 });
