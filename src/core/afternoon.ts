@@ -1,5 +1,5 @@
 import { DAY_PEOPLE, TEMPLATES, dayDef, productById } from './data';
-import { ask, choose, clock, enter, leave, like, look, message, opts, probing, say, scene, shuffled, step, tip } from './parts';
+import { ask, choose, clock, enter, guide, leave, like, look, message, opts, probing, say, scene, shuffled, step, tip } from './parts';
 import { SCORE, SMALL, VIP_START } from './rules';
 import type { CutId, DayPerson, Flow, KeptCard, KeptId, Probe, State, TemplateId } from './types';
 
@@ -43,6 +43,7 @@ export function* dayVisit(s: State, id: DayPerson): Flow {
   yield* say(s, p.enter);
 
   yield* tip(s, 'greet');
+  if (!p.fixed) yield* guide(s, 'vip');
   const g = yield* choose(`${id}.greet`, 'greet', opts('bright', 'nod', 'direct'));
   yield* like(s, g === p.greetMatch ? SCORE.greetMatch : SCORE.greetMiss);
   yield* say(s, p.greet[g] ?? []);
@@ -68,6 +69,7 @@ export function* dayVisit(s: State, id: DayPerson): Flow {
   yield* tip(s, 'propose');
   yield* offering(s, id);
   yield* step(s, 'close');
+  yield* guide(s, 'close');
   const added = yield* checkout(s, id);
   if (p.fixed && p.keep) yield* keeping(s, id, added);
 

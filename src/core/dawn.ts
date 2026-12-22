@@ -1,5 +1,5 @@
 import { SEEKER, STORY, keptDef, nightDef } from './data';
-import { ask, choose, clock, deepen, enter, leave, look, message, opts, probing, say, scene, step, tip, violate, type Cues } from './parts';
+import { ask, choose, clock, deepen, enter, guide, leave, look, message, opts, probing, say, scene, step, tip, violate, type Cues } from './parts';
 import { HOLD_MAX, NIGHT_TIMES } from './rules';
 import type { Flow, KeptCard, KeptId, NightPerson, NotePage, Option, Outcome, State } from './types';
 
@@ -65,6 +65,7 @@ export function* nightVisit(s: State, id: NightPerson, at: string): Flow {
   const cuts = NIGHT_CUTS[id];
   yield* arrive(s, id, at, p.sprite, false);
   yield* say(s, p.enter, cuts.enter);
+  yield* guide(s, 'night');
   const g = yield* choose(`${id}.greet`, 'greet', opts('bright', 'nod', 'direct'));
   if (g === 'bright') yield* deepen(s);
   yield* say(s, p.greet[g] ?? []);
@@ -95,6 +96,7 @@ export function* nightVisit(s: State, id: NightPerson, at: string): Flow {
   }
 
   yield* step(s, 'close');
+  yield* guide(s, 'deal');
   const d = yield* deal(s, id);
   yield* leave(s, p.leave);
   if (d === 'tell' && p.gone) yield* say(s, p.gone, cuts.gone);

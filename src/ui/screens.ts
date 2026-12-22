@@ -128,6 +128,32 @@ export function nameScreen(host: HTMLElement, onDone: (name: string) => void): O
 }
 
 /**
+ * 1일차 튜토리얼 쪽지: 로즈가 붙여 둔 설명. 넘겨야 다음으로 간다.
+ * 장면을 가리지 않게 작은 종이 한 장만 뜨고, 설명하는 자리(target)에 테두리가 켜진다.
+ */
+export function guideScreen(host: HTMLElement, o: { title: string; text: string; targets: HTMLElement[]; onDone: () => void; onSkip: () => void }): Overlay {
+  const root = el('div', 'guide');
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-label', `${t('guide.from')} · ${o.title}`);
+  const paper = el('div', 'guide__paper');
+  // 한 문장이 한 줄이다. 길게 붙어 있으면 읽지 않고 넘기게 된다
+  paper.append(el('div', 'guide__from', t('guide.from')), el('div', 'guide__title', o.title), ...o.text.split(/(?<=[.?!]) /).map((x) => el('p', 'guide__line', x)));
+  const ok = button('btn guide__ok', '', o.onDone);
+  ok.append(el('span', 'btn__key', `[${t('title.keyEnter')}]`), document.createTextNode(` ${t('guide.ok')}`));
+  const row = el('div', 'guide__row');
+  const skip = button('guide__skip', t('guide.skip'), o.onSkip);
+  row.append(skip, ok);
+  root.append(paper, row);
+  const ov = mount(host, root);
+  o.targets.forEach((x) => x.classList.add('is-guided'));
+  const born = performance.now();
+  // 대사를 넘기던 키가 이어져 쪽지까지 넘기지 않게 잠깐 기다린다
+  ov.key = (e) => { if ((e.key !== 'Enter' && e.key !== ' ') || document.activeElement === skip) return false; e.preventDefault(); if (!e.repeat && performance.now() - born > 350) o.onDone(); return true; };
+  ov.close = () => { o.targets.forEach((x) => x.classList.remove('is-guided')); root.remove(); };
+  return ov;
+}
+
+/**
  * RulesNote: 크림색 종이 쪽지(−2°). 새벽 쪽지는 한 단계 어두운 종이.
  * 종이는 스크롤하지 않는다: 줄을 채우다 넘치면 다음 장으로 넘긴다(장 수는 화면 크기에 맞춰 잰다).
  */

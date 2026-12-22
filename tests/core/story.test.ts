@@ -334,3 +334,11 @@ describe('아무렇게나 해도 끝까지 간다', () => {
     }
   });
 });
+
+describe('로즈의 쪽지', () => {
+  it('1일차에 처음 해 보는 일마다 한 번씩, 하는 순서대로 나온다', () => {
+    const { g } = play({}, 1);
+    const ids = g.state.tips.filter((x) => x.day === 1).map((x) => x.id);
+    expect(ids).toEqual(['texting', 'goal', 'greet', 'probe', 'propose', 'close', 'keep', 'vip', 'serve', 'addon', 'night', 'drawer', 'deal', 'report']);
+  });
+});

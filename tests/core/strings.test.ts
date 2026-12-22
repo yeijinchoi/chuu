@@ -18,7 +18,7 @@ describe('UI 문구', () => {
     for (const id of ['texting', 'recall']) expect(typeof at(`tips.${id}`), id).toBe('string');
     for (const x of ['dealGloves', 'dealNecklace', 'dealTie']) for (const id of ['tell', 'hide', 'back', 'hold']) expect(typeof at(`choices.${x}.${id}`), `${x}.${id}`).toBe('string');
     expect(typeof at('choices.prompt.heosu')).toBe('string');
-    for (const m of src.matchAll(/tip\(s, '(\w+)'\)/g)) expect(typeof at(`tips.${m[1]}`), m[1]).toBe('string');
+    for (const m of src.matchAll(/(?:tip|guide)\(s, '(\w+)'\)/g)) for (const k of ['tips', 'tipNames']) expect(typeof at(`${k}.${m[1]}`), `${k}.${m[1]}`).toBe('string');
     for (const m of src.matchAll(/type: 'toast', key: '(\w+)'/g)) expect(typeof at(`toast.${m[1]}`), m[1]).toBe('string');
     for (const m of src.matchAll(/'(\w+)', opts\(([^)]*)\)/g)) for (const id of (m[2] as string).match(/\w+/g) ?? []) expect(typeof at(`choices.${m[1]}.${id}`), `${m[1]}.${id}`).toBe('string');
     for (const m of src.matchAll(/why: '(\w+)'/g)) expect(typeof at(`choices.why.${m[1]}`), m[1]).toBe('string');

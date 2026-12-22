@@ -771,7 +771,7 @@ export class Phone {
     }
     return [...s.tips].reverse().map((n) => {
       const text = t(`tips.${n.id}`);
-      return { id: n.id, title: text.length > 14 ? `${text.slice(0, 14)}…` : text, lines: [{ n: 0, text }], day: n.day, shift: ['drawer', 'pack', 'hold'].includes(n.id) ? 'dawn' : 'afternoon', at: n.at };
+      return { id: n.id, title: t(`tipNames.${n.id}`), lines: text.split(/(?<=[.?!]) /).map((x) => ({ n: 0, text: x })), day: n.day, shift: ['night', 'drawer', 'deal', 'report', 'pack', 'hold'].includes(n.id) ? 'dawn' : 'afternoon', at: n.at };
     });
   }
 

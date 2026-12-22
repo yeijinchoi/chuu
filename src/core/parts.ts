@@ -66,6 +66,9 @@ export function* tip(s: State, id: string): Flow {
   yield { type: 'tip', id };
 }
 
+/** 1일차 튜토리얼: 처음 해 보는 일 앞에 로즈가 붙여 둔 쪽지. 물음이 아니라서 저장 기록에는 남지 않는다 */
+export function* guide(s: State, id: string): Flow { if (s.day === 1) yield* tip(s, id); }
+
 /** 넷 중 둘을 묻는다 */
 export function* probing(s: State, id: PersonId, answers: Record<string, string[]>, after: (q: Probe) => Flow): Flow {
   const asked: Probe[] = (s.asked[id] = []);

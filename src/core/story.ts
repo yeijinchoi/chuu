@@ -1,7 +1,7 @@
 import { DAY_PEOPLE, FIRST_CONTACTS, NIGHT_PEOPLE, STORY, keptDef, nightDef } from './data';
 import { coming, dayVisit, handedOver, revisit, textable, texting } from './afternoon';
 import { at0444, closing, emptyNight, guests, nightAgain, nightVisit } from './dawn';
-import { ask, choose, clock, enter, leave, message, opts, say } from './parts';
+import { ask, choose, clock, enter, guide, leave, message, opts, say } from './parts';
 import { reportOf } from './results';
 import { NIGHT_TIMES, SCORE, TARGET } from './rules';
 import type { CutId, DayPerson, Flow, KeptId, State } from './types';
@@ -63,9 +63,11 @@ function* day2(s: State): Flow {
 function* open(s: State): Flow {
   yield* clock(s, '13:00');
   yield { type: 'sfx', id: 'sign_flip' };
+  yield* guide(s, 'goal');
 }
 function* settle(s: State, id: string): Flow {
   yield* clock(s, '05:00');
+  yield* guide(s, 'report');
   yield* ask({ id, kind: 'report' });
   if (s.day === 1 || s.deals.some((d) => d.day === s.day && (d.kind === 'tell' || d.kind === 'hide'))) yield* say(s, STORY.ledger);
 }

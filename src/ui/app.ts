@@ -14,7 +14,7 @@ import { applyFrames } from './frames';
 import { Notifier } from './notify';
 import { openingScreen } from './opening';
 import { ME, Phone } from './phone';
-import { actScreen, endScreen, nameScreen, noteLines, noteScreen, resultsScreen, returnedScreen, titleScreen, type Overlay } from './screens';
+import { actScreen, endScreen, guideScreen, nameScreen, noteLines, noteScreen, resultsScreen, returnedScreen, titleScreen, type Overlay } from './screens';
 import { sfx } from './sfx';
 import type { SheetId } from './sheets';
 import { Shutter } from './shutter';
@@ -24,6 +24,8 @@ const STEPS: readonly Step[] = ['greet', 'probe', 'propose', 'close'];
 const BREACH_MS = 1200;
 const TOAST_MS = 2600;
 const TIP_MS = 8000;
+/** 설명 그만 보기를 눌렀는지. 새 판을 시작하면 지운다 */
+const GUIDE_KEY = 'lumiere.guide';
 const KIND: Record<Line['kind'], LineKind> = { say: 'speech', narr: 'narration', think: 'thought' };
 
 const storage = {
@@ -117,6 +119,35 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => n.remove(), ms);
   };
+  /** 쪽지가 가리키는 자리. 모바일은 시트가 닫혀 있어 아래 탭을 가리킨다 */
+  const guideTargets = (id: string): HTMLElement[] => {
+    const frame = (x: SheetId): HTMLElement => (mobile() ? stage.tabbar[x] : stage.frames[x]);
+    switch (id) {
+      case 'texting': case 'goal': case 'night': return [frame('phone')];
+      case 'greet': return [stepper, hearts];
+      case 'probe': case 'close': case 'deal': return [stepper];
+      case 'vip': return [hearts];
+      case 'propose': case 'drawer': return [frame('display')];
+      default: return [];
+    }
+  };
+  /** 1일차: 로즈의 쪽지가 뜨고 넘길 때까지 기다린다. 다음 날부터는 짧은 알림으로 지나간다 */
+  const guideOff = (): boolean => storage.getItem(GUIDE_KEY) === 'off';
+  const showGuide = (id: string): Flow => {
+    if (session?.state.day !== 1) { showTip(id); return 'continue'; }
+    if (guideOff()) return 'continue';
+    choices.clear();
+    serveNotif.hide();
+    sfx.play('paper_turn');
+    if (mobile()) sheets.close(); else cutscene.show(null, baseMood()); // 쪽지와 컷씬 창이 겹치지 않게
+    let done = false;
+    const close = (): void => { if (done) return; done = true; closeOverlay(); release(); };
+    showOverlay(guideScreen(mobile() ? stage.stage : stage.viewport, {
+      title: t(`tipNames.${id}`), text: t(`tips.${id}`), targets: guideTargets(id), onDone: close,
+      onSkip: () => { try { storage.setItem(GUIDE_KEY, 'off'); } catch { /* 저장이 막힌 브라우저: 이번 쪽지만 닫힌다 */ } toast(t('guide.skipped'), 3600); close(); },
+    }));
+    return 'wait';
+  };
   /** 팁 알림: 폰이 보이면 폰 안에, 아니면 장면 구석에 같은 모양으로 */
   const showTip = (id: string): void => {
     const text = t(`tips.${id}`);
@@ -204,7 +235,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
           syncCounter();
           return 'continue';
         case 'toast': toast(t(`toast.${e.key}`, e.vars), 3600); phone.refresh(); return 'continue';
-        case 'tip': showTip(e.id); phone.refresh(); return 'continue';
+        case 'tip': phone.refresh(); return showGuide(e.id);
         case 'scene': syncCounter(); return 'continue';
         case 'cut': syncCut(); return 'continue';
         case 'shutter':
@@ -316,7 +347,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     const saved = readSave(storage);
     const save = saved !== null && saved !== 'corrupt' ? saved : null;
     const begin = (): void => showOverlay(nameScreen(stage.stage, (name) => {
-      showOverlay(openingScreen(stage.stage, { name, onDone: () => { closeOverlay(); play(new Session(name, Math.floor(Math.random() * 0x7fffffff))); } }));
+      showOverlay(openingScreen(stage.stage, { name, onDone: () => { closeOverlay(); try { storage.setItem(GUIDE_KEY, 'on'); } catch { /* 저장이 막힌 브라우저 */ } play(new Session(name, Math.floor(Math.random() * 0x7fffffff))); } }));
     }));
     showOverlay(titleScreen(stage.stage, {
       canResume: save !== null, corrupt: saved === 'corrupt', onStart: begin,

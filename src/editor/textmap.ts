@@ -150,7 +150,7 @@ const STORY_KEYS: Record<string, string> = {
 const TOP_NAMES: Record<string, string> = {
   loading: '로딩', stage: '무대', unknown: '빈 칸', defaultPlayerName: '기본 이름', title: '타이틀', opening: '오프닝', frame: '프레임', hud: 'HUD', note: '쪽지 화면',
   stage_labels: '응대 단계 이름', stepper: '단계 표시', a11y: '접근성 라벨', mobile: '모바일', rotate: '화면 회전 안내', choices: '선택지 문구', display: '진열·서랍',
-  card: '접수 카드', act: '태그 떼기', phone: '업무폰', notify: '알림', tips: '팁 알림', toast: '토스트', results: '정산서', returned: '반품 영수증', ending: '여기까지 화면', debug: '디버그',
+  card: '접수 카드', act: '태그 떼기', phone: '업무폰', notify: '알림', tips: '로즈의 쪽지와 팁', tipNames: '쪽지·팁 제목', guide: '로즈의 쪽지 화면', toast: '토스트', results: '정산서', returned: '반품 영수증', ending: '여기까지 화면', debug: '디버그',
 };
 
 export interface Label {

@@ -77,7 +77,7 @@ html[data-layout='mobile'] .toast { max-width: 100%; font-size: var(--text-m-sub
 
 /* 하단 탭 바: 응대 · 진열 · 업무폰 */
 html[data-layout='mobile'] .m-tabbar {
-  display: flex; flex: none; order: 9; gap: var(--m-gap); margin: 0 calc(var(--m-gap) * -1); padding: var(--m-gap) var(--m-gap) calc(var(--m-gap) + var(--m-safe-bottom));
+  display: flex; flex: none; order: 9; gap: var(--m-gap); margin: auto calc(var(--m-gap) * -1) 0; padding: var(--m-gap) var(--m-gap) calc(var(--m-gap) + var(--m-safe-bottom));
   border-top: 1px solid var(--color-border); background: var(--color-bg);
 }
 .m-tab { position: relative; flex: 1; height: var(--m-tabbar-h); display: flex; align-items: center; justify-content: center; text-align: center;
@@ -196,3 +196,8 @@ html[data-layout='mobile'] .is-half .phone__bar .avatar { display: none; }
 @media (max-height: 700px) {
   html[data-layout='mobile'] .dialogue { min-height: 72px; }
 }
+
+/* 로즈의 쪽지: 엄지가 닿는 아래쪽에 붙인다. 탭은 가리지 않는다 */
+html[data-layout='mobile'] .guide { left: var(--m-gap); right: var(--m-gap); top: auto; bottom: calc(var(--m-tabbar-h) + var(--m-safe-bottom) + 28px); width: auto; transform: none; gap: var(--space-3); }
+html[data-layout='mobile'] .guide__line { font-family: var(--font-m-body); font-size: var(--text-m-body); line-height: var(--lh-m-body); }
+html[data-layout='mobile'] .guide__skip { min-height: var(--m-touch); font-family: var(--font-m-body); font-size: var(--text-m-body); }
