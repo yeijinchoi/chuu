@@ -1,9 +1,8 @@
 import { STORY, keptDef, personName } from '../core/data';
-import { reportOf } from '../core/results';
-import type { KeptId, State } from '../core/types';
+import { reportOf, total } from '../core/results';
+import type { KeptId, NotePage, State } from '../core/types';
 import { itemImg, stampEl } from './card';
 import { button, el, t, won } from './dom';
-import { saleName } from './phone';
 import { sfx } from './sfx';
 
 export interface Overlay {
@@ -132,7 +131,7 @@ export function nameScreen(host: HTMLElement, onDone: (name: string) => void): O
  * RulesNote: 크림색 종이 쪽지(−2°). 새벽 쪽지는 한 단계 어두운 종이.
  * 종이는 스크롤하지 않는다: 줄을 채우다 넘치면 다음 장으로 넘긴다(장 수는 화면 크기에 맞춰 잰다).
  */
-export function noteScreen(host: HTMLElement, o: { lines: string[]; dawn: boolean; action: string; onDone: () => void }): Overlay {
+export function noteScreen(host: HTMLElement, o: { lines: string[]; dawn: boolean; action: string; /** 쪽지 아래에 한 번만 뜨는 안내 */ once?: string; onDone: () => void }): Overlay {
   const root = el('div', 'screen screen--note');
   const paper = el('div', `note${o.dawn ? ' note--dawn' : ''}`);
   const [head, ...rest] = o.lines;
@@ -150,7 +149,7 @@ export function noteScreen(host: HTMLElement, o: { lines: string[]; dawn: boolea
   const pageNo = el('span', 'note__page');
   const hint = el('div', 'note__hint');
   hint.append(el('span', '', `[R] ${t('note.rereadHint')}`), pageNo);
-  root.append(paper, hint, done);
+  root.append(paper, ...(o.once ? [el('div', 'note__once', o.once)] : []), hint, done);
   const ov = mount(host, root);
 
   let pages: HTMLElement[][] = [[heading, ...rows]];
@@ -242,11 +241,12 @@ function kvRow(box: HTMLElement, k: string, v: string, cls = ''): HTMLElement {
   return row;
 }
 
-/** 쪽지 두 장의 줄: 접객 매너와 새벽 근무 수칙 */
-export function noteLines(page: 'manner' | 'dawn', name: string): string[] {
+/** 쪽지의 줄: 접객 매너, 새벽 근무 수칙, 다음 날 더해진 수칙 */
+export function noteLines(page: NotePage, name: string): string[] {
   const rules = (list: readonly { n: number; text: string }[]): string[] => list.map((r) => `${r.n}. ${r.text}`);
-  const n = STORY.note, d = STORY.dawnNote;
-  const lines = page === 'manner' ? [n.to, ...n.body, n.title, ...rules(n.rules), n.from] : [d.title, ...d.body, ...rules(d.rules), d.foot];
+  const n = STORY.note, d = STORY.dawnNote, e = STORY.dawnNote2;
+  const lines = page === 'manner' ? [n.to, ...n.body, n.title, ...rules(n.rules), n.from]
+    : page === 'dawn2' ? [e.title, ...e.body, ...rules(e.rules)] : [d.title, ...d.body, ...rules(d.rules), d.foot];
   return lines.map((l) => l.replace(/\{name\}/g, name));
 }
 
@@ -261,6 +261,7 @@ export function resultsScreen(host: HTMLElement, s: Readonly<State>, onNext: () 
   left.append(el('h3', 'ledger__h', t('results.day')));
   for (const x of r.sales) kvRow(left, x.name, won(x.amount), 'money');
   kvRow(left, t('results.daySum'), won(r.daySum), 'money').classList.add('kv--sum');
+  for (const x of r.returns) kvRow(left, `${t('results.back')} · ${x.name}`, won(-x.amount), 'is-short');
   kvRow(left, t('results.target'), won(r.target));
   const right = el('div', 'ledger__col');
   right.append(el('h3', 'ledger__h', t('results.night')));
@@ -278,13 +279,14 @@ export function resultsScreen(host: HTMLElement, s: Readonly<State>, onNext: () 
     row.append(itemImg(`kept_${x.card.item}`, 'night-row__icon'), text, stampEl(x.card.stamp));
     right.append(row);
   }
+  if (r.night.length === 0) right.append(el('div', 'empty', t('results.none')));
   cols.append(left, el('div', 'ledger__rule'), right);
   const foot = el('div', 'ledger__foot');
   const sum = kvRow(foot, t('results.sum'), won(r.sum), r.missed ? 'is-short' : 'money');
   sum.classList.add('kv--sum');
   foot.append(el('div', 'ledger__line', `${t('results.manner')} ${r.manner} · ${t('results.violations')} ${r.violations} · ${t('results.calm')} ${r.calm}`));
   sheet.append(cols, foot);
-  if (r.missed) sheet.append(el('p', 'ledger__comment', STORY.missed));
+  if (r.handover) sheet.append(el('p', 'ledger__comment', STORY.missed));
   const next = keyBtn(t('title.keyEnter'), t('results.next'), onNext);
   const menu = el('div', 'screen-menu');
   menu.append(next);
@@ -296,11 +298,14 @@ export function resultsScreen(host: HTMLElement, s: Readonly<State>, onNext: () 
   return ov;
 }
 
+/** 돌아온 물건의 모습 */
+const RETURNED_ICON: Partial<Record<KeptId, string>> = { gloves: 'kept_gloves_frost', necklace: 'kept_necklace_wet', tie: 'kept_tie_crumpled' };
+
 /** 이튿날 아침의 반품 영수증: 크림색 종이. 비고 칸에는 접수 카드에 적힌 만큼만 있다 */
 export function returnedScreen(host: HTMLElement, o: { item: KeptId; amount: number; remark: string; first: boolean; onDone: () => void }): Overlay {
   const root = el('div', 'screen screen--note screen--returned');
   const paper = el('div', 'receipt');
-  paper.append(el('div', 'receipt__title', t('returned.title')), itemImg(o.item === 'gloves' ? 'kept_gloves_frost' : 'kept_necklace_wet', 'receipt__icon'));
+  paper.append(el('div', 'receipt__title', t('returned.title')), itemImg(RETURNED_ICON[o.item] ?? `kept_${o.item}`, 'receipt__icon'));
   kvRow(paper, t('returned.item'), keptDef(o.item).name);
   kvRow(paper, t('returned.amount'), `−${won(o.amount)}`);
   kvRow(paper, t('returned.remark'), o.remark);
@@ -314,7 +319,7 @@ export function returnedScreen(host: HTMLElement, o: { item: KeptId; amount: num
   return ov;
 }
 
-/** 태그 떼기: 물건을 누르고 있으면 떼어진다. 손을 떼면 처음으로 돌아가고, 떼기 전에는 그만둘 수 있다 */
+/** 태그를 떼거나 매듭을 푼다: 물건을 누르고 있으면 된다. 손을 떼면 처음으로 돌아가고, 떼기 전에는 그만둘 수 있다 */
 export function actScreen(host: HTMLElement, o: { item: KeptId; reduced: boolean; onDone: (done: boolean) => void }): Overlay {
   const HOLD_MS = 1500;
   const root = el('div', 'screen screen--act');
@@ -330,7 +335,7 @@ export function actScreen(host: HTMLElement, o: { item: KeptId; reduced: boolean
   bar.append(...cells);
   const cancel = button('btn', '', () => finish(false));
   cancel.append(el('span', 'btn__key', '[Esc]'), document.createTextNode(` ${t('act.cancel')}`));
-  box.append(el('div', 'act__title', t(`act.${o.item}`)), grip, bar, el('div', 'hint', t('act.hint')), cancel);
+  box.append(el('div', 'act__title', t(`act.${o.item}`)), grip, bar, el('div', 'hint', t(o.item === 'tie' ? 'act.hintTie' : 'act.hint')), cancel);
   root.append(box);
   const ov = mount(host, root);
   let since = 0;
@@ -374,13 +379,13 @@ export function actScreen(host: HTMLElement, o: { item: KeptId; reduced: boolean
   return ov;
 }
 
-/** 여기까지: 만든 데까지 왔다는 것과 첫날 남긴 것을 보여 준다 */
+/** 여기까지: 만든 데까지 왔다는 것과 날마다 남긴 것을 보여 준다 */
 export function endScreen(host: HTMLElement, s: Readonly<State>, o: { onAgain: () => void; onTitle: () => void }): Overlay {
   const root = el('div', 'screen screen--ending screen--end');
   root.append(el('h2', 'ending__title', t('ending.title')), el('p', 'ending__text', t('ending.text')));
   const box = el('div', 'panel ledger end-sum');
-  for (const x of s.sales) kvRow(box, saleName(x.label), won(x.amount), 'money');
-  for (const c of s.cards) kvRow(box, keptDef(c.item).name, t(`card.stamp.${s.returned.includes(c.item) ? 'returned' : c.stamp}`));
+  for (let day = 1; day < s.day; day++) kvRow(box, t('ending.sum', { n: day }), won(total(s, day)), 'money');
+  for (const c of s.cards) kvRow(box, keptDef(c.item).name, t(`card.stamp.${c.stamp}`));
   root.append(box);
   const menu = el('div', 'screen-menu');
   const again = keyBtn(t('title.keyEnter'), t('ending.again'), o.onAgain);

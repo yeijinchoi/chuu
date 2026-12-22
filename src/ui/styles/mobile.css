@@ -179,6 +179,9 @@ html[data-layout='mobile'] .kept-card__k { width: 56px; }
 html[data-layout='mobile'] .counter-card { position: relative; order: 2; flex: none; left: auto; top: auto; width: 100%; margin-top: var(--m-gap); transform: none; box-shadow: none; z-index: 1; }
 html[data-layout='mobile'] .counter-card:not([hidden]) ~ .dialogue { margin-top: 24px; }
 html[data-layout='mobile'] .drawer__item { padding: var(--space-3); }
+html[data-layout='mobile'] .note__once, html[data-layout='mobile'] .drawer__hole { font-family: var(--font-m-body); font-size: var(--text-m-sub); line-height: var(--lh-m-sub); }
+html[data-layout='mobile'] .drawer__gone { width: 100%; flex-direction: row; justify-content: flex-start; gap: var(--space-3); padding: var(--space-3); }
+html[data-layout='mobile'] .drawer__gone-name { font-family: var(--font-m-body); font-size: var(--text-m-body); }
 html[data-layout='mobile'] .drawer__none { flex: none; min-height: var(--m-touch); }
 html[data-layout='mobile'] [data-count] .icon { width: 72px; height: 72px; margin-top: 0; }
 html[data-layout='mobile'] .act { width: 100%; max-width: 360px; }

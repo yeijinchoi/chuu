@@ -18,5 +18,17 @@
   "note_phone": {"src": "note_phone", "loop": "sway"},
   "jin_necklace": {"src": "jin_necklace"},
   "marsh_fit": {"src": "marsh_fit"},
-  "jin_nape": {"src": "jin_nape"}
+  "jin_nape": {"src": "jin_nape"},
+  "tie_show": {"src": "tie_show", "to": 2.7},
+  "tie_watch": {"src": "tie_show", "from": 2.5},
+  "tie_touch": {"src": "tie_touch", "to": 2.6, "loop": "sway"},
+  "tie_wear": {"src": "tie_wear"},
+  "tie_new": {"src": "tie_new", "to": 2.4, "loop": "sway"},
+  "tie_bare": {"src": "tie_bare"},
+  "tie_tilt": {"src": "tie_tilt"},
+  "tie_sleeve": {"src": "tie_sleeve"},
+  "baek_unglove": {"src": "baek_unglove"},
+  "baek_melt": {"src": "baek_melt"},
+  "baek_spread": {"src": "baek_spread", "to": 2.4},
+  "box_tie": {"src": "box_tie", "to": 2.1}
 }

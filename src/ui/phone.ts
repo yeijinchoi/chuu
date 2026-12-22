@@ -1,6 +1,6 @@
-import { textable } from '../core/day1';
+import { textable, textedToday } from '../core/afternoon';
 import { STORY, TEMPLATES, dayDef, personName, productById } from '../core/data';
-import { daySales, total } from '../core/results';
+import { total } from '../core/results';
 import type { Session } from '../core/session';
 import type { DayPerson, Message, PersonId, Shift, TemplateId } from '../core/types';
 import { keptCardEl } from './card';
@@ -8,7 +8,7 @@ import { button, el, t, won } from './dom';
 import { Notifier } from './notify';
 import { phoneGlyph, type PhoneGlyph } from './phoneIcons';
 import { sfx } from './sfx';
-import { batteryEl, fillMobileStatus, man } from './status';
+import { batteryEl, fillMobileStatus, isShort, man } from './status';
 
 /** 업무폰의 앱 화면. card는 연락처 앱 안의 「접수 카드」 탭, ledger는 검은 아이콘의 「새벽 장부」다. */
 export type PhoneTab = 'messages' | 'contacts' | 'card' | 'notes' | 'ledger';
@@ -327,8 +327,8 @@ export class Phone {
     const sys = el('span', 'phone__sys');
     sys.append(phoneGlyph('signal', 'pico pico--signal'), phoneGlyph('wifi', 'pico pico--wifi'), batteryEl(s.calm, hit));
     this.status.replaceChildren(el('span', 'phone__time num', s.clock), sys);
-    this.money.replaceChildren(el('span', 'phone__day num', `${t('hud.day')} ${s.day}`), el('span', `num${s.day === 1 && s.shift === 'dawn' && daySales(s) < s.target ? ' is-short' : ''}`, `₩ ${total(s).toLocaleString('en-US')}`));
-    if (s.day === 1) this.money.append(el('span', 'phone__sub', `${t('hud.target')} ${man(s.target)}`));
+    this.money.replaceChildren(el('span', 'phone__day num', `${t('hud.day')} ${s.day}`), el('span', `num${isShort(s) ? ' is-short' : ''}`, won(total(s)).replace('₩', '₩ ')));
+    if (s.target > 0) this.money.append(el('span', 'phone__sub', `${t('hud.target')} ${man(s.target)}`));
     this.money.hidden = this.home || this.view !== null;
     fillMobileStatus(this.opts.mirror, s, hit);
   }
@@ -544,7 +544,7 @@ export class Phone {
     if (key === ME && s.shift === 'dawn') log.dataset.me = '1';
     const msgs = this.feed.filter((m) => m.with === key);
     // 날짜 줄: 날이 바뀔 때마다 (오늘 / 어제 + 그날 첫 문자의 시각)
-    const dateLabel = (day: number, at: string): string => t(day === s.day ? 'phone.today' : 'phone.yesterday', { time: kTime(at) });
+    const dateLabel = (day: number, at: string): string => t(day === s.day ? 'phone.today' : day === s.day - 1 ? 'phone.yesterday' : 'phone.dayAt', { n: day, time: kTime(at) });
     const head = el('div', 'thread-date');
     const first = msgs[0];
     head.append(el('span', '', t('phone.threadKind')), el('span', '', first ? dateLabel(first.day, first.at) : t('phone.today', { time: kTime(s.clock) })));
@@ -638,7 +638,7 @@ export class Phone {
   private panel(id: DayPerson): HTMLElement {
     const box = el('div', 'tpl-panel');
     if (!this.canText(id)) {
-      box.append(el('div', 'hint', t(this.s?.sent[id] ? 'phone.block.sent' : this.s?.textsLeft === 0 ? 'phone.block.noneLeft' : 'phone.composeClosed')));
+      box.append(el('div', 'hint', t(this.s && textedToday(this.s, id) ? 'phone.block.sent' : this.s?.textsLeft === 0 ? 'phone.block.noneLeft' : 'phone.composeClosed')));
       return box;
     }
     box.append(el('div', 'compose__h', t('phone.composeSales')));
@@ -720,7 +720,7 @@ export class Phone {
     wrap.append(acts);
     if (this.cardAct) wrap.append(el('div', 'cdet__line', this.cardAct === 'call' ? t('phone.callBlocked') : this.cardAct === 'tier' ? this.tierOf(id) : this.memoOf(id)));
     const bought = s.sales.filter((x) => x.who === id).map((x) => `${saleName(x.label)} (${won(x.amount)})`).join(', ');
-    const last = s.sent[id];
+    const last = s.sent[id]?.tpl;
     const box = el('div', 'card-sheet');
     for (const [k, v] of [['memo', this.memoOf(id)], ['lastText', TEMPLATES.find((x) => x.id === last)?.name], ['bought', bought]] as const) {
       const r = el('div', 'kv');
@@ -763,13 +763,15 @@ export class Phone {
     if (!s || folder === 'trash') return [];
     if (folder === 'rules') {
       const out: NoteItem[] = [];
-      if (s.dawnRules) out.push({ id: 'dawn', title: t('phone.rulesDawn'), lines: STORY.dawnNote.rules, day: 1, shift: 'dawn', at: '18:00', fresh: this.dawnNew });
+      const fresh = this.dawnNew;
+      if (s.dawnRules >= 2) out.push({ id: 'dawn2', title: t('phone.rulesDawn2'), lines: STORY.dawnNote2.rules, day: 2, shift: 'dawn', at: '18:00', fresh });
+      if (s.dawnRules) out.push({ id: 'dawn', title: t('phone.rulesDawn'), lines: STORY.dawnNote.rules, day: 1, shift: 'dawn', at: '18:00', fresh: fresh && s.dawnRules === 1 });
       out.push({ id: 'afternoon', title: t('phone.rulesAfternoon'), lines: STORY.note.rules, day: 1, shift: 'afternoon', at: '12:30' });
       return out;
     }
     return [...s.tips].reverse().map((n) => {
       const text = t(`tips.${n.id}`);
-      return { id: n.id, title: text.length > 14 ? `${text.slice(0, 14)}…` : text, lines: [{ n: 0, text }], day: n.day, shift: n.id === 'drawer' ? 'dawn' : 'afternoon', at: n.at };
+      return { id: n.id, title: text.length > 14 ? `${text.slice(0, 14)}…` : text, lines: [{ n: 0, text }], day: n.day, shift: ['drawer', 'pack', 'hold'].includes(n.id) ? 'dawn' : 'afternoon', at: n.at };
     });
   }
 
@@ -803,7 +805,7 @@ export class Phone {
     const list = el('div', 'note-list');
     let group = '';
     for (const n of items) {
-      const g = t(n.day === this.s?.day ? 'phone.notes.today' : 'phone.notes.yesterday');
+      const g = t(n.day === this.s?.day ? 'phone.notes.today' : n.day + 1 === this.s?.day ? 'phone.notes.yesterday' : 'phone.notes.earlier');
       if (g !== group) { group = g; list.append(el('div', 'note-group', g)); }
       const row = button(`note-row${n.fresh ? ' is-new' : ''}`, '', () => { this.noteSel = n.id; this.refresh(); });
       const top = el('span', 'note-row__top');
@@ -834,7 +836,7 @@ export class Phone {
 }
 
 /** 판 물건 이름: 상품이면 상품 이름, 덧붙인 물건이면 그 이름 */
-export const saleName = (label: string): string => (label === 'cloth' || label === 'case' ? t(`results.addon.${label}`) : productById(label).name);
+export const saleName = (label: string): string => (label === 'cloth' || label === 'cloth_set' || label === 'case' ? t(`results.addon.${label}`) : productById(label).name);
 
 interface NoteItem {
   id: string;

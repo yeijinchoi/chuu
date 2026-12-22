@@ -1,4 +1,4 @@
-import { keptDef, personName } from '../core/data';
+import { STORY, keptDef, personName } from '../core/data';
 import { Session, readSave, writeSave } from '../core/session';
 import type { Ask, GameEvent, Line, Message, Step } from '../core/types';
 import type { Mood } from '../render/palette';
@@ -120,7 +120,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
   /** 팁 알림: 폰이 보이면 폰 안에, 아니면 장면 구석에 같은 모양으로 */
   const showTip = (id: string): void => {
     const text = t(`tips.${id}`);
-    if (id === 'texting' && (!mobile() || sheets.open === 'phone')) phone.showTip(text);
+    if ((id === 'texting' || id === 'recall') && (!mobile() || sheets.open === 'phone')) phone.showTip(text);
     else serveNotif.show({ app: 'tips', title: t('notify.tipSender'), body: text, stay: TIP_MS });
   };
   const breach = (): void => {
@@ -198,7 +198,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
         case 'sale': toast(t('toast.sale', { amount: e.amount.toLocaleString('en-US') })); phone.refresh(); return 'continue';
         case 'message': return onMessage(e.message, e.slow ?? false);
         case 'card':
-          toast(t('toast.card', { item: keptDef(e.item).name }));
+          toast(e.byStaff ? t('toast.cardByStaff') : t('toast.card', { item: keptDef(e.item).name }));
           sfx.play('paper_turn');
           phone.pulse('card');
           syncCounter();
@@ -263,7 +263,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
   function showVisitor(fresh = true): void {
     const v = session?.state.visitor;
     renderer.setCustomer(v ? { id: v.look, form: 'humanoid', sprite: {} } : null);
-    hud.hidden = !v || session?.state.day !== 1; // 이튿날 아침 손님은 응대하지 않고 지나간다
+    hud.hidden = !v || v.passing; // 응대하지 않고 지나가는 손님
     if (!v || !fresh) return;
     setStepper(v.step);
     setHearts(v.affinity, 0);
@@ -293,7 +293,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     });
   }
 
-  const syncDrawer = (): void => { const s = session?.state; if (s) display.setDrawer(s.cards, s.drawer); };
+  const syncDrawer = (): void => { const s = session?.state; if (s) display.setDrawer(s.cards, s.drawer, s.returned.filter((x) => x.day === s.day).map((x) => x.item)); };
 
   // ------------------------------------------------------------ 오버레이
   const showOverlay = (o: Overlay): void => { overlay?.close(); overlay = o; };
@@ -331,7 +331,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     bridge = new Bridge(g, sink);
     const s = g.state;
     phone.reset();
-    if (s.dawnRules && s.day === 1 && !s.bookOpen) shutter.set(true); // 새벽 쪽지를 읽던 중
+    if (s.shift === 'dawn' && !s.bookOpen) shutter.set(true); // 새벽 쪽지를 읽던 중
     setShift(s.shift);
     showVisitor();
     syncCounter();
@@ -385,7 +385,8 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
       case 'note':
         sfx.play('paper_turn');
         showOverlay(noteScreen(mobile() ? stage.stage : stage.viewport, {
-          lines: noteLines(a.page, s.name), dawn: a.page === 'dawn', action: t(a.page === 'dawn' ? 'note.dawn' : 'note.afternoon'), onDone: () => answer('ok'),
+          lines: noteLines(a.page, s.name), dawn: a.page !== 'manner', action: t(a.page === 'manner' ? 'note.afternoon' : 'note.dawn'),
+          ...(a.page === 'dawn2' ? { once: STORY.dawnNote2.once } : {}), onDone: () => answer('ok'),
         }));
         break;
       case 'texting':
@@ -399,6 +400,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
           if (m) phone.openThread(m.with);
           break;
         }
+        if (a.prompt) dialogue.show(null, t(`choices.prompt.${a.prompt}`), 'narration', () => {});
         pickChoices(a.options.map((o) => ({
           label: t(`choices.${a.menu}.${o.id}`), disabled: o.why !== undefined, reason: o.why && t(`choices.why.${o.why}`), pick: () => answer(o.id),
         })));

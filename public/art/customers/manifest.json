@@ -167,12 +167,28 @@
   "breathSplit": 139,
   "blink": false
  },
+ "marsh_necklace": {
+  "x": 273,
+  "y": 100,
+  "w": 94,
+  "h": 166,
+  "breathSplit": 146,
+  "blink": false
+ },
  "baek": {
   "x": 272,
   "y": 99,
   "w": 97,
   "h": 167,
   "breathSplit": 147,
+  "blink": false
+ },
+ "baek_gloves": {
+  "x": 272,
+  "y": 98,
+  "w": 97,
+  "h": 168,
+  "breathSplit": 148,
   "blink": false
  },
  "heosu": {

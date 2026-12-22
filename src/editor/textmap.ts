@@ -136,14 +136,16 @@ export const PERSON_KEYS: Record<string, [string, Record<string, string>?]> = {
   close: ['클로징', { try: '시착', red: '빨간 상자', gold: '금색 상자', pay: '바로 결제' }], goldAfterUse: ['클로징'],
   gift: ['선물 카드', { ask: '묻는 말', yes: '넣어 드릴 때' }], addon: ['덧붙여 권하기', { cloth: '천 세트', case: '보관 상자' }],
   paid: ['결제'], keep: ['보관 접수', { ask: '맡기는 말', why: '어떤 물건인지 물었을 때', after: '접수 직후', card: '접수 카드' }],
+  revisit: ['문자 받고 다시 온 날', { enter: '입장', small: '소품', paid: '결제' }], handover: ['다른 직원에게 넘어간 날', { enter: '입장', what: '접수 카드', after: '속마음' }],
   regular: ['단골 제안', { yes: '권했을 때', no: '권하지 않았을 때' }],
   drawer: ['서랍', { right: '맞는 물건', wrong: '다른 물건', none: '닫았을 때' }], fit: ['시착 선택', { offer: '시착을 권했을 때', hand: '그대로 건넸을 때' }],
-  tell: ['사연을 말하고 판다'], tellEmpty: ['사연을 말하고 판다'], tellAfter: ['사연을 말하고 판다'], hide: ['숨기고 판다'], back: ['돌려보낸다'],
+  tell: ['사연을 말하고 판다'], tellEmpty: ['사연을 말하고 판다'], tellAfter: ['사연을 말하고 판다'], hide: ['숨기고 판다'], back: ['돌려보낸다'], gone: ['사연을 말하고 판다'], hold: ['둔다'],
+  again: ['반품된 다음 밤', { enter: '입장', tell: '사연을 말하고 판다', back: '돌려보낸다', hold: '둔다', pay: '놓고 간 값' }],
   pay: ['밤손님이 놓고 간 값'], leave: ['퇴장'],
 };
 const STORY_KEYS: Record<string, string> = {
-  opening: '오프닝', arrive: '출근', note: '접객 매너 쪽지', phoneFound: '업무폰', phoneLocked: '업무폰', closing: '영업 종료', dawnNote: '새벽 근무 수칙',
-  at0444: '04:44 문자', ledger: '정산 뒤', night: '정산 뒤', missed: '정산서', morning: '이튿날 아침',
+  opening: '오프닝', arrive: '출근', note: '접객 매너 쪽지', phoneFound: '업무폰', phoneLocked: '업무폰', closing: '영업 종료', dawnNote: '새벽 근무 수칙', dawnNote2: '새벽 근무 수칙 (추가)', emptyNight: '아무도 오지 않는 밤',
+  at0444: '04:44 문자', ledger: '정산 뒤', night: '정산 뒤', missed: '정산서', morning: '다음 날 아침',
 };
 const TOP_NAMES: Record<string, string> = {
   loading: '로딩', stage: '무대', unknown: '빈 칸', defaultPlayerName: '기본 이름', title: '타이틀', opening: '오프닝', frame: '프레임', hud: 'HUD', note: '쪽지 화면',

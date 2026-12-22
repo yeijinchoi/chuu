@@ -82,5 +82,55 @@
   "jin_nape": {
     "n": 40,
     "fps": 10
+  },
+  "tie_show": {
+    "n": 27,
+    "fps": 10
+  },
+  "tie_watch": {
+    "n": 15,
+    "fps": 10
+  },
+  "tie_touch": {
+    "n": 26,
+    "fps": 10,
+    "loop": "sway"
+  },
+  "tie_wear": {
+    "n": 40,
+    "fps": 10
+  },
+  "tie_new": {
+    "n": 24,
+    "fps": 10,
+    "loop": "sway"
+  },
+  "tie_bare": {
+    "n": 40,
+    "fps": 10
+  },
+  "tie_tilt": {
+    "n": 40,
+    "fps": 10
+  },
+  "tie_sleeve": {
+    "n": 40,
+    "fps": 10
+  },
+  "baek_unglove": {
+    "n": 40,
+    "fps": 10
+  },
+  "baek_melt": {
+    "n": 40,
+    "fps": 10
+  },
+  "baek_spread": {
+    "n": 24,
+    "fps": 10
+  },
+  "box_tie": {
+    "n": 21,
+    "fps": 10
   }
 }

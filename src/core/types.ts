@@ -1,18 +1,18 @@
 // 도메인 타입. core는 브라우저 API를 쓰지 않는다 (유니티 이식 경계).
-// 이야기는 대본대로 한 줄씩 흐르는 제너레이터(day1.ts)이고, 저장은 "무엇을 골랐는지"의 기록뿐이다.
+// 이야기는 대본대로 한 줄씩 흐르는 제너레이터(story.ts)이고, 저장은 "무엇을 골랐는지"의 기록뿐이다.
 
 export type Shift = 'afternoon' | 'dawn';
 export type Category = 'bag' | 'apparel' | 'jewelry';
 export type Color = 'beige' | 'pink' | 'black' | 'white';
-export type DayPerson = 'hanyeoreum' | 'kang' | 'jin';
-export type NightPerson = 'baek' | 'marsh';
+export type DayPerson = 'hanyeoreum' | 'kang' | 'jin' | 'oh' | 'yoon' | 'park';
+export type NightPerson = 'baek' | 'marsh' | 'heosu';
 export type PersonId = DayPerson | NightPerson;
-export type KeptId = 'gloves' | 'necklace';
+export type KeptId = 'gloves' | 'necklace' | 'tie' | 'watch';
 export type Step = 'greet' | 'probe' | 'propose' | 'close';
 export type Probe = 'item' | 'use' | 'budget' | 'watch';
 export type TemplateId = 'arrival' | 'private' | 'greeting';
-/** 밤손님과의 끝: 사연을 말하고 팔기 · 숨기고 팔기 · 돌려보내기 */
-export type Outcome = 'tell' | 'hide' | 'back';
+/** 밤손님과의 끝: 사연을 말하고 팔기 · 숨기고 팔기 · 돌려보내기 · 다음 날 밤으로 미루기(2일차부터) */
+export type Outcome = 'tell' | 'hide' | 'back' | 'hold';
 
 export interface Product { id: string; name: string; category: Category; kind: string; color: Color; price: number }
 
@@ -24,8 +24,13 @@ export interface KeptCard {
   whom: string | null;
   why: string | null;
   clue: string | null;
-  stamp: 'kept' | 'sold' | 'back';
+  stamp: 'kept' | 'sold' | 'back' | 'returned';
+  /** 다른 직원이 쓴 카드 (인계된 손님) */
+  byStaff?: boolean;
 }
+
+/** 하룻밤에 한 번씩 남는 기록. 정산과 다음 날 아침이 이걸 읽는다 */
+export interface Deal { day: number; item: KeptId; who: NightPerson; kind: Outcome; amount: number; comp: number }
 
 export interface Message { with: string; dir: 'in' | 'out'; text: string; day: number; at: string; photo?: string; alt?: string; read?: boolean }
 
@@ -37,29 +42,32 @@ export interface State {
   shift: Shift;
   target: number;
   calm: number;
-  visitor: { id: PersonId; look: string; step: Step; affinity: number; night: boolean } | null;
-  /** 낮 판매. label은 상품 이름 */
-  sales: { who: DayPerson; label: string; amount: number }[];
-  /** 밤에 정가로 판 것 (실적에 들어간다) */
-  nightSales: { item: KeptId; amount: number }[];
-  returned: KeptId[];
+  visitor: { id: PersonId; look: string; step: Step; affinity: number; night: boolean; /** 응대하지 않고 지나가는 손님 */ passing: boolean } | null;
+  /** 낮 판매. label은 상품 id나 덧붙인 물건 */
+  sales: { day: number; who: DayPerson; label: string; amount: number }[];
+  deals: Deal[];
+  /** 숨겨 팔았다가 돌아온 물건. 그날 실적에서 빠진다 */
+  returned: { day: number; item: KeptId; amount: number }[];
   textsLeft: number;
-  sent: Partial<Record<DayPerson, TemplateId>>;
+  /** 손님마다 마지막으로 보낸 문자 */
+  sent: Partial<Record<DayPerson, { day: number; tpl: TemplateId }>>;
   liking: Partial<Record<DayPerson, number>>;
   asked: Partial<Record<PersonId, Probe[]>>;
   cards: KeptCard[];
   drawer: KeptId[];
   outcomes: Partial<Record<KeptId, Outcome>>;
   ledger: { who: NightPerson; label: string }[];
-  mannerSlips: DayPerson[];
-  violations: number[];
+  mannerSlips: { day: number; who: DayPerson }[];
+  violations: { day: number; rule: number }[];
   vips: DayPerson[];
   regulars: DayPerson[];
   /** 업무폰 연락처에 오른 손님. 새 손님은 응대가 끝난 뒤에 오른다 */
   contacts: DayPerson[];
   giftBox: 'red' | 'gold' | null;
-  addonOffered: boolean;
-  dawnRules: boolean;
+  /** 받은 새벽 근무 수칙 쪽지의 장 수 */
+  dawnRules: number;
+  /** 어제 목표를 못 채워 오늘 마지막 손님이 다른 직원에게 간다 */
+  handover: boolean;
   bookOpen: boolean;
   messages: Message[];
   /** 받은 팁 (업무폰 메모에 남는다) */
@@ -79,6 +87,8 @@ export const CUTS = [
   'baek_tag', 'baek_frost', 'baek_wear', 'baek_pause', 'baek_sweep', 'frost_vial',
   'marsh_pearl', 'marsh_fit', 'marsh_feel', 'marsh_card', 'bangle',
   'box_gloves', 'box_necklace', 'jin_pearl', 'jin_wrap',
+  'tie_show', 'tie_watch', 'tie_touch', 'tie_sleeve', 'tie_wear', 'tie_new', 'tie_bare', 'tie_tilt', 'box_tie',
+  'baek_unglove', 'baek_melt', 'baek_spread',
 ] as const;
 export type CutId = (typeof CUTS)[number];
 
@@ -97,7 +107,7 @@ export type GameEvent =
   | { type: 'clock' }
   | { type: 'sale'; amount: number }
   | { type: 'message'; message: Message; slow?: boolean }
-  | { type: 'card'; item: KeptId }
+  | { type: 'card'; item: KeptId; /** 내가 쓴 카드가 아니다 */ byStaff?: boolean }
   | { type: 'toast'; key: string; vars?: Record<string, string> }
   | { type: 'tip'; id: string }
   | { type: 'scene' } // slip · mark · breath가 바뀌었다
@@ -108,10 +118,12 @@ export type GameEvent =
 
 export interface Option { id: string; /** 고를 수 없는 이유 (strings choices.why.<키>) */ why?: string }
 
+export type NotePage = 'manner' | 'dawn' | 'dawn2';
+
 export type Ask =
-  | { id: string; kind: 'note'; page: 'manner' | 'dawn' }
+  | { id: string; kind: 'note'; page: NotePage }
   | { id: string; kind: 'texting' }
-  | { id: string; kind: 'choice'; menu: string; options: Option[] }
+  | { id: string; kind: 'choice'; menu: string; options: Option[]; /** 고르기 전에 대사창에 띄우는 물음 (strings choices.prompt.<키>) */ prompt?: string }
   | { id: string; kind: 'offer'; products: string[] }
   | { id: string; kind: 'drawer'; items: KeptId[] }
   | { id: string; kind: 'act'; item: KeptId }

@@ -1,4 +1,4 @@
-import { daySales, total } from '../core/results';
+import { total } from '../core/results';
 import type { State } from '../core/types';
 import { el, t, won } from './dom';
 
@@ -18,12 +18,15 @@ export function batteryEl(calm: number, hit = 0): HTMLElement {
 export const man = (n: number): string => `${Math.round(n / 10000).toLocaleString('en-US')}만`;
 
 /** 모바일 상단 정보 명판: DAY · 시각 · ₩ · 목표 · 배터리 (읽기 전용) */
+/** 새벽인데 아직 오늘 목표에 모자라다 */
+export const isShort = (s: Readonly<State>): boolean => s.shift === 'dawn' && total(s) < s.target;
+
 export function fillMobileStatus(root: HTMLElement, s: Readonly<State>, hit = 0): void {
   root.replaceChildren(
     el('span', 'm-status__day num', `${t('hud.day')} ${s.day}`),
     el('span', 'm-status__clock num', s.clock),
-    el('span', `m-status__money num${s.day === 1 && s.shift === 'dawn' && daySales(s) < s.target ? ' is-short' : ''}`, won(total(s))),
-    el('span', 'm-status__regs', s.day === 1 ? `${t('hud.target')} ${man(s.target)}` : ''),
+    el('span', `m-status__money num${isShort(s) ? ' is-short' : ''}`, won(total(s))),
+    el('span', 'm-status__regs', s.target > 0 ? `${t('hud.target')} ${man(s.target)}` : ''),
     batteryEl(s.calm, hit),
   );
 }

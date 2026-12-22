@@ -1,4 +1,4 @@
-import { DAY_PEOPLE, NIGHT_PEOPLE, dayDef, nightDef } from '../core/data';
+import { DAY_PEOPLE, dayDef, nightDef } from '../core/data';
 import products from '../data/products.json';
 import strings from '../data/strings.ko.json';
 import { MOODS, type Mood } from '../render/palette';
@@ -11,8 +11,8 @@ import type { Renderer } from '../render/renderer';
  *  F1 손님 순환 · F2 교대 · F3 아이콘 격자 · F4 mood 순환. URL ?c=id&shift=dawn&mood=dread&icons=1 로 바로 열 수 있다. */
 interface Cust { id: string; name: string; shift: 'afternoon' | 'dawn' }
 const list: Cust[] = [
-  ...DAY_PEOPLE.map((id) => ({ id: dayDef(id).sprite, name: dayDef(id).name, shift: 'afternoon' as const })),
-  ...NIGHT_PEOPLE.map((id) => ({ id: nightDef(id).sprite, name: nightDef(id).name, shift: 'dawn' as const })),
+  ...[...DAY_PEOPLE[1], ...DAY_PEOPLE[2]].map((id) => ({ id: dayDef(id).sprite, name: dayDef(id).name, shift: 'afternoon' as const })),
+  ...(['baek', 'marsh', 'heosu'] as const).map((id) => ({ id: nightDef(id).sprite, name: nightDef(id).name, shift: 'dawn' as const })),
 ];
 
 function el(tag: string, cls: string, text?: string): HTMLElement {

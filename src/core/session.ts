@@ -1,4 +1,5 @@
-import { newState, story, textable } from './day1';
+import { textable } from './afternoon';
+import { newState, story } from './story';
 import type { Ask, DayPerson, Flow, GameEvent, SaveV2, State } from './types';
 
 /** 이 물음에 할 수 있는 답인가 */

@@ -17,7 +17,8 @@ export class DisplayPanel {
   private shift: Shift = 'afternoon';
   private cat: Category = 'bag';
   private offers: { products: Product[]; onPick: (id: string) => void } | null = null;
-  private drawer: { cards: KeptCard[]; items: KeptId[]; onPick: ((id: string) => void) | null } = { cards: [], items: [], onPick: null };
+  /** gone: 오늘 반품돼 밤손님이 걸치고 오는 물건. 서랍의 그 칸은 비어 있다 */
+  private drawer: { cards: KeptCard[]; items: KeptId[]; gone: KeptId[]; onPick: ((id: string) => void) | null } = { cards: [], items: [], gone: [], onPick: null };
   private cards: HTMLButtonElement[] = [];
 
   constructor(private readonly root: HTMLElement) {
@@ -33,9 +34,9 @@ export class DisplayPanel {
     this.render();
     this.cards[0]?.focus({ preventScroll: true });
   }
-  setDrawer(cards: KeptCard[], items: KeptId[]): void { this.drawer = { cards, items, onPick: this.drawer.onPick }; if (this.shift === 'dawn') this.render(); }
+  setDrawer(cards: KeptCard[], items: KeptId[], gone: KeptId[]): void { this.drawer = { cards, items, gone, onPick: this.drawer.onPick }; if (this.shift === 'dawn') this.render(); }
   showDrawer(cards: KeptCard[], items: KeptId[], onPick: (id: string) => void): void {
-    this.drawer = { cards, items, onPick };
+    this.drawer = { cards, items, gone: this.drawer.gone, onPick };
     this.render();
     this.cards[0]?.focus({ preventScroll: true });
   }
@@ -105,10 +106,10 @@ export class DisplayPanel {
 
   /** 보관함 서랍: 물건 옆에 접수 카드 */
   private renderDrawer(side: HTMLElement, body: HTMLElement): void {
-    const { cards, items, onPick } = this.drawer;
+    const { cards, items, gone, onPick } = this.drawer;
     side.append(el('div', 'display__label', t('display.drawer')), el('div', 'display__hint', t(onPick ? 'display.drawerHint' : 'display.drawerView')));
     body.classList.add('drawer');
-    if (items.length === 0) body.append(el('div', 'empty drawer__empty', t('display.drawerEmpty')));
+    if (items.length + gone.length === 0) body.append(el('div', 'empty drawer__empty', t('display.drawerEmpty')));
     for (const id of items) {
       const card = cards.find((c) => c.item === id);
       if (!card) continue;
@@ -121,6 +122,11 @@ export class DisplayPanel {
       }
       b.append(itemImg(`kept_${id}`), keptCardEl(card));
       if (onPick) b.append(el('span', 'card__key', `[${this.cards.length}]`));
+      body.append(b);
+    }
+    for (const id of gone) {
+      const b = el('div', 'drawer__gone');
+      b.append(el('span', 'drawer__hole', t('display.drawerGone')), el('span', 'drawer__gone-name', keptDef(id).name));
       body.append(b);
     }
     if (onPick && items.length === 1) {

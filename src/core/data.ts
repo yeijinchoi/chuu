@@ -7,7 +7,8 @@ import type { DayPerson, KeptId, NightPerson, PersonId, Product, TemplateId } fr
 
 type Lines = string[];
 export interface PersonDef { name: string; sprite: string; enter: Lines; greet: Record<string, Lines>; probe: Record<string, Lines>; leave: Lines }
-export interface CardText { what: string; whom: string; why: string; clue: string; clueOn: string }
+/** whomOn: '누구에게' 칸을 채우는 물음(니즈 파악의 물음이거나 접수의 'ask'). why가 비면 끝내 들을 수 없다 */
+export interface CardText { what: string; whom: string; whomOn: string; why: string; clue: string; clueOn: string }
 export interface DayDef extends PersonDef {
   fixed: boolean;
   time: string;
@@ -16,29 +17,44 @@ export interface DayDef extends PersonDef {
   greetMatch: string;
   serveMatch?: string;
   serve?: Record<string, Lines>;
-  /** 이 질문을 먼저 했으면 예산을 물어도 실수가 아니다 */
+  /** 이 질문을 먼저 했으면 예산을 물어도 실수가 아니다. 'enter'면 들어오면서 이미 말했다 */
   budgetKnownAfter: string;
   offers: { perfect: string; near: string; over: string; wrong: string };
   offer: { perfect: Lines; near: Lines; over: Lines; wrong: Lines };
   close: { try: Lines; red: Lines; gold: Lines; pay: Lines };
   goldAfterUse?: Lines;
+  /** 금색 상자를 마다한다: 다른 것을 다시 고른다 */
+  noGold?: boolean;
   tryEnds: boolean;
   gift?: { ask: Lines; yes: Lines };
   addon?: Record<'cloth' | 'case', { price: number; ask: Lines; yes: Lines; no: Lines }>;
   paid: Lines;
   keep?: { item: KeptId; ask: Lines; why: Lines; after: Lines; lookAfter: string; card: CardText };
   regular?: { yes: Lines; no: Lines };
+  /** VIP가 되어 문자를 받고 다시 온 날 (docs/SCRIPT_V2_REVISIT.md §6). 접수(keep)는 이날 열린다 */
+  revisit?: { time: string; enter: Lines; small: Lines; paid: Lines };
+  /** 다른 직원에게 넘어간 날 */
+  handover?: { enter: Lines; after: Lines; item: KeptId; what: string };
 }
+/** 반품된 물건을 걸치고 다시 온 밤 */
+export interface AgainDef { sprite: string; enter: Lines; tell: Lines; back: Lines; hold: Lines; pay: { label: string } }
 export interface NightDef extends PersonDef {
   time: string;
   wants: KeptId;
-  mark: 'frost' | 'wet';
+  /** 카운터에 번지는 자국. 남기지 않는 손님도 있다 */
+  mark?: 'frost' | 'wet';
+  /** 숨기고 팔기 전에 한 번 더 묻는다 */
+  confirm?: boolean;
   sfx: string;
   probeRule: Partial<Record<string, number>>;
   drawer: { right: Lines; wrong: Partial<Record<KeptId, Lines>>; none: Lines };
   fit: { offer: Lines; hand: Lines };
   fitRule: Partial<Record<string, number>>;
   tell: Lines; tellEmpty: Lines; tellAfter: Lines; hide: Lines; back: Lines;
+  /** 말하고 판 손님이 나간 뒤 */
+  gone?: Lines;
+  hold?: Lines;
+  again?: AgainDef;
   pay: { label: string };
 }
 export interface KeptDef { name: string; owner: DayPerson; price: number; comp: number; returned: string }
@@ -56,7 +72,10 @@ export const productById = (id: string): Product => {
 };
 export const STORY = story;
 export const TEMPLATES = templates as { id: TemplateId; name: string; text: string }[];
-export const DAY_PEOPLE: DayPerson[] = ['hanyeoreum', 'kang', 'jin'];
+/** 날마다 처음 오는 손님 */
+export const DAY_PEOPLE: Record<1 | 2, DayPerson[]> = { 1: ['hanyeoreum', 'kang', 'jin'], 2: ['oh', 'yoon', 'park'] };
 export const NIGHT_PEOPLE: NightPerson[] = ['baek', 'marsh'];
+/** 맡은 물건을 찾아오는 밤손님 */
+export const SEEKER: Partial<Record<KeptId, NightPerson>> = { gloves: 'baek', necklace: 'marsh', tie: 'heosu' };
 /** 업무폰 명부에 처음부터 있는 손님. 한여름은 매장이 처음이라 응대가 끝난 뒤에 오른다 */
 export const FIRST_CONTACTS: DayPerson[] = ['jin'];

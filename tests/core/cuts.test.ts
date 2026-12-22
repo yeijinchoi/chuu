@@ -5,17 +5,17 @@ import { CUTS, type CutId } from '../../src/core/types';
 import META from '../../src/render/cuts.json';
 import { cutKey, resolveKey } from '../../src/render/palette';
 import { CUT_H, CUT_W, frameAt } from '../../src/ui/cutscene';
-import { play } from './helpers';
+import { play, type Until } from './helpers';
 
 const meta = META as Record<string, { n: number; fps: number; loop?: string }>;
 
 /** 어떤 컷씬이 어느 줄(그 사람 말 기준 순서)에서 뜨는지 따라간다 */
-function cutsOf(pick: Record<string, string | string[]>): CutId[] {
+function cutsOf(pick: Record<string, string | string[]>, until: Until = 1): CutId[] {
   const got: CutId[] = [];
   const g = new Session('정연', 1);
   const see = (): void => { for (let e = g.next(); e; e = g.next()) if (e.type === 'cut' && g.state.cut) got.push(g.state.cut); expect(g.state.cut).toBeNull(); };
   see();
-  const script = play(pick).g.log.map(([, a]) => a);
+  const script = play(pick, until).g.log.map(([, a]) => a);
   for (const a of script) { expect(g.feed(a)).toBe(true); see(); }
   return got;
 }
@@ -36,6 +36,17 @@ describe('컷씬', () => {
     expect(cutsOf({ 'baek.fit': 'offer', 'baek.deal': 'hide', 'marsh.deal': 'hide' })).toEqual([...day, 'baek_tag', 'baek_frost', 'baek_pause', 'frost_vial', 'marsh_pearl', 'marsh_feel', 'bangle', 'box_gloves', 'box_necklace']);
     expect(cutsOf({ 'baek.deal': 'back', 'marsh.deal': 'back' })).toEqual([...day, 'baek_tag', 'baek_sweep', 'marsh_pearl', 'marsh_card', 'jin_pearl', 'jin_wrap']);
     expect(cutsOf({ 'baek.deal': 'back', 'marsh.deal': 'hide' }).slice(-1)).toEqual(['box_necklace']);
+  });
+  it('2일차: 다시 온 밤손님과 넥타이의 컷씬', () => {
+    const TIE = { 'd2.texting': ['kang:arrival', 'finish'] };
+    const HID = { 'baek.deal': 'hide', 'marsh.deal': 'hide' };
+    const from = (pick: Record<string, string | string[]>, first: CutId): CutId[] => { const all = cutsOf(pick, 2); return all.slice(all.lastIndexOf(first)); };
+    expect(from({ ...HID, 'baek.again': 'tell', 'marsh.again': 'tell' }, 'box_necklace')).toEqual(['box_necklace', 'baek_melt', 'marsh_fit', 'bangle']);
+    expect(from({ ...HID, 'baek.again': 'back', 'marsh.again': 'back' }, 'box_necklace')).toEqual(['box_necklace', 'baek_unglove', 'marsh_card', 'jin_pearl', 'jin_wrap']);
+    expect(from({ ...HID, 'baek.again': 'hold', 'marsh.again': 'hold' }, 'box_necklace')).toEqual(['box_necklace', 'baek_spread']);
+    expect(from({ ...TIE, 'kang.keep': 'ask', 'heosu.deal': 'tell' }, 'tie_show')).toEqual(['tie_show', 'tie_watch', 'tie_touch', 'tie_wear', 'tie_new', 'tie_new', 'tie_new']);
+    expect(from({ ...TIE, 'heosu.fit': 'hand', 'heosu.deal': 'hide' }, 'tie_show')).toEqual(['tie_show', 'tie_watch', 'tie_touch', 'tie_sleeve', 'tie_bare', 'box_tie']);
+    expect(from({ ...TIE, 'heosu.deal': 'back' }, 'tie_show')).toEqual(['tie_show', 'tie_watch', 'tie_touch', 'tie_tilt']);
   });
   it('컷씬 속 사람은 그 순간의 스탠딩과 같은 단계로 어두워지고 물건 색은 남는다', () => {
     for (const k of ['paper', 'bone', 'ash', 'skin-c', 'skin-a'] as const) for (const m of ['calm', 'uneasy', 'dread'] as const) expect(cutKey(k, m), `${k} ${m}`).toBe(k === 'ash' && m === 'dread' ? 'stone' : resolveKey(k, m));

@@ -144,7 +144,8 @@ def photo(src, dst, w=208):
 cut('v2-kept/suits.png', ['tailored_suit', 'suit_fog', 'suit_tuxedo'])
 cut_alpha('v2-kept/gloves.png', ['kept_gloves', 'kept_gloves_bare', 'kept_gloves_frost'], 340)
 cut_alpha('v2-kept/necklace.png', ['kept_necklace', 'kept_necklace_bare', 'kept_necklace_wet'], 340)
-for a, b in (('photo-red.png', 'gift_red'), ('photo-gold.png', 'gift_gold'), ('photo-glove.png', 'glove_hand')): photo(a, b)
+cut_alpha('v2-kept/tie.png', ['kept_tie', 'kept_tie_bare', 'kept_tie_crumpled', 'kept_watch'], 340)
+for a, b in (('photo-frame-tie.png', 'frame_tie'), ('photo-frame.png', 'frame_bare'), ('photo-red.png', 'gift_red'), ('photo-gold.png', 'gift_gold'), ('photo-glove.png', 'glove_hand')): photo(a, b)
 
 def mark(src, dst, w, squash=1.0):
     """카운터에 번지는 서리·물 자국, 문 유리의 입김"""

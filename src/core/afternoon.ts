@@ -1,0 +1,229 @@
+import { DAY_PEOPLE, TEMPLATES, dayDef, productById } from './data';
+import { ask, choose, clock, enter, leave, like, look, message, opts, probing, say, scene, shuffled, step, tip } from './parts';
+import { SCORE, SMALL, VIP_START } from './rules';
+import type { CutId, DayPerson, Flow, KeptCard, KeptId, Probe, State, TemplateId } from './types';
+
+// ---------------------------------------------------------------- 문자 영업
+
+/** 오늘 이미 보냈는가 */
+export const textedToday = (s: State, id: DayPerson): boolean => s.sent[id]?.day === s.day;
+/** 다시 부를 수 있는 VIP: 아직 맡긴 물건이 없는 손님 */
+const recallable = (s: State, id: DayPerson): boolean => s.vips.includes(id) && !!dayDef(id).revisit && !s.cards.some((c) => c.who === id);
+/** 지금 문자를 보낼 수 있는 손님. 첫날은 고정 손님, 다음 날부터는 다시 부를 VIP */
+export const textable = (s: State): DayPerson[] =>
+  s.textsLeft > 0 ? s.contacts.filter((id) => !textedToday(s, id) && !!dayDef(id).contact?.reply && (s.day === 1 || recallable(s, id))) : [];
+
+export function* texting(s: State, id: string, tipId: string): Flow {
+  yield* tip(s, tipId);
+  for (;;) {
+    const a = yield* ask({ id, kind: 'texting' });
+    if (a === 'finish') return;
+    const [who, tpl] = a.split(':') as [DayPerson, TemplateId];
+    const c = dayDef(who).contact?.reply;
+    const text = TEMPLATES.find((x) => x.id === tpl)?.text.replace(/\{name\}/g, s.name);
+    if (!c || !text) continue;
+    s.sent[who] = { day: s.day, tpl };
+    s.textsLeft--;
+    s.liking[who] = tpl === c.likes ? SCORE.textLiked : tpl === c.dislikes ? SCORE.textDisliked : 0;
+    yield* message(s, { with: who, dir: 'out', text });
+    yield* message(s, { with: who, dir: 'in', text: tpl === c.likes ? c.good : tpl === c.dislikes ? c.bad : c.ok }, true);
+  }
+}
+/** 문자를 받고 오늘 다시 오는 손님. 싫어하는 문자를 받으면 오지 않는다 */
+export const coming = (s: State): DayPerson[] =>
+  s.vips.filter((id) => recallable(s, id) && textedToday(s, id) && s.sent[id]?.tpl !== dayDef(id).contact?.reply?.dislikes);
+
+// ---------------------------------------------------------------- 첫 방문
+
+export function* dayVisit(s: State, id: DayPerson): Flow {
+  const p = dayDef(id);
+  yield* clock(s, p.time);
+  yield { type: 'sfx', id: 'door_chime' };
+  yield* enter(s, id, p.sprite, { affinity: SCORE.start + (s.liking[id] ?? 0) });
+  yield* say(s, p.enter);
+
+  yield* tip(s, 'greet');
+  const g = yield* choose(`${id}.greet`, 'greet', opts('bright', 'nod', 'direct'));
+  yield* like(s, g === p.greetMatch ? SCORE.greetMatch : SCORE.greetMiss);
+  yield* say(s, p.greet[g] ?? []);
+
+  if (p.serve) {
+    yield* tip(s, 'serve');
+    const d = yield* choose(`${id}.serve`, 'serve', opts('water', 'choco', 'none'));
+    yield* like(s, d === p.serveMatch ? SCORE.serveMatch : SCORE.serveMiss);
+    yield* say(s, p.serve[d] ?? []);
+  }
+
+  yield* step(s, 'probe');
+  yield* tip(s, 'probe');
+  yield* probing(s, id, p.probe, function* (q) {
+    if (q !== 'budget') return;
+    if (p.budgetKnownAfter === 'enter' || s.asked[id]?.includes(p.budgetKnownAfter as Probe)) return;
+    s.mannerSlips.push({ day: s.day, who: id });
+    yield { type: 'manner' };
+    yield* like(s, SCORE.manner);
+  });
+
+  yield* step(s, 'propose');
+  yield* tip(s, 'propose');
+  yield* offering(s, id);
+  yield* step(s, 'close');
+  const added = yield* checkout(s, id);
+  if (p.fixed && p.keep) yield* keeping(s, id, added);
+
+  const v = s.visitor;
+  if (p.regular && v && v.affinity >= SCORE.regular) {
+    const r = yield* choose(`${id}.regular`, 'regular', opts('yes', 'no'));
+    if (r === 'yes') { s.regulars.push(id); yield { type: 'toast', key: 'regular', vars: { name: p.name } }; }
+    yield* say(s, r === 'yes' ? p.regular.yes : p.regular.no);
+  }
+  const vip = !p.fixed && !!v && v.affinity >= SCORE.vip && !s.mannerSlips.some((x) => x.who === id);
+  yield* leave(s, p.leave);
+  if (p.fixed && !s.contacts.includes(id)) { s.contacts.push(id); yield { type: 'toast', key: 'contact', vars: { name: p.name } }; }
+  if (vip) { s.vips.push(id); yield { type: 'toast', key: 'vip', vars: { name: p.name } }; }
+}
+
+function* offering(s: State, id: DayPerson): Flow {
+  const p = dayDef(id);
+  const role = (pid: string): 'perfect' | 'near' | 'over' | 'wrong' =>
+    pid === p.offers.perfect ? 'perfect' : pid === p.offers.near ? 'near' : pid === p.offers.over ? 'over' : 'wrong';
+  let products = shuffled(Object.values(p.offers), s.seed + (s.day - 1) * 104729 + DAY_PEOPLE[s.day as 1 | 2].indexOf(id) * 7919);
+  for (let n = 1; ; n++) {
+    const pick = yield* ask({ id: `${id}.offer${n}`, kind: 'offer', products });
+    const r = role(pick);
+    yield* like(s, r === 'perfect' ? SCORE.offerRight : SCORE.offerWrong);
+    yield* say(s, p.offer[r]);
+    if (r === 'perfect') return;
+    products = products.filter((x) => x !== pick);
+  }
+}
+
+/** 결제까지. 물건을 덧붙여 권했으면 true */
+function* checkout(s: State, id: DayPerson): Flow<boolean> {
+  const p = dayDef(id);
+  let tried = false;
+  let refused = false;
+  let c = '';
+  for (let n = 1; ; n++) {
+    c = yield* choose(`${id}.close${n}`, 'close', [
+      tried ? { id: 'try', why: 'tried' } : { id: 'try' }, { id: 'red' }, refused ? { id: 'gold', why: 'refused' } : { id: 'gold' }, { id: 'pay' },
+    ]);
+    yield* say(s, p.close[c as keyof typeof p.close]);
+    if (c === 'try') { tried = true; yield* like(s, SCORE.tryOn); }
+    if (c === 'gold' && p.noGold) { refused = true; continue; }
+    if (c !== 'try' || p.tryEnds) break;
+  }
+  if (p.gift) {
+    // 선물이라고 한 손님: 바로 결제를 골라도 접객 매너 3번대로 상자는 고른다
+    if (c === 'pay') {
+      c = yield* choose(`${id}.box`, 'close', opts('red', 'gold'));
+      yield* say(s, p.close[c as 'red' | 'gold']);
+    }
+    s.giftBox = c === 'gold' ? 'gold' : 'red';
+    if (c === 'gold' && p.goldAfterUse && s.asked[id]?.includes('use')) yield* say(s, p.goldAfterUse);
+    yield* say(s, p.gift.ask);
+    if ((yield* choose(`${id}.gift`, 'gift', opts('yes', 'no'))) === 'yes') yield* say(s, p.gift.yes);
+  }
+  let extra: { label: string; amount: number } | null = null;
+  let added = false;
+  if (p.addon) {
+    yield* tip(s, 'addon');
+    const a = yield* choose(`${id}.addon`, 'addon', opts('cloth', 'case', 'none'));
+    if (a !== 'none') {
+      const item = p.addon[a as 'cloth' | 'case'];
+      added = true;
+      yield* say(s, item.ask);
+      const ok = (s.visitor?.affinity ?? 0) >= SCORE.addon;
+      yield* say(s, ok ? item.yes : item.no);
+      if (ok) extra = { label: a, amount: item.price };
+    }
+  }
+  const main = productById(p.offers.perfect);
+  yield* sell(s, id, [{ label: main.id, amount: main.price }, ...(extra ? [extra] : [])]);
+  yield* say(s, p.paid);
+  return added;
+}
+function* sell(s: State, who: DayPerson, items: { label: string; amount: number }[]): Flow {
+  s.sales.push(...items.map((x) => ({ day: s.day, who, ...x })));
+  yield { type: 'sfx', id: 'register' };
+  yield { type: 'sale', amount: items.reduce((n, x) => n + x.amount, 0) };
+}
+
+// ---------------------------------------------------------------- 보관 접수
+
+/** 물건을 맡길 때: 첫 지문, 그다음 줄, 놓고 갈 때 */
+const KEEP_CUTS: Partial<Record<KeptId, { first?: CutId; next?: CutId; after: CutId }>> = {
+  gloves: { next: 'glove_show', after: 'glove_leave' },
+  necklace: { next: 'jin_necklace', after: 'jin_nape' },
+  tie: { first: 'tie_show', after: 'tie_watch' },
+};
+const at0 = (id?: CutId): Record<number, CutId> => (id ? { 0: id } : {});
+
+/** 물어본 만큼만 카드가 채워진다. closed면 사연을 더 물을 수 없다 */
+function* keeping(s: State, id: DayPerson, closed: boolean): Flow {
+  const k = dayDef(id).keep;
+  if (!k) return;
+  const cuts = KEEP_CUTS[k.item];
+  yield* say(s, k.ask.slice(0, 1), at0(cuts?.first));
+  yield* look(s, k.lookAfter);
+  yield* say(s, k.ask.slice(1), at0(cuts?.next));
+  yield* tip(s, 'keep');
+  const a = yield* choose(`${id}.keep`, 'keep', [{ id: 'just' }, closed ? { id: 'ask', why: 'closed' } : { id: 'ask' }]);
+  const heard = [...(s.asked[id] ?? []), a];
+  const card: KeptCard = {
+    item: k.item, who: id, what: k.card.what,
+    whom: heard.includes(k.card.whomOn) ? k.card.whom : null,
+    why: a === 'ask' && k.card.why ? k.card.why : null,
+    clue: k.card.clue && heard.includes(k.card.clueOn) ? k.card.clue : null,
+    stamp: 'kept',
+  };
+  if (a === 'ask') { yield* say(s, k.why); yield* like(s, SCORE.askKept); }
+  yield* store(s, card);
+  yield* say(s, k.after, at0(cuts?.after));
+  yield* scene(s, { slip: null });
+}
+/** 카드를 쓰고 물건을 서랍에 넣는다 */
+function* store(s: State, card: KeptCard): Flow {
+  s.cards.push(card);
+  s.drawer.push(card.item);
+  s.slip = card.item;
+  yield { type: 'card', item: card.item, ...(card.byStaff ? { byStaff: true } : {}) };
+}
+
+// ---------------------------------------------------------------- 다시 온 손님과 넘어간 손님
+
+/** 문자를 받고 다시 온 VIP: 작은 소품 하나를 사고 물건을 맡긴다 */
+export function* revisit(s: State, id: DayPerson): Flow {
+  const p = dayDef(id);
+  const r = p.revisit;
+  if (!r) return;
+  yield* clock(s, r.time);
+  yield { type: 'sfx', id: 'door_chime' };
+  yield* enter(s, id, p.sprite, { affinity: VIP_START, step: 'propose' });
+  yield* say(s, r.enter);
+  yield* say(s, r.small);
+  const a = yield* choose(`${id}.small`, 'small', opts('cloth', 'case'));
+  yield* step(s, 'close');
+  yield* sell(s, id, [SMALL[a as 'cloth' | 'case']]);
+  yield* say(s, r.paid);
+  yield* keeping(s, id, false);
+  yield* leave(s, p.leave);
+}
+
+/** 어제 목표를 못 채운 날의 마지막 손님: 다른 직원이 응대하고, 내게는 카드만 남는다 */
+export function* handedOver(s: State, id: DayPerson): Flow {
+  const p = dayDef(id);
+  const h = p.handover;
+  if (!h) return;
+  yield* clock(s, p.time);
+  yield { type: 'sfx', id: 'door_chime' };
+  yield* enter(s, id, p.sprite, { passing: true });
+  yield* say(s, h.enter);
+  s.visitor = null;
+  yield { type: 'leave' };
+  s.target -= productById(p.offers.perfect).price;
+  yield* store(s, { item: h.item, who: id, what: h.what, whom: null, why: null, clue: null, stamp: 'kept', byStaff: true });
+  yield { type: 'clock' };
+  yield* say(s, h.after);
+  yield* scene(s, { slip: null });
+}

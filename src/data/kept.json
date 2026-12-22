@@ -12,5 +12,19 @@
     "price": 4500000,
     "comp": 1800000,
     "returned": "젖어 있다. 접수 태그가 있던 자리에 물때가 남아 있다."
+  },
+  "tie": {
+    "name": "분홍 넥타이",
+    "owner": "kang",
+    "price": 240000,
+    "comp": 100000,
+    "returned": "매듭이 풀린 채 구겨져 있다."
+  },
+  "watch": {
+    "name": "멈춘 손목시계",
+    "owner": "park",
+    "price": 0,
+    "comp": 0,
+    "returned": ""
   }
 }

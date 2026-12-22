@@ -29,7 +29,7 @@ export function tList(path: string): string[] {
   return Array.isArray(cur) ? (cur as string[]) : [];
 }
 
-export const won = (n: number): string => `₩${n.toLocaleString('en-US')}`;
+export const won = (n: number): string => `${n < 0 ? '−' : ''}₩${Math.abs(n).toLocaleString('en-US')}`;
 
 export function button(cls: string, label: string, onClick: () => void): HTMLButtonElement {
   const b = el('button', cls, label);
