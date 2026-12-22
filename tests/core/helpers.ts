@@ -1,4 +1,4 @@
-import { CONTACTS } from '../../src/core/data';
+import { textable } from '../../src/core/day1';
 import { Session } from '../../src/core/session';
 import type { Ask, GameEvent, State } from '../../src/core/types';
 
@@ -6,7 +6,7 @@ import type { Ask, GameEvent, State } from '../../src/core/types';
 export function answers(s: State, ask: Ask): string[] {
   switch (ask.kind) {
     case 'note': case 'report': case 'returned': return ['ok'];
-    case 'texting': return ['finish', ...(s.textsLeft > 0 ? CONTACTS.filter((c) => !s.sent[c]).flatMap((c) => ['arrival', 'private', 'greeting'].map((t) => `${c}:${t}`)) : [])];
+    case 'texting': return ['finish', ...textable(s).flatMap((c) => ['arrival', 'private', 'greeting'].map((t) => `${c}:${t}`))];
     case 'choice': return ask.options.filter((o) => !o.why).map((o) => o.id);
     case 'offer': return ask.products;
     case 'drawer': return ask.items.length === 1 ? [...ask.items, 'none'] : [...ask.items];

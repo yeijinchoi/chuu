@@ -61,6 +61,31 @@ describe('낮', () => {
   });
 });
 
+describe('연락처', () => {
+  const until = (id: string): Session => {
+    const g = new Session('정연', 1);
+    g.begin();
+    for (const [x, a] of play({}).g.log) { if (x === id) break; g.answer(a); }
+    return g;
+  };
+  it('한여름은 처음에 없고, 응대가 끝나면 반드시 오른다', () => {
+    expect(until('texting').state.contacts).toEqual(['jin']);
+    expect(until('hanyeoreum.keep').state.contacts).toEqual(['jin']);
+    expect(until('kang.greet').state.contacts).toEqual(['jin', 'hanyeoreum']);
+    // 응대를 망쳐도 오른다
+    expect(play({ 'hanyeoreum.greet': 'direct', 'hanyeoreum.probe1': 'budget', 'kang.greet': 'bright' }).g.state.contacts).toEqual(['jin', 'hanyeoreum']);
+  });
+  it('첫날에는 진영숙에게만 문자를 보낼 수 있다', () => {
+    const g = until('texting');
+    expect(valid(g.state, g.ask!, 'hanyeoreum:arrival')).toBe(false);
+    expect(valid(g.state, g.ask!, 'jin:arrival')).toBe(true);
+  });
+  it('VIP가 된 손님은 다음 날 아침에 오른다', () => {
+    expect(until('report').state.contacts).not.toContain('kang');
+    expect(play({}).g.state.contacts).toContain('kang');
+  });
+});
+
 describe('새벽', () => {
   it('수칙 1·2·3·5를 어기면 평정심이 15씩 깎인다', () => {
     const { g } = play({ 'baek.probe1': 'budget', 'baek.fit': 'offer', 'marsh.probe1': 'budget', 'marsh.probe2': 'watch', reply0444: 'send' });
@@ -138,6 +163,13 @@ describe('저장', () => {
     const g = Session.resume(save);
     expect(g.log).toHaveLength(3);
     expect(g.ask).not.toBeNull();
+  });
+  it('한여름에게 문자를 보냈던 옛 저장도 이어진다', () => {
+    const save = play({}).g.save();
+    save.log.splice(save.log.findIndex(([id]) => id === 'texting'), 0, ['texting', 'hanyeoreum:greeting']);
+    const g = Session.resume(save);
+    expect(g.ask?.kind).toBe('end');
+    expect(g.log).toHaveLength(save.log.length - 1);
   });
   it('망가진 저장은 corrupt', () => {
     const store = mem();

@@ -4,12 +4,7 @@
     "sprite": "hanyeoreum",
     "fixed": true,
     "contact": {
-      "memo": "예약 문의.",
-      "likes": "greeting",
-      "dislikes": "private",
-      "good": "어, 문자 왔네요? 오후에 가 볼게요… 아마도요.",
-      "ok": "네, 이따 갈게요.",
-      "bad": "오늘은 일이 있어서요… 죄송해요."
+      "memo": "첫 방문. 가방을 보러 오심."
     },
     "time": "13:30",
     "enter": [
@@ -219,11 +214,13 @@
     "fixed": true,
     "contact": {
       "memo": "VVIP. 말 많은 걸 싫어하심. 탄산수, 레몬 없이.",
-      "likes": "private",
-      "dislikes": "greeting",
-      "good": "다섯 시 반쯤 가요.",
-      "ok": "알겠어요.",
-      "bad": "문자는 짧게 하세요."
+      "reply": {
+        "likes": "private",
+        "dislikes": "greeting",
+        "good": "다섯 시 반쯤 가요.",
+        "ok": "알겠어요.",
+        "bad": "문자는 짧게 하세요."
+      }
     },
     "time": "17:30",
     "enter": [

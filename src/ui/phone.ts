@@ -1,4 +1,5 @@
-import { CONTACTS, STORY, TEMPLATES, dayDef, personName, productById } from '../core/data';
+import { textable } from '../core/day1';
+import { STORY, TEMPLATES, dayDef, personName, productById } from '../core/data';
 import { daySales, total } from '../core/results';
 import type { Session } from '../core/session';
 import type { DayPerson, Message, PersonId, Shift, TemplateId } from '../core/types';
@@ -30,6 +31,8 @@ export interface PhoneOpts {
   mirror: HTMLElement;
   /** 알림 점이 켜지거나 꺼질 때 (모바일 탭 바의 점) */
   onBadge(on: boolean): void;
+  /** 홈 화면에서 더 뒤로 갔을 때 (모바일: 시트를 내린다) */
+  onExit(): void;
   /** 04:44 답장을 정했을 때 (장면의 실루엣을 옅게 하는 데 쓴다) */
   onClosing(reply: boolean): void;
 }
@@ -65,7 +68,7 @@ export class Phone {
   /** 막 열린 검은 아이콘: 눌러 보기 전까지 점이 남는다 */
   private bookNew = false;
   private bookPulse = false;
-  /** 문자 마치기를 한 번 눌렀다: 확인을 기다린다 (홈 바 바로 위라 잘못 눌리기 쉬워서) */
+  /** 문자 마치기를 한 번 눌렀다: 확인을 기다린다 (뒤로·홈 버튼 바로 위라 잘못 눌리기 쉬워서) */
   private confirmFinish = false;
   /** 연락처 명부에서 연 손님 */
   private contactKey: DayPerson | null = null;
@@ -93,12 +96,15 @@ export class Phone {
   private readonly body = el('div', 'phone__body');
   private readonly dock = el('div', 'phone__dock');
   private readonly foot = el('div', 'phone__foot');
-  private readonly homeBar = button('phone__home-bar', '', () => { sfx.play('sheet_open'); if (this.home) this.openTab(this.tab); else this.openHome(); });
+  /** 폰 맨 아래의 뒤로·홈 버튼 줄. 어느 화면에서나 같은 자리에 있다 */
+  private readonly nav = el('div', 'phone__nav');
+  private readonly backBtn = button('phone__nav-btn phone__nav-btn--back', '', () => this.back());
 
   constructor(root: HTMLElement, private readonly host: PhoneHost, private readonly opts: PhoneOpts) {
     this.root = root;
     root.append(this.screen);
-    this.screen.append(this.island, this.status, this.money, this.bar, this.body, this.dock, this.foot, this.homeBar);
+    this.screen.append(this.island, this.status, this.money, this.bar, this.body, this.dock, this.foot, this.nav);
+    this.buildNav();
     this.notifier = new Notifier(this.screen, this.opts.reduced, 'notif--phone');
     this.island.setAttribute('aria-hidden', 'true');
     this.follow();
@@ -143,6 +149,29 @@ export class Phone {
   openHome(): void {
     if (this.closing) return;
     this.confirmFinish = false; this.home = true; this.view = null; this.panelOpen = false; this.refresh();
+  }
+
+  /** 한 단계 뒤로: 입력판 → 대화방 → 목록 → 홈. 홈에서는 모바일 시트를 내린다. 갈 곳이 있었으면 true */
+  back(): boolean {
+    if (this.closing || !this.s) return false;
+    if (this.confirmFinish) this.confirmFinish = false;
+    else if (this.home) { this.opts.onExit(); return false; }
+    else if (this.view !== null) { if (this.panelOpen) this.panelOpen = false; else { this.view = null; if (this.contactKey !== null) this.tab = 'contacts'; } }
+    else if (this.contactKey !== null) { this.contactKey = null; this.cardAct = null; }
+    else if (this.noteSel !== null) this.noteSel = null;
+    else if (this.noteFolder !== null) this.noteFolder = null;
+    else { this.openHome(); return true; }
+    this.refresh();
+    return true;
+  }
+
+  private buildNav(): void {
+    this.nav.setAttribute('role', 'group');
+    this.nav.setAttribute('aria-label', t('a11y.phoneNav'));
+    this.backBtn.append(phoneGlyph('back', 'pico pico--back'), el('span', '', t('phone.back')));
+    const home = button('phone__nav-btn phone__nav-btn--home', '', () => { sfx.play('sheet_open'); this.openHome(); });
+    home.append(phoneGlyph('home', 'pico pico--home'), el('span', '', t('phone.goHome')));
+    this.nav.append(this.backBtn, home);
   }
 
   pulse(tab: PhoneTab): void {
@@ -275,7 +304,7 @@ export class Phone {
     this.renderBody();
     this.renderDock();
     this.renderFoot();
-    this.homeBar.setAttribute('aria-label', t(this.home ? 'phone.leaveHome' : 'phone.goHome'));
+    this.nav.hidden = this.closing; // 04:44에는 폰에서 나갈 수 없다
     const sig = `${this.home}|${this.tab}|${this.view}|${this.contactKey}|${this.noteFolder}|${this.noteSel}`;
     const n = this.s.messages.length + (this.hold ? 1 : 0);
     if (sig !== this.lastSig) this.body.scrollTop = this.view !== null ? this.body.scrollHeight : 0;
@@ -304,20 +333,16 @@ export class Phone {
     fillMobileStatus(this.opts.mirror, s, hit);
   }
 
-  /** 대화방 머리: ‹ (읽지 않은 수 배지) · 아바타 + 이름 › */
+  /** 대화방 머리: 아바타 + 이름 */
   private renderBar(): void {
     this.bar.replaceChildren();
     const key = this.view;
     this.bar.hidden = this.home || key === null;
     if (this.home || key === null) return;
     const name = this.titleOf(key);
-    const back = button('bar__back', '', () => { if (this.closing) return; this.view = null; this.panelOpen = false; this.refresh(); });
-    back.setAttribute('aria-label', t('phone.back'));
-    back.append(phoneGlyph('back', 'pico pico--back'));
-    if (this.unreadKeys.size > 0) back.append(el('span', 'badge num', String(this.unreadKeys.size)));
     const who = el('div', 'bar__who');
-    who.append(avatar(name, 'avatar--sm'), el('span', 'bar__name', `${name} ›`));
-    this.bar.append(back, who, el('span', 'bar__spacer'));
+    who.append(avatar(name, 'avatar--sm'), el('span', 'bar__name', name));
+    this.bar.append(who);
   }
 
   private renderBody(): void {
@@ -351,7 +376,7 @@ export class Phone {
       this.foot.append(button('phone-btn phone-btn--primary', t('choices.photo.close'), () => this.host.dispatch('close')));
       return;
     }
-    if (this.home || (this.view !== null && !this.closing)) return; // 대화방에서는 ‹로 목록에 돌아와 마친다
+    if (this.home || (this.view !== null && !this.closing)) return; // 대화방에서는 뒤로 나와 목록에서 마친다
     if (this.closing) {
       const ready = this.asking === 'reply' && this.closingPreview === null;
       if (ask !== 'reply') return;
@@ -371,7 +396,7 @@ export class Phone {
     const lock = this.asking !== 'texting';
     const label = t('phone.finishTexting');
     this.foot.append(this.counter());
-    // 처음 누르면 확인 상자가 뜬다. 확인 버튼은 위에, 취소는 아래(홈 바 쪽)에 둬서 또 잘못 눌러도 취소가 눌린다
+    // 처음 누르면 확인 상자가 뜬다. 확인 버튼은 위에, 취소는 아래(뒤로 버튼 쪽)에 둬서 또 잘못 눌러도 취소가 눌린다
     if (this.confirmFinish && !lock) {
       const box = el('div', 'finish-confirm');
       box.setAttribute('role', 'alertdialog');
@@ -386,7 +411,7 @@ export class Phone {
     }
     const b = button('phone-btn phone-btn--primary', label, () => {
       if (this.asking !== 'texting') return;
-      if ((this.s?.textsLeft ?? 0) === 0 || CONTACTS.every((c) => this.s?.sent[c])) { this.host.dispatch('finish'); return; }
+      if (!this.s || textable(this.s).length === 0) { this.host.dispatch('finish'); return; }
       this.confirmFinish = true;
       this.refresh();
     });
@@ -500,8 +525,10 @@ export class Phone {
     return st ? el('span', `chip-state chip-state--${st}`, t(`phone.chip.${st}`)) : null;
   }
 
-  openThread(key: string): void {
+  /** fromContact: 연락처에서 열었으면 뒤로 눌렀을 때 그 연락처로 돌아간다 */
+  openThread(key: string, fromContact = false): void {
     this.view = key;
+    if (!fromContact) this.contactKey = null;
     this.tab = 'messages';
     this.home = false;
     this.panelOpen = false;
@@ -563,7 +590,7 @@ export class Phone {
     return reply || m.read ? t('phone.read', { time: kTime(reply?.at ?? m.at) }) : t('phone.delivered');
   }
 
-  private canText(id: DayPerson): boolean { return CONTACTS.includes(id) && !this.s?.sent[id] && (this.s?.textsLeft ?? 0) > 0 && this.asking === 'texting'; }
+  private canText(id: DayPerson): boolean { return !!this.s && this.asking === 'texting' && textable(this.s).includes(id); }
 
   /** 입력줄: + (템플릿 패널), 입력칸(누르면 패널), 보내기 화살표 */
   private inputBar(id: DayPerson): HTMLElement {
@@ -643,11 +670,8 @@ export class Phone {
     return seg;
   }
 
-  /** 명부: 고정 손님, 그리고 VIP가 된 다음 날부터 그 손님 */
-  private get people(): DayPerson[] {
-    const s = this.s;
-    return s ? [...CONTACTS, ...(s.day > 1 ? s.vips.filter((x) => !CONTACTS.includes(x)) : [])] : [];
-  }
+  /** 연락처: 처음부터 있던 손님, 응대가 끝난 한여름, VIP가 된 다음 날부터 그 손님 */
+  private get people(): DayPerson[] { return this.s?.contacts ?? []; }
 
   private book(): void {
     if (this.contactKey !== null) { this.contactDetail(this.contactKey); return; }
@@ -679,16 +703,13 @@ export class Phone {
     if (!s) return;
     const name = personName(id);
     const wrap = el('div', 'cdet');
-    const back = button('nav-back', '', () => { this.openTab('contacts'); });
-    back.append(phoneGlyph('back', 'pico pico--back'), el('span', '', t('phone.apps.contacts')));
-    wrap.append(back);
     const head = el('div', 'cdet__head');
     head.append(avatar(name, 'avatar--lg'), el('span', 'cdet__name', name), el('span', 'cdet__tier', this.tierOf(id)));
     wrap.append(head);
     const acts = el('div', 'cdet__acts');
     for (const a of ['message', 'call', 'tier', 'memo'] as const) {
       const b = button(`cdet-act cdet-act--${a}`, '', () => {
-        if (a === 'message') { this.openThread(id); return; }
+        if (a === 'message') { this.openThread(id, true); return; }
         this.cardAct = this.cardAct === a ? null : a;
         this.refresh();
       });
@@ -774,11 +795,9 @@ export class Phone {
 
   /** 폴더 안 목록: 큰 제목, 검색 칸, 날짜 그룹 머리말, 행(굵은 제목 · 날짜 · 첫 줄) */
   private noteListView(wrap: HTMLElement, folder: Folder): void {
-    const back = button('nav-back', '', () => { this.noteFolder = null; this.refresh(); });
-    back.append(phoneGlyph('back', 'pico pico--back'), el('span', '', t('phone.notes.folders')));
     const search = el('div', 'search');
     search.append(phoneGlyph('search', 'pico pico--search'), el('span', '', t('phone.notes.search')));
-    wrap.append(back, el('div', 'notes__large', this.folderName(folder)), search);
+    wrap.append(el('div', 'notes__large', this.folderName(folder)), search);
     const items = this.noteList(folder);
     if (items.length === 0) { wrap.append(el('div', 'hint', t(folder === 'tips' ? 'phone.notes.emptyTips' : 'phone.notes.emptyTrash'))); return; }
     const list = el('div', 'note-list');
@@ -801,9 +820,6 @@ export class Phone {
   /** 메모 본문: 날짜 · 큰 제목 · 번호 목록. 6번은 찢겨 있다. 읽기 전용. */
   private noteDoc(wrap: HTMLElement, folder: Folder, id: string): void {
     const n = this.noteList(folder).find((x) => x.id === id);
-    const back = button('nav-back', '', () => { this.noteSel = null; this.refresh(); });
-    back.append(phoneGlyph('back', 'pico pico--back'), el('span', '', this.folderName(folder)));
-    wrap.append(back);
     if (!n) return;
     wrap.append(el('div', 'note-doc__date', t('phone.notes.edited', { day: t('phone.dayN', { n: n.day }), shift: t(`phone.cardBook.${n.shift}`), time: n.at })), el('div', 'note-doc__title', n.title));
     const numbered = n.lines.some((l) => l.n > 0);

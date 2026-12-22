@@ -5,7 +5,7 @@
  */
 const NS = 'http://www.w3.org/2000/svg';
 
-export type PhoneGlyph = 'messages' | 'contacts' | 'notes' | 'black' | 'signal' | 'wifi' | 'search' | 'plus' | 'send' | 'back' | 'tips';
+export type PhoneGlyph = 'messages' | 'contacts' | 'notes' | 'black' | 'signal' | 'wifi' | 'search' | 'plus' | 'send' | 'back' | 'home' | 'tips';
 
 /** 행 단위 격자: '.'은 빈칸, 그 밖의 글자는 색 class */
 const grid = (w: number, h: number, on: (x: number, y: number) => string | null): string[] =>
@@ -56,6 +56,8 @@ const SEARCH = [
 const PLUS = ['...a...', '...a...', '...a...', 'aaaaaaa', '...a...', '...a...', '...a...'];
 
 const BACK = ['....aa', '...aa.', '..aa..', '.aa...', 'aa....', '.aa...', '..aa..', '...aa.', '....aa'];
+
+const HOME = ['.....a.....', '....aaa....', '...aaaaa...', '..aaaaaaa..', '.aaaaaaaaa.', 'aaaaaaaaaaa', '.aaaaaaaaa.', '.aaaa.aaaa.', '.aaaa.aaaa.'];
 
 const SEND = ['....a....', '...aaa...', '..aaaaa..', '.aa.a.aa.', '....a....', '....a....', '....a....', '....a....', '....a....'];
 
@@ -114,6 +116,7 @@ const GLYPHS: Record<PhoneGlyph, string[]> = {
   plus: PLUS,
   send: SEND,
   back: BACK,
+  home: HOME,
   tips: TIPS,
 };
 

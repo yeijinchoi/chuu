@@ -130,7 +130,7 @@ const GREET = { bright: '밝게 인사했을 때', nod: '가볍게 고개만 숙
 const PROBE = { item: '품목을 물었을 때', use: '쓸 자리를 물었을 때', budget: '예산을 물었을 때', watch: '관찰했을 때' };
 /** 손님 데이터의 첫 단계 키 → [소제목, 그 아래 키의 이름] */
 export const PERSON_KEYS: Record<string, [string, Record<string, string>?]> = {
-  name: ['기본'], contact: ['문자·명부', { memo: '명부 메모', good: '좋아하는 문자에 답장', ok: '보통 문자에 답장', bad: '싫어하는 문자에 답장' }],
+  name: ['기본'], contact: ['문자·연락처', { memo: '연락처 메모', good: '좋아하는 문자에 답장', ok: '보통 문자에 답장', bad: '싫어하는 문자에 답장' }],
   enter: ['입장'], greet: ['인사', GREET], serve: ['대접', { water: '탄산수', choco: '초콜릿', none: '내지 않았을 때' }], probe: ['니즈 파악', PROBE],
   offer: ['제안', { perfect: '맞는 상품', near: '비슷한 상품', over: '예산을 넘는 상품', wrong: '다른 상품' }],
   close: ['클로징', { try: '시착', red: '빨간 상자', gold: '금색 상자', pay: '바로 결제' }], goldAfterUse: ['클로징'],
@@ -169,7 +169,7 @@ export function labelOf(leaf: Leaf, data: DataSet): Label {
   switch (leaf.file) {
     case 'people': {
       const [section, sub] = PERSON_KEYS[at(1)] ?? [at(1)];
-      const name = sub?.[at(2)] ?? (at(1) === 'name' ? '이름' : section);
+      const name = sub?.[at(2) === 'reply' ? at(3) : at(2)] ?? (at(1) === 'name' ? '이름' : section);
       return { group: `손님 · ${nameOf('people')}`, section, name: `${name}${nth(last)}` };
     }
     case 'story': {

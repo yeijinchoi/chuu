@@ -22,11 +22,20 @@
   border-radius: 9px; background: var(--ink);
 }
 .phone__chin { position: absolute; left: 50%; bottom: 2px; width: 7px; height: 7px; margin-left: -3px; background: var(--fr-diamond) no-repeat; image-rendering: pixelated; }
-.phone__home-bar { position: absolute; left: 50%; bottom: 0; z-index: 4; width: 120px; height: 14px; margin-left: -60px; }
-.phone__home-bar::after {
-  content: ''; position: absolute; left: 20px; bottom: 4px; width: 80px; height: 4px; border-radius: 2px;
-  background: var(--color-phone-text);
-}
+/* 뒤로·홈 버튼 줄: 폰 맨 아래, 어느 화면에서나 같은 자리 */
+.phone__nav { position: relative; z-index: 4; flex: none; display: flex; height: 38px; background: var(--color-phone-screen); box-shadow: 0 -1px 0 var(--c-field); }
+.phone__nav-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; color: var(--color-phone-text); font-size: 11px; line-height: 14px; }
+.phone__nav-btn + .phone__nav-btn { box-shadow: -1px 0 0 var(--c-field); }
+.phone__nav-btn:hover { background: var(--c-field); }
+.phone__nav-btn:active { background: var(--link); color: var(--color-phone-screen); }
+.phone__nav-btn:focus-visible { outline: 2px solid var(--color-info); outline-offset: -2px; }
+.phone__nav .pico { --g-a: currentColor; }
+.phone__nav .pico--back { width: 6px; height: 9px; }
+.phone__nav .pico--home { width: 11px; height: 9px; }
+.phone--home .phone__nav { background: var(--ink); color: var(--paper); box-shadow: none; }
+.phone--home .phone__nav-btn { color: var(--paper); box-shadow: none; }
+.phone--home .phone__nav-btn:hover { background: var(--dusk); }
+html[data-layout='desktop'] .phone--home .phone__nav { display: none; }
 
 /* ---------- 상태줄: 시각(굵게) · 신호 · 와이파이 · 배터리(평정심) ---------- */
 .phone__status {
@@ -74,9 +83,9 @@
 
 .phone__dock {
   position: relative; z-index: 2; flex: none; display: flex; flex-direction: column; gap: 6px;
-  padding: 6px 8px 16px; background: var(--color-phone-screen); box-shadow: 0 -1px 0 var(--c-field);
+  padding: 6px 8px 8px; background: var(--color-phone-screen); box-shadow: 0 -1px 0 var(--c-field);
 }
-.phone__foot { position: relative; z-index: 2; flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 18px; }
+.phone__foot { position: relative; z-index: 2; flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 8px; }
 .phone__foot:empty { display: none; }
 
 /* 버튼: 넓은 둥근 버튼 (iOS 풍) */
@@ -165,17 +174,9 @@
 .avatar--lg { width: 56px; height: 56px; font-size: 33px; line-height: 33px; }
 
 /* ---------- 대화방 ---------- */
-.phone__bar { position: relative; z-index: 2; flex: none; display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; height: 50px; border-bottom: 1px solid var(--c-field); }
-.bar__back { position: relative; display: flex; align-items: center; height: 50px; padding-left: 4px; color: var(--link); }
-.pico--back { width: 12px; height: 18px; }
-.bar__back:focus-visible { outline: 2px solid var(--color-info); outline-offset: -2px; }
-.badge {
-  position: absolute; left: 14px; top: 8px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px;
-  background: var(--wine); color: var(--paper); font-family: var(--font-small); font-size: 9px; line-height: 15px; text-align: center;
-}
+.phone__bar { position: relative; z-index: 2; flex: none; display: flex; align-items: center; justify-content: center; height: 50px; border-bottom: 1px solid var(--c-field); }
 .bar__who { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
 .bar__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 13px; font-weight: 700; }
-.bar__spacer { display: block; }
 
 .thread-date { display: flex; flex-direction: column; align-items: center; margin: 2px 0 8px; font-size: 9px; line-height: 13px; color: var(--mist); text-align: center; }
 .chat { display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; }
@@ -226,7 +227,7 @@
 .caret { display: inline-block; width: 6px; height: 12px; margin-left: 2px; background: var(--paper); animation: blink 1s steps(1, end) infinite; }
 
 /* 템플릿 패널: 키보드 자리에 올라온다 */
-.tpl-panel { display: flex; flex-direction: column; gap: 6px; max-height: 176px; overflow-y: auto; scrollbar-width: thin; padding: 2px 0 0; }
+.tpl-panel { display: flex; flex-direction: column; gap: 6px; max-height: 206px; overflow-y: auto; scrollbar-width: thin; padding: 2px 0 0; }
 .compose__h { font-weight: 700; font-size: 11px; line-height: 14px; }
 .tpl-list { display: flex; flex-direction: column; gap: 4px; }
 .tpl { display: flex; flex-direction: column; gap: 1px; width: 100%; padding: 6px 9px; border-radius: 10px; background: var(--c-field); color: var(--color-phone-text); text-align: left; }
@@ -293,8 +294,6 @@
 [data-shift='dawn'] .rules__list li { color: var(--paper); }
 
 /* 메모 앱: 목록(굵은 제목 · 첫 줄 · 날짜) → 본문 */
-.nav-back { display: flex; align-items: center; gap: 4px; height: 24px; color: var(--link); font-size: 11px; line-height: 14px; }
-.nav-back:focus-visible { outline: 2px solid var(--color-info); outline-offset: 1px; }
 .note-list { display: flex; flex-direction: column; }
 .note-row { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 8px 0; border-bottom: 1px solid var(--c-field); text-align: left; }
 .note-row:hover .note-row__title { text-decoration: underline; }
@@ -334,8 +333,7 @@
 html[data-layout='mobile'] .phone { flex: 1; width: auto; height: auto; min-height: 0; margin: 0 var(--space-3) var(--space-3); }
 html[data-layout='mobile'] .phone__status { height: 34px; }
 html[data-layout='mobile'] .phone__money, html[data-layout='mobile'] .phone__sub { font-family: var(--font-body); font-size: var(--text-m-sub); line-height: var(--lh-m-sub); }
-html[data-layout='mobile'] .bar__back { height: var(--m-touch); }
-html[data-layout='mobile'] .phone__bar { height: 60px; }
+html[data-layout='mobile'] html[data-layout='mobile'] .phone__bar { height: 60px; }
 html[data-layout='mobile'] .bar__name { font-family: var(--font-m-body); font-size: var(--text-m-sub); line-height: var(--lh-m-sub); }
 html[data-layout='mobile'] .avatar { width: 40px; height: 40px; font-size: 22px; line-height: 22px; }
 html[data-layout='mobile'] .avatar--sm { width: 22px; height: 22px; font-size: 11px; line-height: 11px; }
@@ -350,7 +348,7 @@ html[data-layout='mobile'] .bubble-row { max-width: 84%; }
 html[data-layout='mobile'] .phone__dock { gap: var(--space-3); }
 html[data-layout='mobile'] .inputbar__plus, html[data-layout='mobile'] .inputbar__send { width: 36px; height: 36px; border-radius: 18px; }
 html[data-layout='mobile'] .inputbar__field { min-height: 36px; font-family: var(--font-m-body); font-size: var(--text-m-body); line-height: var(--lh-m-body); }
-html[data-layout='mobile'] .tpl-panel { max-height: 260px; }
+html[data-layout='mobile'] .tpl-panel { max-height: min(300px, 38vh); }
 html[data-layout='mobile'] .tpl { padding: var(--space-3) var(--space-4); }
 html[data-layout='mobile'] .tpl__name { font-family: var(--font-m-body); font-size: var(--text-m-body); line-height: var(--lh-m-body); }
 html[data-layout='mobile'] .seg__btn { height: var(--m-touch); font-size: var(--text-m-sub); }
@@ -434,15 +432,14 @@ html[data-layout='mobile'] .contact__name { font-size: 13px; line-height: 18px; 
 
 /* 태블릿 글자 모드: 폰 안 본문도 델타돋움 20px (ui.css 같은 절 참고). 굵은 제목(갈무리 굵게)·작은 글씨·앱 이름은 그대로 */
 html[data-text='pad'] .phone :is(.bubble, .reply__opt, .thread-row__last, .note-page, .cdet__line, .kv__v, .rules__list, .hint, .empty,
-  .inputbar__field, .phone-btn, .seg__btn, .picker__name, .nav-back, .cdet-act, .card-pick__btn, .search, .phone__money, .note-row__line, .folder-row, .rel__tier),
-html[data-text='pad'] .notif__text {
+  .inputbar__field, .phone-btn, .seg__btn, .picker__name, html[data-text='pad'] .notif__text {
   font-size: var(--pad-fs); line-height: var(--pad-lh);
 }
 html[data-text='pad'] .phone .thread-row__last, html[data-text='pad'] .phone .note-row__line { -webkit-line-clamp: 2; }
 html[data-text='pad'] .phone :is(.seg__btn, .card-pick__btn) { height: 28px; }
 html[data-text='pad'] .phone .search { height: 30px; }
 
-/* 문자 마치기·퇴근하기 확인 (홈 바 바로 위라 잘못 눌리기 쉽다): 확인은 위, 취소는 아래 */
+/* 문자 마치기·퇴근하기 확인 (뒤로·홈 버튼 바로 위라 잘못 눌리기 쉽다): 확인은 위, 취소는 아래 */
 .finish-confirm { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 8px; border-radius: 14px; background: var(--c-field); }
 .finish-confirm__msg { font-size: 11px; line-height: 15px; text-align: center; white-space: pre-wrap; word-break: keep-all; color: var(--color-phone-text); }
 .finish-confirm .phone-btn:not(.phone-btn--primary) { background: transparent; box-shadow: inset 0 0 0 1px var(--c-sub); }

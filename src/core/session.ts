@@ -1,5 +1,4 @@
-import { CONTACTS } from './data';
-import { newState, story } from './day1';
+import { newState, story, textable } from './day1';
 import type { Ask, DayPerson, Flow, GameEvent, SaveV2, State } from './types';
 
 /** 이 물음에 할 수 있는 답인가 */
@@ -10,7 +9,7 @@ export function valid(s: State, ask: Ask, a: string): boolean {
     case 'texting': {
       if (a === 'finish') return true;
       const [id, tpl] = a.split(':');
-      return s.textsLeft > 0 && CONTACTS.includes(id as DayPerson) && !s.sent[id as DayPerson] && ['arrival', 'private', 'greeting'].includes(tpl ?? '');
+      return textable(s).includes(id as DayPerson) && ['arrival', 'private', 'greeting'].includes(tpl ?? '');
     }
     case 'choice': return ask.options.some((o) => o.id === a && !o.why);
     case 'offer': return ask.products.includes(a);
@@ -68,13 +67,19 @@ export class Session {
     return { v: 2, name: this.state.name, seed: this.state.seed, log: this.log.map((x) => [...x]), day: this.state.day, clock: this.state.clock };
   }
 
-  /** 기록이 지금 이야기와 어긋나는 곳부터는 버리고, 그 자리에서 이어 간다 */
+  /**
+   * 기록을 처음부터 다시 흘린다. 이제 할 수 없게 된 답(명부에서 빠진 손님에게 보낸 문자 등)은 건너뛰고,
+   * 같은 물음에 맞는 답이 더 없으면 그 자리에서 이어 간다
+   */
   static resume(save: SaveV2): Session {
     const g = new Session(save.name, save.seed);
     g.begin();
-    for (const [id, a] of save.log) {
-      if (!g.ask || g.ask.id !== id || !valid(g.state, g.ask, a)) break;
-      g.answer(a);
+    for (let i = 0; i < save.log.length && g.ask; i++) {
+      const ask = g.ask;
+      const j = save.log.findIndex(([id, a], k) => k >= i && id === ask.id && valid(g.state, ask, a));
+      if (j < 0) break;
+      g.answer((save.log[j] as [string, string])[1]);
+      i = j;
     }
     return g;
   }

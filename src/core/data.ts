@@ -11,7 +11,8 @@ export interface CardText { what: string; whom: string; why: string; clue: strin
 export interface DayDef extends PersonDef {
   fixed: boolean;
   time: string;
-  contact?: { memo: string; likes: TemplateId; dislikes: TemplateId; good: string; ok: string; bad: string };
+  /** 연락처에 적히는 메모와, 문자를 보냈을 때의 답장 */
+  contact?: { memo: string; reply?: { likes: TemplateId; dislikes: TemplateId; good: string; ok: string; bad: string } };
   greetMatch: string;
   serveMatch?: string;
   serve?: Record<string, Lines>;
@@ -57,5 +58,5 @@ export const STORY = story;
 export const TEMPLATES = templates as { id: TemplateId; name: string; text: string }[];
 export const DAY_PEOPLE: DayPerson[] = ['hanyeoreum', 'kang', 'jin'];
 export const NIGHT_PEOPLE: NightPerson[] = ['baek', 'marsh'];
-/** 업무폰 명부에 처음부터 있는 손님 (고정 손님만) */
-export const CONTACTS: DayPerson[] = DAY_PEOPLE.filter((id) => dayDef(id).contact);
+/** 업무폰 명부에 처음부터 있는 손님. 한여름은 매장이 처음이라 응대가 끝난 뒤에 오른다 */
+export const FIRST_CONTACTS: DayPerson[] = ['jin'];

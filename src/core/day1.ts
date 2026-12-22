@@ -1,4 +1,4 @@
-import { CONTACTS, DAY_PEOPLE, NIGHT_PEOPLE, STORY, TEMPLATES, dayDef, keptDef, nightDef, personName, productById } from './data';
+import { DAY_PEOPLE, FIRST_CONTACTS, NIGHT_PEOPLE, STORY, TEMPLATES, dayDef, keptDef, nightDef, personName, productById } from './data';
 import { toLines } from './lines';
 import { reportOf } from './results';
 import { SCORE, TARGET, VIOLATION, clamp } from './rules';
@@ -8,7 +8,7 @@ export function newState(name: string, seed: number): State {
   return {
     name, seed, day: 1, clock: '12:30', shift: 'afternoon', target: TARGET, calm: 100, visitor: null,
     sales: [], nightSales: [], returned: [], textsLeft: SCORE.texts, sent: {}, liking: {}, asked: {},
-    cards: [], drawer: [], outcomes: {}, ledger: [], mannerSlips: [], violations: [], vips: [], regulars: [],
+    cards: [], drawer: [], outcomes: {}, ledger: [], mannerSlips: [], violations: [], vips: [], regulars: [], contacts: [...FIRST_CONTACTS],
     giftBox: null, addonOffered: false, dawnRules: false, bookOpen: false, messages: [], tips: [], slip: null, cut: null, mark: null, breath: false, lastLine: null,
   };
 }
@@ -139,13 +139,17 @@ function* morning1(s: State): Flow {
   yield* say(s, STORY.phoneLocked);
 }
 
+/** 지금 문자를 보낼 수 있는 손님 */
+export const textable = (s: State): DayPerson[] =>
+  s.textsLeft > 0 ? s.contacts.filter((id) => !s.sent[id] && !!dayDef(id).contact?.reply) : [];
+
 function* texting(s: State): Flow {
   yield* tip(s, 'texting');
   for (;;) {
     const a = yield* ask({ id: 'texting', kind: 'texting' });
     if (a === 'finish') return;
     const [id, tpl] = a.split(':') as [DayPerson, TemplateId];
-    const c = dayDef(id).contact;
+    const c = dayDef(id).contact?.reply;
     const text = TEMPLATES.find((x) => x.id === tpl)?.text.replace(/\{name\}/g, s.name);
     if (!c || !text) continue;
     s.sent[id] = tpl;
@@ -203,6 +207,7 @@ function* dayVisit(s: State, id: DayPerson): Flow {
   }
   const vip = !p.fixed && !!v && v.affinity >= SCORE.vip && !s.mannerSlips.includes(id);
   yield* leave(s, p.leave);
+  if (p.contact && !s.contacts.includes(id)) { s.contacts.push(id); yield { type: 'toast', key: 'contact', vars: { name: p.name } }; }
   if (vip) { s.vips.push(id); yield { type: 'toast', key: 'vip', vars: { name: p.name } }; }
 }
 
@@ -407,6 +412,8 @@ function* morning2(s: State): Flow {
   s.breath = false;
   s.bookOpen = false;
   s.clock = '12:30';
+  // VIP가 된 손님은 다음 날 아침 연락처에 오른다
+  s.contacts.push(...s.vips.filter((v) => !s.contacts.includes(v)));
   yield { type: 'day' };
   const m = STORY.morning;
   const back = s.nightSales.map((x) => x.item);
@@ -444,5 +451,4 @@ export function remark(s: State, item: KeptId): string {
 }
 
 export const contactName = (key: string): string => personName(key as PersonId);
-export { CONTACTS };
 export type { GameEvent };

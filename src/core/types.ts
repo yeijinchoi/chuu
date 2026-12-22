@@ -55,6 +55,8 @@ export interface State {
   violations: number[];
   vips: DayPerson[];
   regulars: DayPerson[];
+  /** 업무폰 연락처에 오른 손님. 새 손님은 응대가 끝난 뒤에 오른다 */
+  contacts: DayPerson[];
   giftBox: 'red' | 'gold' | null;
   addonOffered: boolean;
   dawnRules: boolean;

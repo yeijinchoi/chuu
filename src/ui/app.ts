@@ -156,6 +156,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
   }, {
     reduced: opts.reduced,
     mirror: stage.mStatus,
+    onExit: () => { if (mobile()) sheets.close(); },
     onBadge: (on) => stage.tabbar.phone.classList.toggle('has-dot', on),
     onClosing: (reply) => { if (!reply) renderer.setSilhouette(0, 4); },
   });
@@ -462,7 +463,11 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
       return;
     }
     if (ev.key === 'm' || ev.key === 'M') { bgm.toggle(); return; }
-    if (ev.key === 'Escape' && mobile()) { sheets.close(); return; }
+    if (ev.key === 'Backspace' || ev.key === 'Escape') { // 업무폰 한 단계 뒤로. 모바일은 홈에서 시트를 내린다
+      if (mobile() && sheets.open !== 'phone') sheets.close(); else if (!phone.home || mobile()) phone.back();
+      ev.preventDefault();
+      return;
+    }
     if (ev.key === 'p' || ev.key === 'P') {
       if (mobile()) sheets.toggle('phone'); else phone.openTab(phone.tab, true);
     } else if (ev.key === 'r' || ev.key === 'R') {
