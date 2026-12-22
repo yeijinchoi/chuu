@@ -49,7 +49,7 @@ tools/         make_cuts · make_items · import_customer_sprites · make_bgm_lo
 - **새로 만들 때**
   1. 시작 그림을 Higgsfield로 만든다. **그 손님의 스탠딩 그림(`public/art/customers/`)을 참고 이미지로 넣고 옷·머리 색·소품을 스탠딩과 똑같이 맞춘다.**
   2. 시작 그림을 Higgsfield 영상 도구에 넣는다. 카메라 고정, 배경 정지, 동작 하나만 적는다.
-  3. 영상을 `docs/concept/v2-cuts/<이름>.mp4`로 두고 같은 폴더의 `cuts.json`에 구간을 적는다.
+  3. 영상을 `docs/concept/v2-cuts/<이름>.mp4`로 두고 같은 폴더의 `cuts.json`에 구간을 적는다. 새벽 장면은 `"night": true`를 넣어 새벽 스탠딩과 같은 톤으로 낮춘다.
   4. `python3 tools/make_cuts.py [id…]`를 돌리고 `types.ts`의 `CUTS`에 id를 넣는다.
 
 ## 5. 장면

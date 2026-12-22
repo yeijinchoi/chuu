@@ -3,6 +3,7 @@
 입력: docs/concept/v2-cuts/<id>.mp4 (힉스필드에서 생성한 영상), docs/concept/v2-cuts/cuts.json (쓸 구간)
 출력: public/art/cuts/<id>.png (208×117 장면을 세로로 이어 붙인 시트, 팔레트 색), src/render/cuts.json (장 수·빠르기)
 cuts.json 한 칸: src(영상) from·to(초) fps lift(밝기) loop('again' 처음부터 다시 / 'sway' 앞뒤로 오감, 없으면 끝 장에서 멈춤)
+           night(새벽 장면. 스탠딩과 같은 톤이 되게 밝은 회색과 살색을 한 단계 낮춘다)
 그림과 움직임은 전부 힉스필드 결과다. 여기서는 줄이고 팔레트 색에 맞추기만 한다. 새로 그리지 않는다.
 필요한 것: ffmpeg, Pillow, numpy
 """
@@ -29,6 +30,10 @@ def lab(rgb):
     return np.stack([116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))], -1)
 
 LAB = lab(RGB)
+NAMES = [k for k, _ in pal]
+# 새벽 스탠딩은 게임이 한 단계 어둡게 깐다(palette.ts의 uneasy). 컷씬 속 사람도 같은 색이 되게 맞춘다
+DIM = {'paper': 'bone', 'bone': 'ash', 'ash': 'mist', 'mist': 'stone', 'skin-c': 'skin-a', 'skin-a': 'skin-b'}
+NIGHT = np.array([NAMES.index(DIM.get(k, k)) for k in NAMES])
 KEEP = 7.0  # 원본이 이만큼(ΔE)도 안 바뀐 점은 앞 장의 색을 그대로 둔다. 점이 제자리에서 깜빡이지 않고 잔상도 남지 않는다
 SLACK = 1.6  # 그래도 새 색이 이보다 더 잘 맞으면 바꾼다. 천천히 옅어지는 그림자가 줄무늬로 남지 않게 한다
 
@@ -69,7 +74,7 @@ def make(job):
         prev = index(shrink(f), prev, c.get('lift', 1.0))
         idx.append(prev[0])
     path = os.path.join(OUT, f'{cid}.png')
-    save(idx, path)
+    save([NIGHT[i] for i in idx] if c.get('night') else idx, path)
     return cid, {'n': len(idx), 'fps': fps, **({'loop': c['loop']} if 'loop' in c else {})}, os.path.getsize(path) // 1024
 
 def main(only):
