@@ -1,0 +1,166 @@
+"""상품·보관품 아이콘을 만든다.  python3 tools/make_items.py
+
+입력: docs/concept/v2-items-afternoon-*.png, docs/concept/items-v3/*.png, docs/concept/v2-items-dawn-*.png (받침대 위 상품이 한 줄로 놓인 시트)
+출력: public/art/items/<id>.png  (팔레트 24색, 투명 바탕)
+docs/concept/v2-kept/*.png (보관품·값·수트 두 벌·문자 사진. 힉스필드에서 생성)
+그림은 전부 힉스필드 결과를 오려 색만 맞춘다. 여기서 새로 그리지 않는다.
+"""
+import json, math, os, re
+from collections import deque
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, 'public/art/items')
+os.makedirs(OUT, exist_ok=True)
+pal = dict(re.findall(r"'?([\w-]+)'?: '#([0-9a-f]{6})'", open(os.path.join(ROOT, 'src/render/palette.ts')).read()))
+C = {k: tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for k, h in pal.items()}
+USE = [k for k in C if not k.startswith('ox') and k not in ('hair',)]
+
+def lab(c):
+    def f(u):
+        u /= 255
+        return ((u + 0.055) / 1.055) ** 2.4 if u > 0.04045 else u / 12.92
+    r, g, b = map(f, c)
+    x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047
+    y = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883
+    h = lambda t: t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
+    return 116 * h(y) - 16, 500 * (h(x) - h(y)), 200 * (h(y) - h(z))
+
+LAB = {k: lab(C[k]) for k in USE}
+GRAYS = ['ink', 'shadow', 'dusk', 'stone', 'mist', 'ash', 'bone', 'paper']
+memo = {}
+def near(c):
+    if c in memo: return memo[c]
+    l = lab(c); chroma = math.hypot(l[1], l[2])
+    # 시트의 보랏빛 회색은 색이 아니라 회색이다
+    purple = l[2] < 2 and -1 < l[1] < 14
+    keys = GRAYS if purple or chroma < 7 else USE
+    k = min(keys, key=lambda q: (l[0] - LAB[q][0]) ** 2 + (0 if keys is GRAYS else (l[1] - LAB[q][1]) ** 2 + (l[2] - LAB[q][2]) ** 2))
+    # 상품에는 살색을 쓰지 않는다: 베이지는 taupe, 크림은 bone·paper
+    k = {'skin-b': 'taupe', 'skin-a': 'bone', 'skin-c': 'paper'}.get(k, k)
+    memo[c] = C[k]
+    return C[k]
+
+def holes(seen, px, IW, IH, bg, d, tol, area):
+    """손잡이 안쪽처럼 갇힌 배경도 투명하게"""
+    vis = [[False] * IW for _ in range(IH)]
+    for y0 in range(IH):
+        for x0 in range(IW):
+            if seen[y0][x0] or vis[y0][x0] or d(px[x0, y0], bg) >= tol: continue
+            q = [(x0, y0)]; vis[y0][x0] = True
+            for x, y in q:
+                for a, b in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if 0 <= a < IW and 0 <= b < IH and not seen[b][a] and not vis[b][a] and d(px[a, b], bg) < tol: vis[b][a] = True; q.append((a, b))
+            if len(q) >= area:
+                for x, y in q: seen[y][x] = True
+
+def cut(sheet, ids, w=256, hole=False):
+    im = Image.open(os.path.join(ROOT, 'docs/concept', sheet)).convert('RGB')
+    im = im.resize((w, round(im.height * w / im.width)), Image.BOX)
+    W, H = im.size; px = im.load(); bg = px[2, 2]
+    d = lambda a, b: max(abs(a[i] - b[i]) for i in range(3))
+    seen = [[False] * W for _ in range(H)]; q = deque()
+    for x in range(W):
+        for y in (0, H - 1): q.append((x, y)); seen[y][x] = True
+    for y in range(H):
+        for x in (0, W - 1): q.append((x, y)); seen[y][x] = True
+    while q:
+        x, y = q.popleft()
+        for a, b in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 0 <= a < W and 0 <= b < H and not seen[b][a] and d(px[a, b], bg) < 9:
+                seen[b][a] = True; q.append((a, b))
+    cols = [sum(not seen[y][x] for y in range(H)) for x in range(W)]
+    if hole: holes(seen, px, W, H, bg, d, 6, 24)
+    # 받침대 줄(가장 아래쪽 꽉 찬 띠)로 상품 구간을 나눈다
+    rows = [sum(not seen[y][x] for x in range(W)) for y in range(H)]
+    base = max(y for y in range(H) if rows[y] > W * 0.45)
+    runs = []; x = 0
+    while x < W:
+        if not seen[base - 1][x]:
+            s = x
+            while x < W and not seen[base - 1][x]: x += 1
+            if x - s > 10: runs.append((s, x))
+        x += 1
+    assert len(runs) == len(ids), (sheet, runs)
+    for (s, e), pid in zip(runs, ids):
+        s = max(0, s - 2); e = min(W, e + 2)
+        ys = [y for y in range(H) if any(not seen[y][x] for x in range(s, e))]
+        t, b = min(ys), base + 1
+        out = Image.new('RGBA', (e - s, b - t))
+        for y in range(t, b):
+            for x in range(s, e):
+                if not seen[y][x]: out.putpixel((x - s, y - t), near(px[x, y]) + (255,))
+        save(pid, out)
+
+def save(pid, im):
+    im = im.crop(im.getbbox()); im.save(os.path.join(OUT, pid + '.png')); sizes[pid] = im.size
+sizes = {}
+
+cut('v2-items-afternoon-bag.png', ['luna_tote_beige', 'luna_tote_rose', 'opera_shoulder', 'cloud_hobo', 'card_wallet'], hole=True)
+cut('v2-items-afternoon-apparel.png', ['tailored_suit', 'firstsnow_coat', 'knit_dress', 'garden_scarf'])
+cut('v2-items-afternoon-jewelry.png', ['moondrop_pearl', 'blackpearl_ear', 'petite_pearl_ring', 'chrono_onyx', 'rose_gold_band'])
+cut('items-v3/items-a-bag.png', ['bucket_ink', 'chain_clutch_pearl', 'coin_purse_peach', 'weekender_dune'], hole=True)
+cut('items-v3/items-a-apparel.png', ['trench_three', 'silk_blouse_window', 'velvet_jacket_rose', 'leather_glove_night'])
+cut('items-v3/items-a-jewelry.png', ['cameo_letter', 'tennis_constellation', 'pearl_pin_morning', 'rosequartz_first'])
+
+
+def cut_alpha(sheet, ids, w, only=None):
+    """투명 바탕 시트: 빈 세로줄로 물건을 나눈다"""
+    im = Image.open(os.path.join(ROOT, 'docs/concept', sheet)).convert('RGBA')
+    im = im.resize((w, round(im.height * w / im.width)), Image.BOX)
+    W, H = im.size; px = im.load()
+    solid = [any(px[x, y][3] > 110 for y in range(H)) for x in range(W)]
+    runs = []; x = 0
+    while x < W:
+        if solid[x]:
+            s = x; gap = 0; e = x
+            while x < W and gap < 5:
+                if solid[x]: e = x; gap = 0
+                else: gap += 1
+                x += 1
+            if e - s > 8: runs.append((s, e + 1))
+        else: x += 1
+    assert len(runs) == len(ids), (sheet, runs)
+    for (s, e), pid in zip(runs, ids):
+        out = Image.new('RGBA', (e - s, H))
+        for y in range(H):
+            for x in range(s, e):
+                p = px[x, y]
+                if p[3] > 110: out.putpixel((x - s, y), near(p[:3]) + (255,))
+        save(pid, out)
+
+def photo(src, dst, w=208):
+    """문자 사진: 게임 도트 크기로 줄이고 팔레트 색에 맞춘다"""
+    im = Image.open(os.path.join(ROOT, 'docs/concept/v2-kept', src)).convert('RGB')
+    im = im.resize((w, round(im.height * w / im.width)), Image.BOX)
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            px[x, y] = near(px[x, y])
+    d = os.path.join(ROOT, 'public/art/photos'); os.makedirs(d, exist_ok=True)
+    im.save(os.path.join(d, dst + '.png'))
+
+cut('v2-kept/suits.png', ['tailored_suit', 'suit_fog', 'suit_tuxedo'])
+cut_alpha('v2-kept/gloves.png', ['kept_gloves', 'kept_gloves_bare', 'kept_gloves_frost', 'pay_frost'], 340)
+cut_alpha('v2-kept/necklace.png', ['kept_necklace', 'kept_necklace_bare', 'kept_necklace_wet', 'pay_bangle'], 340)
+for a, b in (('photo-red.png', 'gift_red'), ('photo-gold.png', 'gift_gold'), ('photo-glove.png', 'glove_hand')): photo(a, b)
+
+def mark(src, dst, w, squash=1.0):
+    """카운터에 번지는 서리·물 자국, 문 유리의 입김"""
+    im = Image.open(os.path.join(ROOT, 'docs/concept/v2-kept', src)).convert('RGBA')
+    im = im.resize((w, round(im.height * w * squash / im.width)), Image.BOX)
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            p = px[x, y]
+            px[x, y] = near(p[:3]) + (255,) if p[3] > 170 and max(p[:3]) > 70 else (0, 0, 0, 0)
+    d = os.path.join(ROOT, 'public/art/marks'); os.makedirs(d, exist_ok=True)
+    im = im.crop(im.getbbox()); im.save(os.path.join(d, dst + '.png')); print(dst, im.size)
+
+# 번지는 단계마다 한 장씩. 물은 카운터에 고인 것이라 납작하게 줄인다
+for i, w in enumerate((140, 236, 336)):
+    mark('mark-frost.png', f'frost{i + 1}', w)
+    mark('mark-wet.png', f'wet{i + 1}', w, 0.62)
+mark('mark-breath.png', 'breath', 44)
+print(json.dumps(sizes))

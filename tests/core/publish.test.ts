@@ -40,21 +40,21 @@ const change = (id: string, before: string, after: string): Change => ({ id, bef
 describe('GitHub 게시', () => {
   const files = {
     'src/data/strings.ko.json': { title: { start: '출근하기', resume: '이어하기' } },
-    'src/data/customers.json': [{ id: 'hanyeoreum', lines: { opening: '저…' } }],
+    'src/data/people.json': { hanyeoreum: { enter: ['저…'] } },
   };
 
   it('바뀐 글만 최신 파일에 적용해 한 커밋으로 올린다', async () => {
     const g = fakeGithub(files);
     const r = await publishChanges(cfg, [
       change('strings/title/start', '출근하기', '출근!'),
-      change('customers/hanyeoreum/lines/opening', '저…', '안녕하세요'),
+      change('people/hanyeoreum/enter/#0', '저…', '안녕하세요'),
     ], g.fetchImpl);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.applied).toBe(2);
     expect(r.commitUrl).toBe('https://github.com/o/r/commit/c2');
     expect(JSON.parse(g.written['src/data/strings.ko.json'] as string)).toEqual({ title: { start: '출근!', resume: '이어하기' } });
-    expect(JSON.parse(g.written['src/data/customers.json'] as string)[0].lines.opening).toBe('안녕하세요');
+    expect(JSON.parse(g.written['src/data/people.json'] as string).hanyeoreum.enter[0]).toBe('안녕하세요');
     // 커밋은 하나, 브랜치는 강제 갱신이 아니다
     const ref = g.log.find((x) => x.method === 'PATCH')!;
     expect(ref.body).toEqual({ sha: 'c2', force: false });

@@ -1,0 +1,99 @@
+import { CONTACTS } from './data';
+import { newState, story } from './day1';
+import type { Ask, DayPerson, Flow, GameEvent, SaveV2, State } from './types';
+
+/** 이 물음에 할 수 있는 답인가 */
+export function valid(s: State, ask: Ask, a: string): boolean {
+  switch (ask.kind) {
+    case 'note': case 'report': case 'returned': return a === 'ok';
+    case 'end': return false;
+    case 'texting': {
+      if (a === 'finish') return true;
+      const [id, tpl] = a.split(':');
+      return s.textsLeft > 0 && CONTACTS.includes(id as DayPerson) && !s.sent[id as DayPerson] && ['arrival', 'private', 'greeting'].includes(tpl ?? '');
+    }
+    case 'choice': return ask.options.some((o) => o.id === a && !o.why);
+    case 'offer': return ask.products.includes(a);
+    case 'drawer': return (ask.items as string[]).includes(a) || (a === 'none' && ask.items.length === 1);
+    case 'act': return a === 'done' || a === 'cancel';
+    case 'reply': return a === 'close' || a === 'send';
+  }
+}
+
+/**
+ * 진행 하나. 답을 넣으면 다음 물음까지 일어난 일을 돌려준다.
+ * 저장은 이름·씨앗·답의 기록뿐이고, 이어하기는 기록을 처음부터 다시 흘려 같은 자리로 간다.
+ * 그래서 대사를 고쳐도 저장이 깨지지 않는다.
+ */
+export class Session {
+  readonly state: State;
+  ask: Ask | null = null;
+  readonly log: [string, string][] = [];
+  private readonly gen: Flow;
+  private input: string | undefined;
+
+  constructor(name: string, seed: number) {
+    this.state = newState(name, seed);
+    this.gen = story(this.state);
+  }
+
+  /** 답한다. 받아들였으면 true. 일어난 일은 next()로 하나씩 꺼낸다 */
+  feed(a: string): boolean {
+    if (!this.ask || !valid(this.state, this.ask, a)) return false;
+    this.log.push([this.ask.id, a]);
+    this.input = a;
+    this.ask = null;
+    return true;
+  }
+
+  /** 다음 일 하나. 물음에 닿으면 null. 꺼낼 때마다 그만큼만 상태가 나아가서, 화면은 늘 지금 상태를 그대로 읽으면 된다 */
+  next(): GameEvent | null {
+    if (this.ask) return null;
+    const r = this.input === undefined ? this.gen.next() : this.gen.next(this.input);
+    this.input = '';
+    if (r.done) return null;
+    if (r.value.type === 'ask') { this.ask = r.value.ask; return null; }
+    return r.value;
+  }
+
+  drain(): GameEvent[] {
+    const out: GameEvent[] = [];
+    for (let e = this.next(); e; e = this.next()) out.push(e);
+    return out;
+  }
+  begin(): GameEvent[] { return this.drain(); }
+  answer(a: string): GameEvent[] { return this.feed(a) ? this.drain() : []; }
+
+  save(): SaveV2 {
+    return { v: 2, name: this.state.name, seed: this.state.seed, log: this.log.map((x) => [...x]), day: this.state.day, clock: this.state.clock };
+  }
+
+  /** 기록이 지금 이야기와 어긋나는 곳부터는 버리고, 그 자리에서 이어 간다 */
+  static resume(save: SaveV2): Session {
+    const g = new Session(save.name, save.seed);
+    g.begin();
+    for (const [id, a] of save.log) {
+      if (!g.ask || g.ask.id !== id || !valid(g.state, g.ask, a)) break;
+      g.answer(a);
+    }
+    return g;
+  }
+}
+
+export const SAVE_KEY = 'lumiere.save.v2';
+export interface Store { getItem(k: string): string | null; setItem(k: string, v: string): void }
+
+export function writeSave(store: Store, s: SaveV2): boolean {
+  try { store.setItem(SAVE_KEY, JSON.stringify(s)); return true; } catch { return false; }
+}
+export function readSave(store: Store): SaveV2 | null | 'corrupt' {
+  let raw: string | null = null;
+  try { raw = store.getItem(SAVE_KEY); } catch { return null; }
+  if (raw === null) return null;
+  try {
+    const s = JSON.parse(raw) as Partial<SaveV2> | null;
+    const ok = !!s && s.v === 2 && typeof s.name === 'string' && s.name.length > 0 && typeof s.seed === 'number' && Array.isArray(s.log)
+      && s.log.every((x) => Array.isArray(x) && x.length === 2 && x.every((y) => typeof y === 'string'));
+    return ok ? { v: 2, name: s.name as string, seed: s.seed as number, log: s.log as [string, string][], day: Number(s.day) || 1, clock: String(s.clock ?? '') } : 'corrupt';
+  } catch { return 'corrupt'; }
+}

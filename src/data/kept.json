@@ -1,0 +1,16 @@
+{
+  "gloves": {
+    "name": "하얀 가죽 장갑",
+    "owner": "hanyeoreum",
+    "price": 280000,
+    "comp": 120000,
+    "returned": "서리가 녹지 않고 붙어 있다."
+  },
+  "necklace": {
+    "name": "하얀 진주 목걸이",
+    "owner": "jin",
+    "price": 4500000,
+    "comp": 1800000,
+    "returned": "젖어 있다. 접수 태그가 있던 자리에 물때가 남아 있다."
+  }
+}

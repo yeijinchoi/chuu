@@ -1,52 +1,23 @@
-import products from '../data/products.json';
-import { buildLut, type Mood } from '../render/palette';
-import { toImageData } from '../render/pixel';
-import { drawIcon } from '../render/productIcon';
-import type { Category, Product, Shift } from '../core/types';
+import { PRODUCTS, keptDef } from '../core/data';
+import type { Category, KeptCard, KeptId, Product, Shift } from '../core/types';
+import { itemImg, keptCardEl } from './card';
 import { button, el, t } from './dom';
 
-const ALL = products as unknown as Product[];
 const CATS: Category[] = ['bag', 'apparel', 'jewelry'];
 const SLOTS = 7;
-
-const iconCache = new Map<string, string>();
-/** 32×32 아이콘 → data URL (표시는 CSS로 64×64). mood별로 다시 칠한다. */
-export function iconUrl(id: string, mood: Mood): string {
-  const key = `${id}|${mood}`;
-  let u = iconCache.get(key);
-  if (u) return u;
-  const layer = drawIcon(id);
-  const cv = document.createElement('canvas');
-  cv.width = layer.w;
-  cv.height = layer.h;
-  const g = cv.getContext('2d');
-  if (!g) return '';
-  const img = g.createImageData(layer.w, layer.h);
-  toImageData(layer, buildLut(mood), img);
-  g.putImageData(img, 0, 0);
-  u = cv.toDataURL('image/png');
-  iconCache.set(key, u);
-  return u;
-}
 
 export const shortWon = (n: number): string => `₩${(Math.round(n / 10000) / 100).toString()}M`;
 const fullWon = (n: number): string => `₩${n.toLocaleString('en-US')}`;
 
-function icon(id: string, mood: Mood): HTMLImageElement {
-  const i = el('img', 'icon');
-  i.src = iconUrl(id, mood);
-  i.alt = '';
-  i.width = 64;
-  i.height = 64;
-  return i;
-}
-
-/** 진열 프레임: 평소엔 교대의 카탈로그, 제안 단계에선 상품 카드 */
+/**
+ * 진열 프레임. 낮에는 카탈로그, 제안 단계에선 상품 카드. 새벽에는 같은 자리가 보관함 서랍이 된다:
+ * 물건과 접수 카드를 나란히 놓고, 제안 단계에서는 그중 하나를 고른다.
+ */
 export class DisplayPanel {
   private shift: Shift = 'afternoon';
-  private mood: Mood = 'calm';
   private cat: Category = 'bag';
-  private offers: { products: Product[]; onPick: (id: string) => void; reroll: { left: number; run: () => void } | null } | null = null;
+  private offers: { products: Product[]; onPick: (id: string) => void } | null = null;
+  private drawer: { cards: KeptCard[]; items: KeptId[]; onPick: ((id: string) => void) | null } = { cards: [], items: [], onPick: null };
   private cards: HTMLButtonElement[] = [];
 
   constructor(private readonly root: HTMLElement) {
@@ -54,16 +25,21 @@ export class DisplayPanel {
   }
 
   setShift(s: Shift): void { this.shift = s; this.render(); }
-  setMood(m: Mood): void { this.mood = m; this.render(); }
 
-  showCatalog(): void { this.offers = null; this.render(); }
-  /** reroll: 다른 상품 보기(남은 횟수). 원하는 상품이 없을 때 제안 카드를 다시 뽑는다 */
-  showOffers(ids: string[], onPick: (id: string) => void, reroll: { left: number; run: () => void } | null = null): void {
-    this.offers = { products: ids.map((id) => ALL.find((p) => p.id === id) as Product).filter(Boolean), onPick, reroll };
+  /** 평소 모습으로. 새벽이면 서랍에 든 물건을 보여 주기만 한다 */
+  showCatalog(): void { this.offers = null; this.drawer.onPick = null; this.render(); }
+  showOffers(ids: string[], onPick: (id: string) => void): void {
+    this.offers = { products: ids.map((id) => PRODUCTS.find((p) => p.id === id) as Product), onPick };
     this.render();
     this.cards[0]?.focus({ preventScroll: true });
   }
-  get proposing(): boolean { return this.offers !== null; }
+  setDrawer(cards: KeptCard[], items: KeptId[]): void { this.drawer = { cards, items, onPick: this.drawer.onPick }; if (this.shift === 'dawn') this.render(); }
+  showDrawer(cards: KeptCard[], items: KeptId[], onPick: (id: string) => void): void {
+    this.drawer = { cards, items, onPick };
+    this.render();
+    this.cards[0]?.focus({ preventScroll: true });
+  }
+  get proposing(): boolean { return this.offers !== null || this.drawer.onPick !== null; }
   /** 키 1~4 */
   pick(n: number): boolean {
     const b = this.cards[n - 1];
@@ -72,67 +48,86 @@ export class DisplayPanel {
     return true;
   }
 
-  private price(p: Product): HTMLElement {
-    const box = el('div', 'price');
-    if (p.shift === 'dawn') box.append(el('span', 'price__label', t('display.conversion')));
-    box.append(el('span', 'price__value', fullWon(p.price)));
-    return box;
-  }
-
   private render(): void {
     const r = this.root;
+    this.cards = [];
     r.replaceChildren();
-    r.dataset.mode = this.offers ? 'offers' : 'catalog';
+    r.dataset.mode = this.proposing ? 'offers' : 'catalog';
     const side = el('div', 'display__side');
     const body = el('div', 'display__body');
-    if (this.offers) {
-      side.append(el('div', 'display__label', t('display.proposeLabel')));
-      side.append(el('div', 'display__hint', t('display.proposeHint')));
-      const rr = this.offers.reroll;
-      if (rr && rr.left > 0) {
-        const rb = button('display__reroll', t('display.reroll', { n: rr.left }), () => rr.run());
-        side.append(rb);
-      }
-      this.cards = [];
-      const n = this.offers.products.length;
-      body.dataset.count = String(n);
-      this.offers.products.forEach((p, i) => {
-        const b = el('button', 'card');
-        b.type = 'button';
-        const color = p.color ? t(`display.colors.${p.color}`) : t('display.colorNone');
-        b.title = p.description ? `${p.name}\n${p.description}` : p.name;
-        const text = el('div', 'card__text');
-        text.append(el('span', 'card__key', `[${i + 1}]`), el('span', 'card__name', p.name));
-        const meta = el('div', 'card__meta');
-        const chip = el('span', 'chip');
-        chip.dataset.color = p.color ?? 'none';
-        meta.append(chip, el('span', 'card__color', color));
-        text.append(meta, this.price(p));
-        if (p.description) text.append(el('span', 'card__desc', p.description.split(/(?<=[.。])\s/)[0] ?? p.description));
-        b.append(icon(p.id, this.mood), text);
-        b.addEventListener('click', () => this.offers?.onPick(p.id));
-        body.append(b);
-        this.cards.push(b);
-      });
-    } else {
-      for (const c of CATS) {
-        const tab = button('dept-tab', t(`display.tabs.${c}`), () => { this.cat = c; this.render(); this.root.querySelector<HTMLElement>('.dept-tab[aria-selected="true"]')?.focus(); });
-        tab.setAttribute('role', 'tab');
-        tab.setAttribute('aria-selected', String(c === this.cat));
-        side.append(tab);
-      }
-      const items = ALL.filter((p) => p.shift === this.shift && p.category === this.cat && p.id !== 'empty_box');
-      for (let i = 0; i < SLOTS; i++) {
-        const p = items[i];
-        const slot = el('div', p ? 'slot' : 'slot slot--empty');
-        if (p) {
-          slot.title = p.description ? `${p.name}\n${p.description}` : p.name;
-          slot.append(icon(p.id, this.mood), el('span', 'slot__name', p.name), el('span', 'slot__price', shortWon(p.price)));
-        }
-        body.append(slot);
-      }
+    if (this.offers) this.renderOffers(side, body, this.offers);
+    else if (this.shift === 'dawn') this.renderDrawer(side, body);
+    else this.renderCatalog(side, body);
+    r.append(side, body, el('div', 'display__title', `${t('display.title')} ✦ ${t(`display.shift.${this.shift}`)}`));
+  }
+
+  private renderOffers(side: HTMLElement, body: HTMLElement, o: { products: Product[]; onPick: (id: string) => void }): void {
+    side.append(el('div', 'display__label', t('display.proposeLabel')), el('div', 'display__hint', t('display.proposeHint')));
+    body.dataset.count = String(o.products.length);
+    o.products.forEach((p, i) => {
+      const b = el('button', 'card');
+      b.type = 'button';
+      b.title = p.name;
+      const text = el('div', 'card__text');
+      text.append(el('span', 'card__name', p.name));
+      const meta = el('div', 'card__meta');
+      const chip = el('span', 'chip');
+      chip.dataset.color = p.color;
+      meta.append(chip, el('span', 'card__color', `${t(`display.colors.${p.color}`)}${o.products.length > 3 ? '' : ` · ${p.kind}`}`));
+      const price = el('div', 'price');
+      price.append(el('span', 'price__value', fullWon(p.price)));
+      text.append(meta, price);
+      b.append(itemImg(p.id), text, el('span', 'card__key', `[${i + 1}]`));
+      b.addEventListener('click', () => o.onPick(p.id));
+      body.append(b);
+      this.cards.push(b);
+    });
+  }
+
+  private renderCatalog(side: HTMLElement, body: HTMLElement): void {
+    for (const c of CATS) {
+      const tab = button('dept-tab', t(`display.tabs.${c}`), () => { this.cat = c; this.render(); this.root.querySelector<HTMLElement>('.dept-tab[aria-selected="true"]')?.focus(); });
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', String(c === this.cat));
+      side.append(tab);
     }
-    const title = el('div', 'display__title', `${t('display.title')} ✦ ${t(`display.shift.${this.shift}`)}`);
-    r.append(side, body, title);
+    const items = PRODUCTS.filter((p) => p.category === this.cat);
+    for (let i = 0; i < SLOTS; i++) {
+      const p = items[i];
+      const slot = el('div', p ? 'slot' : 'slot slot--empty');
+      if (p) {
+        slot.title = p.name;
+        slot.append(itemImg(p.id), el('span', 'slot__name', p.name), el('span', 'slot__price', shortWon(p.price)));
+      }
+      body.append(slot);
+    }
+  }
+
+  /** 보관함 서랍: 물건 옆에 접수 카드 */
+  private renderDrawer(side: HTMLElement, body: HTMLElement): void {
+    const { cards, items, onPick } = this.drawer;
+    side.append(el('div', 'display__label', t('display.drawer')), el('div', 'display__hint', t(onPick ? 'display.drawerHint' : 'display.drawerView')));
+    body.classList.add('drawer');
+    if (items.length === 0) body.append(el('div', 'empty drawer__empty', t('display.drawerEmpty')));
+    for (const id of items) {
+      const card = cards.find((c) => c.item === id);
+      if (!card) continue;
+      const b = el(onPick ? 'button' : 'div', 'card drawer__item');
+      if (b instanceof HTMLButtonElement) {
+        b.type = 'button';
+        b.setAttribute('aria-label', keptDef(id).name);
+        b.addEventListener('click', () => onPick?.(id));
+        this.cards.push(b);
+      }
+      b.append(itemImg(`kept_${id}`), keptCardEl(card));
+      if (onPick) b.append(el('span', 'card__key', `[${this.cards.length}]`));
+      body.append(b);
+    }
+    if (onPick && items.length === 1) {
+      const n = button('card drawer__none', '', () => onPick('none'));
+      this.cards.push(n);
+      n.append(el('span', 'card__name', t('display.drawerNone')), el('span', 'card__key', `[${this.cards.length}]`));
+      body.append(n);
+    }
   }
 }

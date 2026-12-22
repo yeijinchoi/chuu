@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import products from '../../src/data/products.json';
+import shelf from '../../src/render/shelfItems.json';
 import { ICON_IDS, drawIcon, drawMini } from '../../src/render/productIcon';
 import { KEYS, type PaletteKey } from '../../src/render/palette';
 import { T } from '../../src/render/pixel';
@@ -10,9 +10,9 @@ const family = (k: PaletteKey): string | null => {
 };
 
 describe('product icons', () => {
-  it('has one icon per product (26) + expansion products (22, docs/EXPANSION.md)', () => {
+  it('has one icon per shelf item', () => {
     expect(ICON_IDS).toHaveLength(26 + 22);
-    for (const p of products as { id: string }[]) expect(ICON_IDS).toContain(p.id);
+    for (const p of shelf as { id: string }[]) expect(ICON_IDS).toContain(p.id);
   });
 
   it('draws a non-empty 32x32 icon and 16x16 mini, inside the margin', () => {

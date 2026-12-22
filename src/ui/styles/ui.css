@@ -47,6 +47,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .step--now { color: var(--color-accent); }
 .step--next { border-bottom: 1px dotted var(--color-text-muted); }
 .hearts { display: flex; gap: 2px; }
+.hearts[hidden] { display: none; }
 .heart { color: var(--stone); font-size: 11px; line-height: 13px; }
 .heart--on { color: var(--color-accent); }
 .heart--flash { animation: flash 480ms steps(2, end) 2; }
@@ -85,6 +86,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .toasts { position: absolute; left: 24px; top: 32px; width: 640px; z-index: 70; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-right: 8px; pointer-events: none; }
 .toast { max-width: 300px; padding: 3px 10px; background: var(--color-surface); color: var(--color-text); font-size: 11px; line-height: 16px;
   border: 4px solid transparent; border-image: var(--fr-tiny-focus) 4 / 4px / 0 stretch; image-rendering: pixelated; animation: toast-in var(--dur-base) var(--ease-pixel); }
+/* 팁 알림이 떠 있으면 그 아래로 */
+.stage:has(.notif--serve:not([hidden])) .toasts { top: 122px; }
 @keyframes toast-in { from { transform: translateY(-6px); } }
 
 .stage.shake { animation: shake 300ms steps(2, end) 2; }
@@ -113,14 +116,19 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .slot__price { font-family: var(--font-mono); font-size: 9px; line-height: 12px; color: var(--color-money); margin-top: 0; }
 .icon { width: 64px; height: 64px; image-rendering: pixelated; flex: none; }
 
-.card { flex: 1; min-width: 0; height: 88px; margin-top: 2px; display: flex; gap: 6px; align-items: center; padding: 0 4px; background: var(--color-surface);
+.card { position: relative; flex: 1; min-width: 0; height: 88px; margin-top: 2px; display: flex; gap: 6px; align-items: center; padding: 0 4px; background: var(--color-surface);
   border: 4px solid transparent; border-image: var(--fr-tiny-base) 4 / 4px / 0 stretch; image-rendering: pixelated; color: var(--color-text); }
 .card:hover { background: var(--color-surface-raised); border-image-source: var(--fr-tiny-hover); }
 .card:focus-visible { border-image-source: var(--fr-tiny-focus); outline-offset: 1px; }
 .card:active { transform: translateY(1px); }
 .card__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; position: relative; }
-.card__key { position: absolute; right: 0; top: -2px; font-family: var(--font-small); font-size: 9px; color: var(--color-trim); }
-.card__name { font-weight: 700; font-size: 11px; line-height: 13px; padding-right: 18px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* 네 장을 나란히 놓을 때는 그림을 줄여 상품 이름과 값이 다 보이게 한다 */
+[data-count='4'] .card { gap: 4px; padding: 0 0 0 2px; }
+[data-count='4'] .icon { width: 48px; height: 48px; margin-top: 10px; }
+[data-count='4'] .chip { flex: none; }
+[data-count='4'] .card__color { white-space: nowrap; overflow: hidden; }
+.card__key { position: absolute; left: 4px; top: 0; font-family: var(--font-small); font-size: 9px; color: var(--color-trim); }
+.card__name { font-weight: 700; font-size: 11px; line-height: 13px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .card__meta { display: flex; align-items: center; gap: 4px; font-family: var(--font-small); font-size: 9px; line-height: 11px; color: var(--color-text-muted); }
 .chip { width: 8px; height: 8px; background: var(--paper); border: 1px solid var(--stone); }
 .chip[data-color='beige'] { background: var(--taupe); }
@@ -332,3 +340,67 @@ html[data-text='pad'] .choice { height: auto; min-height: 40px; padding-top: 4px
 html[data-text='pad'] .choice__label { -webkit-line-clamp: 3; }
 html[data-text='pad'] .opening__input { height: 34px; font-size: var(--pad-fs); }
 html[data-text='pad'] .opening__send { height: 34px; }
+
+/* ---------- 접수 카드 (card.ts): 크림색 종이 카드. 물건 · 누가 · 누구에게 · 왜. 못 들은 칸은 빈 채로 남는다 ---------- */
+.kept-card { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 4px 8px 5px; background: var(--color-paper); color: var(--color-paper-ink); border-left: 4px solid var(--rose-dark); text-align: left; }
+.kept-card__head { display: flex; align-items: center; gap: 6px; padding-bottom: 2px; border-bottom: 1px solid var(--ash); }
+.kept-card__what { font-size: 11px; line-height: 13px; font-weight: 700; }
+.kept-card__icon { width: 40px; height: 40px; object-fit: contain; image-rendering: pixelated; flex: none; }
+.kept-card__row { display: flex; gap: 6px; min-height: 14px; padding-top: 1px; border-bottom: 1px dotted var(--ash); font-size: 11px; line-height: 13px; }
+.kept-card__row:last-of-type { border-bottom: 0; }
+.kept-card__k { flex: none; width: 42px; color: var(--stone); }
+.kept-card__v { flex: 1; min-width: 0; }
+/* 도장: 보관 중 · 판매 · 반환 */
+.kept-stamp { flex: none; padding: 1px 6px; border: 2px solid currentColor; font-size: 11px; line-height: 14px; font-weight: 700; color: var(--stone); transform: rotate(-4deg); }
+.kept-stamp[data-stamp='sold'] { color: var(--wine); }
+.kept-stamp[data-stamp='back'] { color: var(--steel-dark); }
+.kept-card > .kept-stamp { position: absolute; right: 6px; bottom: 6px; }
+
+/* 카운터 위에 물건과 나란히 놓인 카드 */
+.counter-card { position: absolute; left: 34px; top: 66px; width: 200px; z-index: var(--z-hud); transform: rotate(-1deg); box-shadow: var(--shadow-hard); animation: toast-in var(--dur-base) var(--ease-pixel); }
+.counter-card[hidden] { display: none; }
+
+/* 보관함 서랍: 진열 칸 자리에 물건과 접수 카드를 나란히 */
+.drawer__item .kept-card { flex: 1; }
+.drawer__item { position: relative; }
+div.drawer__item:hover { background: var(--color-surface); border-image-source: var(--fr-tiny-base); }
+div.drawer__item:active { transform: none; }
+.drawer__none { position: relative; flex: 0 1 180px; justify-content: center; text-align: center; }
+.drawer__none .card__name { font-weight: 400; padding-right: 0; }
+.drawer__empty { align-self: center; margin: 0 auto; }
+
+/* 태그 떼기: 물건을 누르고 있는 동안 칸이 찬다 */
+.screen--act { z-index: var(--z-overlay); background-color: var(--shadow); background-image: conic-gradient(var(--ink) 25%, transparent 0 50%, var(--ink) 0 75%, transparent 0); background-size: 2px 2px; }
+.act { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 320px; padding: 14px 20px; background: var(--color-surface); border: 8px solid transparent; border-image: var(--fr-minor) 8 / 8px / 0 stretch; image-rendering: pixelated; }
+.act__title { font-weight: 700; line-height: 16px; }
+.act__item { display: flex; align-items: center; justify-content: center; width: 240px; height: 176px; background: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.act__img { max-width: 208px; max-height: 160px; width: 208px; height: 160px; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+.act__item.is-held .act__img { animation: act-pull 160ms steps(2, end) infinite; }
+@keyframes act-pull { 50% { transform: translate(2px, 2px); } }
+.act__bar { display: flex; gap: 2px; width: 240px; }
+.act__cell { flex: 1; height: 8px; background: var(--dusk); }
+.act__cell.is-on { background: var(--color-trim); }
+
+/* 정산: 밤 정산 줄. 정가로 판 건은 줄이 빨갛게 칠해진다(설명은 없다) */
+.night-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; margin-bottom: 4px; border-bottom: 1px dotted var(--stone); }
+.night-row__icon { flex: none; width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; }
+.night-row__text { flex: 1; min-width: 0; }
+.night-row__line { display: flex; justify-content: space-between; gap: 8px; line-height: 16px; }
+.night-row__line--sub { color: var(--color-text-muted); }
+.night-row .kept-stamp { color: var(--ash); }
+.night-row--list { background: var(--wine); border-bottom-color: var(--wine); color: var(--paper); }
+.night-row--list .kept-stamp { color: var(--paper); }
+.kv--sum { border-bottom: 0; font-weight: 700; }
+.ledger .kv--sum .kv__k { color: var(--color-text); }
+.is-short, .ledger .is-short { color: var(--rose); }
+
+/* 반품 영수증 */
+.receipt { width: 300px; padding: 14px 18px; background: var(--color-paper); color: var(--color-paper-ink); box-shadow: var(--shadow-hard); display: flex; flex-direction: column; }
+.receipt__title { font-weight: 700; text-align: center; line-height: 18px; }
+.receipt__icon { align-self: center; width: 120px; height: 96px; margin: 6px 0; object-fit: contain; image-rendering: pixelated; }
+.receipt .kv { border-bottom-color: var(--ash); }
+.receipt .kv__v { text-align: right; }
+.receipt__note { margin: 8px 0 0; line-height: 16px; }
+
+.end-sum { width: 360px; gap: 2px; padding: 10px 16px; border-width: 8px; border-image: var(--fr-minor) 8 / 8px / 0 stretch; }
+.screen--end .ending__text { margin-bottom: 0; }

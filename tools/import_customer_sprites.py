@@ -76,8 +76,12 @@ SHEET_IDS = {
     'd': ['ma', 'do', 'hwangbo', 'jamie'],
     'e': ['song', 'lee', 'jung', 'borrowed'],
     'f': ['mirror', 'sleeper', 'cats', 'rain'],
+    # 1일차 이야기로 바뀐 진영숙(docs/concept/v2-kept, 힉스필드에서 시트 a를 고친 것): 목걸이를 맡긴 뒤 / 검은 진주 귀걸이
+    'jin-bare': [None, None, 'jin_bare', None],
+    'jin-black': [None, None, 'jin_black', None],
     'g': ['nametag', 'nametag_2', 'nametag_3', 'nametag_4'],  # 명찰을 단 손님: 방문마다 다른 어드바이저
 }
+BLINK_FROM = {'jin_bare': 'jin', 'jin_black': 'jin'}  # 같은 자리·같은 크기의 변형: 눈 감은 덧그림을 원래 그림에서 가져온다
 NO_BLINK = {'marsh', 'faceless', 'actor', 'sleeper'}  # 마시: 눈꺼풀이 없다. 얼굴 없는 여자·가면 배우: 눈이 안 보인다. 잠든 아이: 늘 감고 있다
 
 
@@ -296,13 +300,14 @@ def process_sheet(key, ids, manifest):
         mask = mask_of(small, bg_color(small))
     col = w / len(ids)
     for i, cid in enumerate(ids):
+        if cid is None: continue
         x0, x1 = int(i * col), int((i + 1) * col)
         comps = sorted(components(mask, w, h, x0, x1), key=len, reverse=True)
         keep = {p for c in comps if len(c) >= 0.2 * len(comps[0]) for p in c}
         keep = fill_holes(keep, w, h)
         cmask = [[(x, y) in keep for x in range(w)] for y in range(h)]
         keys, allowed = convert_limited(small, cmask, x0, x1)
-        ckeys = convert_limited(small_closed, cmask, x0, x1, allowed)[0] if small_closed and cid not in NO_BLINK else None
+        ckeys = convert_limited(small_closed, cmask, x0, x1, allowed)[0] if small_closed and cid not in NO_BLINK and cid not in BLINK_FROM else None
         xs = [x for x, _ in keys]; ys = [y for _, y in keys]
         bx0, by0, bx1, by1 = min(xs), min(ys), max(xs) + 1, max(ys) + 1
         sw, sh = bx1 - bx0, by1 - by0
@@ -382,15 +387,23 @@ def process_sheet(key, ids, manifest):
         if blink_px:
             blink.save(os.path.join(OUT, f'{cid}.blink.png'))
             entry['blink'] = True
+        if cid in BLINK_FROM:
+            Image.open(os.path.join(OUT, f'{BLINK_FROM[cid]}.blink.png')).save(os.path.join(OUT, f'{cid}.blink.png'))
+            entry['blink'] = True
         manifest[cid] = entry
         print(cid, entry, 'blink px', blink_px)
 
 
 if __name__ == '__main__':
+    import sys
     os.makedirs(OUT, exist_ok=True)
-    for f in os.listdir(OUT):
-        os.remove(os.path.join(OUT, f))
-    manifest = {}
+    only = sys.argv[1:]  # 시트 이름을 주면 그 시트만 다시 만든다
+    if only: manifest = json.load(open(os.path.join(OUT, 'manifest.json')))
+    else:
+        for f in os.listdir(OUT):
+            os.remove(os.path.join(OUT, f))
+        manifest = {}
     for key, ids in SHEET_IDS.items():
+        if only and key not in only: continue
         process_sheet(key, ids, manifest)
     json.dump(manifest, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1, ensure_ascii=False)

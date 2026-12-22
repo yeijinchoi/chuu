@@ -1,5 +1,9 @@
-import type { CustomerDef, DayResult, GameData } from '../core/types';
+import { STORY, keptDef, personName } from '../core/data';
+import { reportOf } from '../core/results';
+import type { KeptId, State } from '../core/types';
+import { itemImg, stampEl } from './card';
 import { button, el, t, won } from './dom';
+import { saleName } from './phone';
 import { sfx } from './sfx';
 
 export interface Overlay {
@@ -15,11 +19,11 @@ function mount(host: HTMLElement, root: HTMLElement): Overlay {
 }
 
 /**
- * S00: 타이틀 (SCRIPT_DAY1). 검은 화면 0.4초 → 필리그리 프레임 → 로고 → "•••" 입력 중(1.2초, phone_buzz)
+ * S00: 타이틀 (SCRIPT_V2_DAY1). 검은 화면 0.4초 → 필리그리 프레임 → 로고 → "•••" 입력 중(1.2초, phone_buzz)
  * → 「방문 일정을 말씀해 주세요.」 말풍선 → 메뉴. Space·Enter·클릭은 끝 상태로 건너뛴다.
  * 움직임을 줄이면 처음부터 끝 상태다.
  */
-export function titleScreen(host: HTMLElement, o: { canResume: boolean; corrupt: boolean; trophies?: string[]; onStart: () => void; onResume: () => void }): Overlay {
+export function titleScreen(host: HTMLElement, o: { canResume: boolean; corrupt: boolean; onStart: () => void; onResume: () => void }): Overlay {
   const root = el('div', 'screen screen--title');
   const frame = el('div', 'title__frame');
   const art = el('div', 'title__art');
@@ -55,13 +59,6 @@ export function titleScreen(host: HTMLElement, o: { canResume: boolean; corrupt:
     menu.append(c);
   }
   if (o.corrupt) menu.append(el('div', 'title__warn', t('title.corrupt')));
-  if (o.trophies && o.trophies.length > 0) {
-    const row = el('div', 'trophies trophies--title');
-    const seen = ENDING_IDS.filter((id) => (o.trophies ?? []).includes(id));
-    row.append(el('span', 'trophies__h', `${t('title.trophies')} ${seen.length}/${ENDING_IDS.length}`));
-    for (const id of seen) row.append(el('span', 'trophy trophy--on', endingTitle(id)));
-    menu.append(row);
-  }
   frame.append(art, typing, msg, menu);
   root.append(h, frame);
   host.appendChild(root);
@@ -111,7 +108,7 @@ export function titleScreen(host: HTMLElement, o: { canResume: boolean; corrupt:
 export function nameScreen(host: HTMLElement, onDone: (name: string) => void): Overlay {
   const root = el('div', 'screen screen--name');
   const box = el('div', 'panel name');
-  const lbl = el('label', 'name__label', t('title.nameIntro'));
+  const lbl = el('label', 'name__label', STORY.opening.ask);
   const input = el('input', 'name__input');
   input.type = 'text';
   input.maxLength = 6;
@@ -229,109 +226,168 @@ export function noteScreen(host: HTMLElement, o: { lines: string[]; dawn: boolea
   return ov;
 }
 
-/** S14 정산서(결재 서류). 왼쪽 오후, 오른쪽 새벽, 아래 단골·평정심, 등급 도장 */
-export function resultsScreen(host: HTMLElement, o: { result: DayResult; data: GameData; day: number; saved: boolean | null; clock: string; onNext: () => void; onRestart: () => void }): Overlay {
-  const r = o.result;
+/** [키] 글자가 붙은 단추 */
+function keyBtn(key: string, label: string, run: () => void): HTMLButtonElement {
+  const b = button('btn', '', run);
+  b.append(el('span', 'btn__key', `[${key}]`), document.createTextNode(` ${label}`));
+  return b;
+}
+const onEnter = (ov: Overlay, run: () => void): void => {
+  ov.key = (e) => { if (e.key !== 'Enter') return false; e.preventDefault(); run(); return true; };
+};
+function kvRow(box: HTMLElement, k: string, v: string, cls = ''): HTMLElement {
+  const row = el('div', 'kv');
+  row.append(el('span', 'kv__k', k), el('span', `kv__v num ${cls}`.trim(), v));
+  box.append(row);
+  return row;
+}
+
+/** 쪽지 두 장의 줄: 접객 매너와 새벽 근무 수칙 */
+export function noteLines(page: 'manner' | 'dawn', name: string): string[] {
+  const rules = (list: readonly { n: number; text: string }[]): string[] => list.map((r) => `${r.n}. ${r.text}`);
+  const n = STORY.note, d = STORY.dawnNote;
+  const lines = page === 'manner' ? [n.to, ...n.body, n.title, ...rules(n.rules), n.from] : [d.title, ...d.body, ...rules(d.rules), d.foot];
+  return lines.map((l) => l.replace(/\{name\}/g, name));
+}
+
+/** S14 정산서: 왼쪽 낮 판매, 오른쪽 밤 정산. 정가로 판 건은 줄이 빨갛게 칠해진다. 설명은 없다 */
+export function resultsScreen(host: HTMLElement, s: Readonly<State>, onNext: () => void): Overlay {
+  const r = reportOf(s);
   const root = el('div', 'screen screen--results');
   const sheet = el('div', 'panel ledger');
   sheet.append(el('h2', 'ledger__title', t('results.title')));
   const cols = el('div', 'ledger__cols');
   const left = el('div', 'ledger__col');
-  left.append(el('h3', 'ledger__h', t('results.afternoon')));
-  const kv = (box: HTMLElement, k: string, v: string, cls = ''): void => {
-    const row = el('div', 'kv');
-    row.append(el('span', 'kv__k', k), el('span', `kv__v num ${cls}`, v));
-    box.append(row);
-  };
-  kv(left, t('phone.revenue'), won(r.revenue), 'money');
-  kv(left, t('results.sales'), String(r.salesCount));
-  kv(left, t('results.manner'), String(r.mannerSlips));
+  left.append(el('h3', 'ledger__h', t('results.day')));
+  for (const x of r.sales) kvRow(left, x.name, won(x.amount), 'money');
+  kvRow(left, t('results.daySum'), won(r.daySum), 'money').classList.add('kv--sum');
+  kvRow(left, t('results.target'), won(r.target));
   const right = el('div', 'ledger__col');
-  right.append(el('h3', 'ledger__h', t('results.dawn')));
-  if (r.dawnLedger.length === 0) right.append(el('div', 'empty', t('results.noDawn')));
-  for (const l of r.dawnLedger) kv(right, l.label, won(l.amount), 'money');
-  if (r.dawnLedger.length) kv(right, t('results.dawnTotal'), won(r.dawnLedgerTotal), 'money');
-  kv(right, t('results.violations'), String(r.violations));
+  right.append(el('h3', 'ledger__h', t('results.night')));
+  for (const x of r.night) {
+    const row = el('div', `night-row${x.kind === 'hide' ? ' night-row--list' : ''}`);
+    const text = el('div', 'night-row__text');
+    const top = el('div', 'night-row__line');
+    top.append(el('span', '', x.name), el('span', 'num', won(x.amount)));
+    text.append(top);
+    if (x.comp > 0) {
+      const line = el('div', 'night-row__line night-row__line--sub');
+      line.append(el('span', '', t('results.comp', { name: personName(x.card.who) })), el('span', 'num', won(x.comp)));
+      text.append(line);
+    }
+    row.append(itemImg(`kept_${x.card.item}`, 'night-row__icon'), text, stampEl(x.card.stamp));
+    right.append(row);
+  }
   cols.append(left, el('div', 'ledger__rule'), right);
   const foot = el('div', 'ledger__foot');
-  const names = r.newRegulars.map((id) => (o.data.customers.find((c) => c.id === id) as CustomerDef | undefined)?.name ?? id);
-  const reg = el('div', 'ledger__line');
-  reg.append(el('span', 'kv__k', t('results.regulars')), el('span', 'kv__v', names.length ? names.join(', ') : t('results.noRegulars')));
-  const misc = el('div', 'ledger__line');
-  misc.append(el('span', 'kv__k', `${t('results.thanks')} ${r.thanksSent} · ${t('results.composure')} ${r.composure}`));
-  foot.append(reg, misc);
-  const stamp = el('div', 'stamp', r.grade);
-  stamp.setAttribute('role', 'img');
-  stamp.setAttribute('aria-label', `${t('results.grade')} ${r.grade}`);
-  const comment = el('p', 'ledger__comment', r.comment);
-  const teaser = el('p', 'ledger__teaser', t(`results.teasers.${o.day}`));
-  const thought = el('p', 'ledger__thought', `(${t('thoughts.results')})`);
-  const save = el('div', `ledger__save${o.saved === false ? ' ledger__save--fail' : ''}`,
-    o.saved === null ? '' : o.saved ? t('toast.saved', { clock: o.clock }) : t('toast.saveFail'));
-  const next = button('btn', '', o.onNext);
-  next.append(el('span', 'btn__key', `[${t('title.keyEnter')}]`), document.createTextNode(` ${t('results.nextDay', { n: o.day + 1 })}`));
-  const restart = button('btn', '', o.onRestart);
-  restart.append(el('span', 'btn__key', '[R]'), document.createTextNode(` ${t('results.restart')}`));
+  const sum = kvRow(foot, t('results.sum'), won(r.sum), r.missed ? 'is-short' : 'money');
+  sum.classList.add('kv--sum');
+  foot.append(el('div', 'ledger__line', `${t('results.manner')} ${r.manner} · ${t('results.violations')} ${r.violations} · ${t('results.calm')} ${r.calm}`));
+  sheet.append(cols, foot);
+  if (r.missed) sheet.append(el('p', 'ledger__comment', STORY.missed));
+  const next = keyBtn(t('title.keyEnter'), t('results.next'), onNext);
   const menu = el('div', 'screen-menu');
-  menu.append(next, restart);
-  sheet.append(cols, foot, comment, teaser, thought, save, menu, stamp);
+  menu.append(next);
+  sheet.append(menu);
   root.append(sheet);
   const ov = mount(host, root);
   next.focus();
-  ov.key = (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); o.onNext(); return true; }
-    if (e.key === 'r' || e.key === 'R') { o.onRestart(); return true; }
-    return false;
-  };
+  onEnter(ov, onNext);
   return ov;
 }
 
-/** S-BAD: 마감 시간입니다 */
-export function endingScreen(host: HTMLElement, o: { onRestart: () => void; onLoad: (() => void) | null }): Overlay {
-  const root = el('div', 'screen screen--ending');
-  root.append(el('h2', 'ending__title', t('ending.title')), el('p', 'ending__text', t('ending.nextDay')));
+/** 이튿날 아침의 반품 영수증: 크림색 종이. 비고 칸에는 접수 카드에 적힌 만큼만 있다 */
+export function returnedScreen(host: HTMLElement, o: { item: KeptId; amount: number; remark: string; first: boolean; onDone: () => void }): Overlay {
+  const root = el('div', 'screen screen--note screen--returned');
+  const paper = el('div', 'receipt');
+  paper.append(el('div', 'receipt__title', t('returned.title')), itemImg(o.item === 'gloves' ? 'kept_gloves_frost' : 'kept_necklace_wet', 'receipt__icon'));
+  kvRow(paper, t('returned.item'), keptDef(o.item).name);
+  kvRow(paper, t('returned.amount'), `−${won(o.amount)}`);
+  kvRow(paper, t('returned.remark'), o.remark);
+  paper.append(el('p', 'receipt__note', keptDef(o.item).returned));
+  if (o.first) paper.append(el('p', 'receipt__note', STORY.morning.firstReturn));
+  const ok = keyBtn(t('title.keyEnter'), t('returned.approve'), o.onDone);
+  root.append(paper, ok);
+  const ov = mount(host, root);
+  ok.focus();
+  onEnter(ov, o.onDone);
+  return ov;
+}
+
+/** 태그 떼기: 물건을 누르고 있으면 떼어진다. 손을 떼면 처음으로 돌아가고, 떼기 전에는 그만둘 수 있다 */
+export function actScreen(host: HTMLElement, o: { item: KeptId; reduced: boolean; onDone: (done: boolean) => void }): Overlay {
+  const HOLD_MS = 1500;
+  const root = el('div', 'screen screen--act');
+  const box = el('div', 'panel act');
+  const grip = el('button', 'act__item');
+  grip.type = 'button';
+  grip.setAttribute('aria-label', keptDef(o.item).name);
+  const img = itemImg(`kept_${o.item}`, 'act__img');
+  grip.append(img);
+  const bar = el('div', 'act__bar');
+  bar.setAttribute('role', 'progressbar');
+  const cells = Array.from({ length: 12 }, () => el('i', 'act__cell'));
+  bar.append(...cells);
+  const cancel = button('btn', '', () => finish(false));
+  cancel.append(el('span', 'btn__key', '[Esc]'), document.createTextNode(` ${t('act.cancel')}`));
+  box.append(el('div', 'act__title', t(`act.${o.item}`)), grip, bar, el('div', 'hint', t('act.hint')), cancel);
+  root.append(box);
+  const ov = mount(host, root);
+  let since = 0;
+  let timer = 0;
+  let over = false;
+  const paint = (k: number): void => {
+    cells.forEach((c, i) => c.classList.toggle('is-on', i < Math.round(k * cells.length)));
+    bar.setAttribute('aria-valuenow', String(Math.round(k * 100)));
+  };
+  const finish = (done: boolean): void => { if (over && !done) return; over = true; window.clearInterval(timer); o.onDone(done); };
+  const release = (): void => { if (over) return; window.clearInterval(timer); timer = 0; grip.classList.remove('is-held'); paint(0); };
+  const hold = (): void => {
+    if (over || timer) return;
+    since = performance.now();
+    if (!o.reduced) grip.classList.add('is-held');
+    timer = window.setInterval(() => {
+      const k = Math.min(1, (performance.now() - since) / HOLD_MS);
+      paint(k);
+      if (k < 1) return;
+      over = true;
+      window.clearInterval(timer);
+      grip.classList.remove('is-held');
+      grip.classList.add('is-off');
+      img.src = `art/items/kept_${o.item}_bare.png`;
+      cancel.setAttribute('aria-disabled', 'true');
+      sfx.play('paper_turn');
+      window.setTimeout(() => finish(true), 900);
+    }, 40);
+  };
+  grip.addEventListener('pointerdown', (e) => { e.preventDefault(); grip.focus(); hold(); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) grip.addEventListener(ev, release);
+  grip.addEventListener('contextmenu', (e) => e.preventDefault());
+  grip.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') release(); });
+  grip.focus();
+  ov.key = (e) => {
+    if (e.key === 'Escape') { finish(false); return true; }
+    if ((e.key === ' ' || e.key === 'Enter') && document.activeElement !== cancel) { e.preventDefault(); hold(); return true; }
+    return false;
+  };
+  ov.close = () => { window.clearInterval(timer); root.remove(); };
+  return ov;
+}
+
+/** 여기까지: 만든 데까지 왔다는 것과 첫날 남긴 것을 보여 준다 */
+export function endScreen(host: HTMLElement, s: Readonly<State>, o: { onAgain: () => void; onTitle: () => void }): Overlay {
+  const root = el('div', 'screen screen--ending screen--end');
+  root.append(el('h2', 'ending__title', t('ending.title')), el('p', 'ending__text', t('ending.text')));
+  const box = el('div', 'panel ledger end-sum');
+  for (const x of s.sales) kvRow(box, saleName(x.label), won(x.amount), 'money');
+  for (const c of s.cards) kvRow(box, keptDef(c.item).name, t(`card.stamp.${s.returned.includes(c.item) ? 'returned' : c.stamp}`));
+  root.append(box);
   const menu = el('div', 'screen-menu');
-  const a = button('btn', '', o.onRestart);
-  a.append(el('span', 'btn__key', `[${t('title.keyEnter')}]`), document.createTextNode(` ${t('ending.restart')}`));
-  menu.append(a);
-  if (o.onLoad) {
-    const b = button('btn', '', o.onLoad);
-    b.append(el('span', 'btn__key', `[${t('title.keyC')}]`), document.createTextNode(` ${t('ending.load')}`));
-    menu.append(b);
-  }
+  const again = keyBtn(t('title.keyEnter'), t('ending.again'), o.onAgain);
+  menu.append(again, button('btn', t('ending.toTitle'), o.onTitle));
   root.append(menu);
   const ov = mount(host, root);
-  a.focus();
-  ov.key = (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); o.onRestart(); return true; }
-    if ((e.key === 'c' || e.key === 'C') && o.onLoad) { o.onLoad(); return true; }
-    return false;
-  };
-  return ov;
-}
-
-/** 3일차 엔딩: 진열 · 퇴사 · 단골의 값. 도장(본 엔딩)과 처음부터 버튼 */
-export const ENDING_IDS = ['display', 'recommend', 'regulars', 'bad'] as const;
-const endingTitle = (id: string): string => t(id === 'bad' ? 'ending.bad.title' : `ending.${id}.title`);
-
-export function finalEndingScreen(host: HTMLElement, o: { ending: string; trophies: string[]; onRestart: () => void }): Overlay {
-  const root = el('div', `screen screen--ending screen--final screen--final-${o.ending}`);
-  root.append(el('h2', 'ending__title', t(`ending.${o.ending}.title`)), el('p', 'ending__text', t(`ending.${o.ending}.final`)));
-  const stamps = el('div', 'trophies');
-  stamps.setAttribute('aria-label', t('ending.trophies'));
-  const seen = ENDING_IDS.filter((id) => o.trophies.includes(id)).length;
-  root.append(el('p', 'trophies__count', t('ending.trophyCount', { n: seen, total: ENDING_IDS.length })));
-  for (const id of ENDING_IDS) {
-    const have = o.trophies.includes(id);
-    stamps.append(el('span', `trophy${have ? ' trophy--on' : ''}${id === o.ending ? ' trophy--now' : ''}`, have ? endingTitle(id) : '？'));
-  }
-  const menu = el('div', 'screen-menu');
-  const a = button('btn', '', o.onRestart);
-  a.append(el('span', 'btn__key', `[${t('title.keyEnter')}]`), document.createTextNode(` ${t('ending.again')}`));
-  menu.append(a);
-  root.append(stamps, menu);
-  const ov = mount(host, root);
-  a.focus();
-  ov.key = (e) => { if (e.key === 'Enter') { e.preventDefault(); o.onRestart(); return true; } return false; };
+  again.focus();
+  ov.key = (e) => { if (e.key !== 'Enter' || document.activeElement !== again) return false; e.preventDefault(); o.onAgain(); return true; };
   return ov;
 }

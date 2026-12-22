@@ -1,28 +1,38 @@
-import { str, type Ctx } from './ctx';
-import type { DayResult, Grade } from './types';
+import { keptDef, personName } from './data';
+import type { KeptCard, State } from './types';
 
-/** 등급 (GDD §10). S: 판매 5건 이상, 위반 0, 감사 문자 4통 이상 */
-export function gradeFor(sales: number, violations: number, thanks: number): Grade['grade'] {
-  if (sales >= 5 && violations === 0 && thanks >= 4) return 'S';
-  if (sales >= 4 && violations <= 1) return 'A';
-  if (sales >= 3) return 'B';
-  return 'C';
+export const daySales = (s: State): number => s.sales.reduce((n, x) => n + x.amount, 0);
+export const nightSales = (s: State): number => s.nightSales.reduce((n, x) => n + x.amount, 0);
+/** 지금 실적: 낮 판매 + 밤에 정가로 판 것 − 반품 */
+export const total = (s: State): number =>
+  daySales(s) + nightSales(s) - s.returned.reduce((n, id) => n + (s.nightSales.find((x) => x.item === id)?.amount ?? 0), 0);
+
+export interface Report {
+  sales: { name: string; amount: number }[];
+  daySum: number;
+  target: number;
+  night: { card: KeptCard; name: string; kind: 'tell' | 'hide' | 'back'; amount: number; comp: number }[];
+  sum: number;
+  missed: boolean;
+  manner: number;
+  violations: number;
+  calm: number;
 }
-
-export function computeResults(ctx: Ctx): DayResult {
-  const s = ctx.state;
-  const grade = gradeFor(s.salesCount, s.violations, s.thanksSent);
+export function reportOf(s: State): Report {
+  const people = [...new Set(s.sales.map((x) => x.who))];
   return {
-    grade,
-    comment: str(ctx.data, `results.gradeComment.${grade}`),
-    revenue: s.revenue,
-    dawnLedger: s.dawnLedger.map((x) => ({ ...x })),
-    dawnLedgerTotal: s.dawnLedger.reduce((a, x) => a + x.amount, 0),
-    salesCount: s.salesCount,
-    mannerSlips: s.mannerSlips,
-    violations: s.violations,
-    thanksSent: s.thanksSent,
-    composure: s.composure,
-    newRegulars: [...s.newRegulars],
+    sales: people.map((id) => ({ name: personName(id), amount: s.sales.filter((x) => x.who === id).reduce((n, x) => n + x.amount, 0) })),
+    daySum: daySales(s),
+    target: s.target,
+    night: s.cards.flatMap((card) => {
+      const kind = s.outcomes[card.item];
+      const k = keptDef(card.item);
+      return kind ? [{ card, name: k.name, kind, amount: kind === 'hide' ? k.price : 0, comp: kind === 'tell' ? k.comp : 0 }] : [];
+    }),
+    sum: daySales(s) + nightSales(s),
+    missed: daySales(s) + nightSales(s) < s.target,
+    manner: s.mannerSlips.length,
+    violations: s.violations.length,
+    calm: s.calm,
   };
 }

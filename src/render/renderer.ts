@@ -7,7 +7,13 @@ import {
 import { drawCustomer, drawOutsideColour, type SpriteDef } from './customerSprite';
 import { createFlicker, scanlines, type Flicker } from './effects';
 import { createLoop, type Loop } from './loop';
-import { clearSpriteCache, spriteFor, type CustomerSprite } from './sprites';
+import { clearSpriteCache, loadArt, spriteFor, type CustomerSprite } from './sprites';
+
+export interface CounterView { prop: string | null; mark: { kind: 'frost' | 'wet'; level: number } | null; breath: boolean }
+/** 카운터 위 자리 (화면 캔버스 640×360 기준): 물건은 손님 오른쪽, 자국은 카운터 앞 모서리를 따라 */
+const PROP_X = 408;
+const PROP_Y = 272;
+const MARK_Y = 268;
 
 /** 오프스크린 320×180 버퍼에 그린 뒤 화면 캔버스로 복사한다. 정적 배경은 교대·mood별로 한 번만 굽는다. */
 export class Renderer {
@@ -225,6 +231,42 @@ export class Renderer {
     else place(app.a.x);
   }
 
+  // ───── 카운터 위의 물건과 자국
+  private counter: CounterView = { prop: null, mark: null, breath: false };
+  private counterArt = new Map<string, CustomerSprite | null>();
+  /** 카운터에 놓인 물건 하나, 번지는 서리·물(1~3단계), 문 유리의 입김 */
+  setCounter(c: CounterView): void {
+    this.counter = c;
+    if (c.prop) this.fetchArt(`items/${c.prop}`);
+    if (c.mark) for (let i = 1; i <= 3; i++) this.fetchArt(`marks/${c.mark.kind}${i}`);
+    if (c.breath) this.fetchArt('marks/breath');
+  }
+  private fetchArt(id: string): void {
+    if (this.counterArt.has(id)) return;
+    this.counterArt.set(id, null);
+    void loadArt(`art/${id}.png`).then((sp) => { this.counterArt.set(id, sp); }).catch(() => { this.counterArt.delete(id); });
+  }
+  private drawCounter(g: CanvasRenderingContext2D): void {
+    const c = this.counter;
+    const art = (id: string): { sp: CustomerSprite; img: CanvasImageSource } | null => {
+      const sp = this.counterArt.get(id);
+      return sp ? { sp, img: spriteFor(id, sp, this.mood) } : null;
+    };
+    const m = c.mark && art(`marks/${c.mark.kind}${c.mark.level}`);
+    if (m) g.drawImage(m.img, 320 - Math.round(m.sp.w / 2), MARK_Y - Math.round(m.sp.h / 2)); // 가운데에서 바깥으로 번진다
+    const p = c.prop && art(`items/${c.prop}`);
+    if (p) g.drawImage(p.img, PROP_X - Math.round(p.sp.w / 2), PROP_Y - p.sp.h);
+  }
+  private drawBreath(g: CanvasRenderingContext2D): void {
+    const sp = this.counter.breath ? this.counterArt.get('marks/breath') : null;
+    if (!sp) return;
+    const d = DOOR_GLASS;
+    g.save();
+    g.beginPath(); g.rect(d.x * 2, d.y * 2, d.w * 2, d.h * 2); g.clip();
+    g.drawImage(spriteFor('marks/breath', sp, this.mood), d.x * 2 + d.w - Math.round(sp.w / 2), d.y * 2 + 10);
+    g.restore();
+  }
+
   /** 라이브2D 느낌의 대기 동작: 2.5~5.5초마다 0.12초 눈 감기, 3.2초 주기로 상체 1도트 숨쉬기 */
   private nextBlink = 1.5;
   private blinkUntil = -1;
@@ -305,7 +347,7 @@ export class Renderer {
     if (this.cue) drawSceneCue(this.mid, this.cue, this.layout, this.shift);
     else drawMannequinHeadOverlay(this.mid, this.mood, left?.cx ?? 66, this.finaleTurn || twitch, left?.dy ?? 0);
     drawSilhouette(this.mid, this.sil.level, this.sil.palm);
-    if (this.customer && this.customer.sprite.draw !== 'drawOutsideColour' && !this.imageSprite()) {
+    if (this.customer && Object.keys(this.customer.sprite).length > 0 && this.customer.sprite.draw !== 'drawOutsideColour' && !this.imageSprite()) {
       drawCustomer(this.customer, { mid: this.mid, top: this.top }, { t: this.t, reduced: this.reduced, shift: this.shift });
     }
     toImageData(this.mid, lut, this.midImg);
@@ -335,11 +377,13 @@ export class Renderer {
     target.imageSmoothingEnabled = false;
     target.drawImage(this.buffer, 0, 0, W * k, H * k);
     this.drawApparitionArt(target, k);
+    this.drawBreath(target);
     const sp = this.imageSprite();
     if (sp && this.customer) this.drawImageSprite(target, sp, this.customer.id);
     this.frontCx.putImageData(this.bakedImage('front', lut, sig), 0, 0);
     target.drawImage(this.frontCv, 0, 0, W * k, H * k);
     target.drawImage(this.topCv, 0, 0, W * k, H * k);
+    this.drawCounter(target);
   }
 
   start(target: CanvasRenderingContext2D): void {

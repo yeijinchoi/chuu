@@ -72,6 +72,11 @@ export async function loadApparitionArt(): Promise<Map<string, CustomerSprite>> 
   return out;
 }
 
+/** 카운터 위에 놓이는 물건과 번지는 자국 (public/art/items, public/art/marks). 처음 쓸 때 불러온다 */
+export function loadArt(src: string): Promise<CustomerSprite> {
+  return loadImage(src).then((img) => ({ x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight, breathSplit: img.naturalHeight, blink: false, img, blinkImg: null }));
+}
+
 const RGB: [PaletteKey, number, number, number][] = KEYS.filter((k) => !k.startsWith('ox')).map((k) => { // 환경 램프(ox*)는 사람에게 쓰지 않는다
   const n = parseInt(PALETTE[k].slice(1), 16);
   return [k, (n >> 16) & 255, (n >> 8) & 255, n & 255];

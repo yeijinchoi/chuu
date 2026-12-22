@@ -1,17 +1,17 @@
-import contacts from '../data/contacts.json';
-import customers from '../data/customers.json';
+import kept from '../data/kept.json';
+import people from '../data/people.json';
 import products from '../data/products.json';
-import rules from '../data/rules.json';
+import story from '../data/story.json';
 import strings from '../data/strings.ko.json';
 import templates from '../data/templates.json';
 import { applyPatch, getAt, splitId, type DataSet, type Patch } from './textmap';
 
 /** 게임이 실제로 쓰는 데이터 객체들(같은 모듈 인스턴스). 미리보기는 이 객체를 제자리에서 고친다. */
-export const LIVE: DataSet = { strings, customers, contacts, rules, templates, products };
+export const LIVE: DataSet = { strings, people, story, kept, products, templates };
 
-export const PATCH_KEY = 'closing-time.textpatch.v1';
+export const PATCH_KEY = 'lumiere.textpatch.v2';
 /** 수정마다 "어떤 글을 고친 것인지"(고칠 때의 원문). 다른 곳에서 먼저 바뀐 글을 옛 수정이 덮어쓰지 않게 한다 */
-export const BASE_KEY = 'closing-time.textpatch.base.v1';
+export const BASE_KEY = 'lumiere.textpatch.base.v2';
 
 export function loadBases(): Record<string, string> {
   try {

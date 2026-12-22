@@ -3,12 +3,7 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './editor.css';
 import { publishChanges, type PublishResult } from './github';
 import { classifyStored, LIVE, loadBases, loadPatch, PATCH_KEY, saveBases, savePatch } from './store';
-import { buildScript, type DayInfo, type ScriptChapter, type ScriptLine } from './script';
-import day1 from '../data/day1.json';
-import day2 from '../data/day2.json';
-import day3 from '../data/day3.json';
-import day4 from '../data/day4.json';
-import day5 from '../data/day5.json';
+import { buildScript, type ScriptChapter, type ScriptLine } from './script';
 import {
   applyPatch, collectAll, FILE_IDS, FILE_NAMES, isNarration, labelOf, missingPlaceholders, splitId,
   type DataSet, type Label, type Leaf, type Patch,
@@ -31,21 +26,13 @@ const ROWS: Row[] = LEAVES.map((leaf) => {
   const id = `${leaf.file}/${leaf.path.join('/')}`;
   return { id, leaf, label, hay: `${label.group} ${label.section} ${label.name} ${id} ${leaf.text}`.toLowerCase() };
 });
-/** 손님 묶음 안에서는 자주 고치는 글(첫 대사·재방문)부터 보여 준다. 나머지는 파일 순서를 지킨다. */
-const SECTION_RANK: Record<string, number> = {
-  '첫 방문 대사': 0, '재방문 2회째': 1, '재방문 3회째': 2, '상황별 반응': 3, '대접(탄산수·초콜릿)': 4, '수칙 위반': 5,
-  '판매 뒤 사건': 6, '방문 직후 사건': 7, '선택 대화': 8, '관리 문자 답장': 9, '관리': 10, '새벽 관리 금기': 11, '기본': 12,
-};
-const rank = (r: Row): number => (r.label.group.startsWith('손님') ? SECTION_RANK[r.label.section] ?? 13 : 0);
-const ORDER = new Map(ROWS.map((r, i) => [r.id, i]));
-ROWS.sort((a, b) => (a.label.group === b.label.group ? rank(a) - rank(b) : 0) || (ORDER.get(a.id) as number) - (ORDER.get(b.id) as number));
 const ROW_BY_ID = new Map(ROWS.map((r) => [r.id, r]));
 
 /** 대본 보기: n일차 → 장면 → 게임에 나오는 순서대로 */
-const SCRIPT = buildScript(ORIGINAL, [day1, day2, day3, day4, day5] as unknown as DayInfo[], LEAVES);
+const SCRIPT = buildScript(ORIGINAL, LEAVES);
 const REST_KEY = 'rest';
 const chapterIds = (c: ScriptChapter): string[] => c.scenes.flatMap((s) => s.lines.map((l) => l.id));
-const MODE_KEY = 'closing-time.editor.mode';
+const MODE_KEY = 'lumiere.editor.mode';
 const savedMode = ((): 'script' | 'list' => { try { return localStorage.getItem(MODE_KEY) === 'list' ? 'list' : 'script'; } catch { return 'script'; } })();
 
 // ------------------------------------------------------------ 상태
@@ -257,7 +244,7 @@ function renderSide(): void {
   side.append(all);
   let lastKind = '';
   for (const g of GROUPS) {
-    const kind = g.name.startsWith('손님') ? '손님' : g.name.startsWith('UI') ? 'UI·시스템 문구' : '수칙·연락처·문자·상품';
+    const kind = g.name.startsWith('손님') ? '손님' : g.name.startsWith('UI') ? 'UI·시스템 문구' : '이야기·물건·문자·상품';
     if (kind !== lastKind) {
       side.append(el('div', 'ed-side__h', kind));
       lastKind = kind;
@@ -390,7 +377,7 @@ function buildLine(line: ScriptLine): HTMLElement {
   row.dataset.changed = String(isChanged(r.id));
   const who = el('div', 'ed-line__who');
   // 상황 이름: 손님·연락처·수칙은 "인사 › 맞았을 때"처럼 뜻이 있다. UI 문구 경로(afternoon › intro › 1번째)는 감춘다
-  let what = r.leaf.file === 'strings' ? '' : r.leaf.file === 'rules' ? r.label.section : r.label.name;
+  let what = r.leaf.file === 'strings' ? '' : r.leaf.file === 'story' ? r.label.section : r.label.name;
   what = what.replace(/^속마음 › /, ''); // 왼쪽 이름이 이미 "속마음"이다
   who.append(el('b', '', line.who));
   if (what) who.append(el('span', 'ed-line__what', what));
@@ -422,7 +409,7 @@ function renderScript(): void {
   const n = chapterIds(ch).filter(lineVisible).length;
   head.append(el('h2', '', ch.title), el('span', 'ed-list-n', `${n}줄`));
   main.append(head);
-  if (ch.key.startsWith('day')) main.append(el('p', 'ed-script-hint', '조건에 따라 갈리는 줄(단골일 때, 초대 없이 왔을 때, 인사가 맞았을 때 등)도 함께 적혀 있어요. 왼쪽 회색 글씨가 어떤 상황의 줄인지 알려 줘요.'));
+  if (ch.key.startsWith('day')) main.append(el('p', 'ed-script-hint', '조건에 따라 갈리는 줄(인사에 따라, 물어본 것에 따라, 어떻게 팔았는지에 따라)도 함께 적혀 있어요. 왼쪽 회색 글씨가 어떤 상황의 줄인지 알려 줘요.'));
   let shown = 0;
   for (const sc of ch.scenes) {
     const lines = sc.lines.filter((l) => lineVisible(l.id));

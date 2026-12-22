@@ -448,3 +448,14 @@ html[data-text='pad'] .phone .search { height: 30px; }
 .finish-confirm .phone-btn:not(.phone-btn--primary) { background: transparent; box-shadow: inset 0 0 0 1px var(--c-sub); }
 html[data-layout='mobile'] .finish-confirm__msg { font-family: var(--font-m-body); font-size: var(--text-m-body); line-height: var(--lh-m-body); }
 html[data-text='pad'] .finish-confirm__msg { font-size: var(--pad-fs); line-height: var(--pad-lh); }
+
+/* ---------- 접수 카드 · 새벽 장부 · 사진 문자 ---------- */
+.cards .kept-card { margin-top: 2px; }
+.book-ledger { display: flex; flex-direction: column; gap: 4px; }
+.sched__name { font-weight: 700; }
+.bubble-photo { display: block; width: 156px; height: auto; margin-top: 4px; border-radius: 12px; image-rendering: pixelated; }
+.contact__text { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; }
+.contact__text .contact__memo { padding-left: 0; }
+.phone .is-short { color: var(--wine); }
+[data-shift='dawn'] .phone .is-short { color: var(--rose); }
+html[data-layout='mobile'] .bubble-photo { width: 224px; }

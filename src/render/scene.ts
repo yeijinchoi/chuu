@@ -1,4 +1,4 @@
-import products from '../data/products.json';
+import products from './shelfItems.json';
 import { Layer, circle, outline, dimLayer, dither, ellipse, ellipseLine, hline, line, lit, polygon, px, rect, remap, stamp, vline, T } from './pixel';
 import { KEYS, KEY_INDEX, type Mood, type PaletteKey } from './palette';
 import { drawMini } from './productIcon';

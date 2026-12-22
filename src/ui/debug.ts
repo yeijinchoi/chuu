@@ -1,4 +1,4 @@
-import customers from '../data/customers.json';
+import { DAY_PEOPLE, NIGHT_PEOPLE, dayDef, nightDef } from '../core/data';
 import products from '../data/products.json';
 import strings from '../data/strings.ko.json';
 import { MOODS, type Mood } from '../render/palette';
@@ -6,12 +6,14 @@ import { ICON_IDS, drawIcon, drawMini } from '../render/productIcon';
 import { buildLut } from '../render/palette';
 import { Layer, toImageData } from '../render/pixel';
 import type { Renderer } from '../render/renderer';
-import type { SpriteDef } from '../render/customerSprite';
 
 /** 개발·확인용 디버그 뷰. 프로덕션 빌드에서도 동작한다.
  *  F1 손님 순환 · F2 교대 · F3 아이콘 격자 · F4 mood 순환. URL ?c=id&shift=dawn&mood=dread&icons=1 로 바로 열 수 있다. */
-interface Cust { id: string; name: string; shift: 'afternoon' | 'dawn'; form: 'humanoid' | 'creature'; sprite: SpriteDef['sprite'] }
-const list = customers as unknown as Cust[];
+interface Cust { id: string; name: string; shift: 'afternoon' | 'dawn' }
+const list: Cust[] = [
+  ...DAY_PEOPLE.map((id) => ({ id: dayDef(id).sprite, name: dayDef(id).name, shift: 'afternoon' as const })),
+  ...NIGHT_PEOPLE.map((id) => ({ id: nightDef(id).sprite, name: nightDef(id).name, shift: 'dawn' as const })),
+];
 
 function el(tag: string, cls: string, text?: string): HTMLElement {
   const e = document.createElement(tag);
@@ -52,14 +54,14 @@ export function mountDebug(host: HTMLElement, r: Renderer): void {
   const setCustomer = (i: number): void => {
     index = (i + list.length) % list.length;
     const c = list[index] as Cust;
-    r.setCustomer({ id: c.id, form: c.form, sprite: c.sprite });
+    r.setCustomer({ id: c.id, form: 'humanoid', sprite: {} });
     if (c.shift !== r.shift) { r.setShift(c.shift); }
     r.setMood(defaultMood());
     refreshLabel();
   };
   const buildIcons = (): void => {
     grid.replaceChildren();
-    const byId = new Map((products as { id: string; name: string; shift: string }[]).map((p) => [p.id, p]));
+    const byId = new Map((products as { id: string; name: string }[]).map((p) => [p.id, p]));
     for (const id of ICON_IDS) {
       const cell = el('div', 'debug-icons__cell');
       const row = el('div', 'debug-icons__row');

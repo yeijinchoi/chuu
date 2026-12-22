@@ -1,0 +1,61 @@
+import kept from '../data/kept.json';
+import people from '../data/people.json';
+import products from '../data/products.json';
+import story from '../data/story.json';
+import templates from '../data/templates.json';
+import type { DayPerson, KeptId, NightPerson, PersonId, Product, TemplateId } from './types';
+
+type Lines = string[];
+export interface PersonDef { name: string; sprite: string; enter: Lines; greet: Record<string, Lines>; probe: Record<string, Lines>; leave: Lines }
+export interface CardText { what: string; whom: string; why: string; clue: string; clueOn: string }
+export interface DayDef extends PersonDef {
+  fixed: boolean;
+  time: string;
+  contact?: { memo: string; likes: TemplateId; dislikes: TemplateId; good: string; ok: string; bad: string };
+  greetMatch: string;
+  serveMatch?: string;
+  serve?: Record<string, Lines>;
+  /** 이 질문을 먼저 했으면 예산을 물어도 실수가 아니다 */
+  budgetKnownAfter: string;
+  offers: { perfect: string; near: string; over: string; wrong: string };
+  offer: { perfect: Lines; near: Lines; over: Lines; wrong: Lines };
+  close: { try: Lines; red: Lines; gold: Lines; pay: Lines };
+  goldAfterUse?: Lines;
+  tryEnds: boolean;
+  gift?: { ask: Lines; yes: Lines };
+  addon?: Record<'cloth' | 'case', { price: number; ask: Lines; yes: Lines; no: Lines }>;
+  paid: Lines;
+  keep?: { item: KeptId; ask: Lines; why: Lines; after: Lines; lookAfter: string; card: CardText };
+  regular?: { yes: Lines; no: Lines };
+}
+export interface NightDef extends PersonDef {
+  time: string;
+  wants: KeptId;
+  mark: 'frost' | 'wet';
+  sfx: string;
+  probeRule: Partial<Record<string, number>>;
+  drawer: { right: Lines; wrong: Partial<Record<KeptId, Lines>>; none: Lines };
+  fit: { offer: Lines; hand: Lines };
+  fitRule: Partial<Record<string, number>>;
+  tell: Lines; tellEmpty: Lines; tellAfter: Lines; hide: Lines; back: Lines;
+  pay: { prop: string; label: string };
+}
+export interface KeptDef { name: string; owner: DayPerson; price: number; comp: number; returned: string }
+
+const table = people as unknown as Record<string, PersonDef>;
+export const dayDef = (id: DayPerson): DayDef => table[id] as DayDef;
+export const nightDef = (id: NightPerson): NightDef => table[id] as NightDef;
+export const personName = (id: PersonId): string => table[id]?.name ?? id;
+export const keptDef = (id: KeptId): KeptDef => (kept as unknown as Record<KeptId, KeptDef>)[id];
+export const PRODUCTS = products as unknown as Product[];
+export const productById = (id: string): Product => {
+  const p = PRODUCTS.find((x) => x.id === id);
+  if (!p) throw new Error(`상품이 없다: ${id}`);
+  return p;
+};
+export const STORY = story;
+export const TEMPLATES = templates as { id: TemplateId; name: string; text: string }[];
+export const DAY_PEOPLE: DayPerson[] = ['hanyeoreum', 'kang', 'jin'];
+export const NIGHT_PEOPLE: NightPerson[] = ['baek', 'marsh'];
+/** 업무폰 명부에 처음부터 있는 손님 (고정 손님만) */
+export const CONTACTS: DayPerson[] = DAY_PEOPLE.filter((id) => dayDef(id).contact);

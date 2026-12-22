@@ -7,7 +7,7 @@ const FORBIDDEN = ['document', 'window', 'HTMLElement', 'CanvasRenderingContext2
 describe('경계 검사: src/core는 DOM/Canvas/저장소에 접근하지 않는다', () => {
   const files = readdirSync(CORE).filter((f) => f.endsWith('.ts'));
   it('core 파일이 존재한다', () => {
-    expect(files.length).toBeGreaterThanOrEqual(10);
+    expect(files.length).toBeGreaterThanOrEqual(7);
   });
   for (const f of files) {
     it(`${f}에 금지 문자열이 없다`, () => {

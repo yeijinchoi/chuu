@@ -45,6 +45,8 @@ export interface Stage {
   stage: HTMLElement;
   /** 응대 프레임 안의 장면 뷰포트. 데스크톱 640×360, 모바일은 폭에 맞춘 16:9. HUD(단계·하트)가 여기에 겹친다. */
   viewport: HTMLElement;
+  /** 모바일 진열 시트의 이름표 */
+  displaySign: HTMLElement;
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
   /** 진열 프레임 안쪽 640×92 (모바일: 시트 본문) */
@@ -151,7 +153,7 @@ export function createStage(label: string): Stage {
   layout.onChange(() => { apply(); sheets.close(); });
 
   return {
-    root, stage, viewport, canvas, ctx, display, phone, serve, layout, sheets, mStatus,
+    root, stage, viewport, displaySign, canvas, ctx, display, phone, serve, layout, sheets, mStatus,
     frames: { serve, display: displayFrame, phone: phoneFrame },
     tabbar: { root: tabbar, ...tabs },
   };

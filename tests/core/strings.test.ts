@@ -1,0 +1,30 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import strings from '../../src/data/strings.ko.json';
+import { NIGHT_PEOPLE, DAY_PEOPLE } from '../../src/core/data';
+import { dayDef, nightDef } from '../../src/core/data';
+
+const at = (path: string): unknown => path.split('.').reduce<unknown>((o, k) => (typeof o === 'object' && o !== null ? (o as Record<string, unknown>)[k] : undefined), strings);
+
+describe('UI 문구', () => {
+  it("화면 코드가 t('…')로 부르는 문구가 모두 있다", () => {
+    const dir = new URL('../../src/ui/', import.meta.url);
+    for (const f of readdirSync(dir).filter((x) => x.endsWith('.ts'))) {
+      for (const m of readFileSync(new URL(f, dir), 'utf8').matchAll(/\bt\('([\w.]+)'/g)) expect(typeof at(m[1] as string), `${f}: ${m[1]}`).toBe('string');
+    }
+  });
+  it('이야기가 띄우는 선택지·알림·팁에 모두 문구가 있다', () => {
+    const src = readFileSync(new URL('../../src/core/day1.ts', import.meta.url), 'utf8');
+    for (const m of src.matchAll(/tip\(s, '(\w+)'\)/g)) expect(typeof at(`tips.${m[1]}`), m[1]).toBe('string');
+    for (const m of src.matchAll(/type: 'toast', key: '(\w+)'/g)) expect(typeof at(`toast.${m[1]}`), m[1]).toBe('string');
+    for (const m of src.matchAll(/'(\w+)', opts\(([^)]*)\)/g)) for (const id of (m[2] as string).match(/\w+/g) ?? []) expect(typeof at(`choices.${m[1]}.${id}`), `${m[1]}.${id}`).toBe('string');
+    for (const m of src.matchAll(/why: '(\w+)'/g)) expect(typeof at(`choices.why.${m[1]}`), m[1]).toBe('string');
+  });
+  it('손님 그림과 물건 그림이 모두 있다', () => {
+    const art = new URL('../../public/art/', import.meta.url);
+    const sprites = JSON.parse(readFileSync(new URL('customers/manifest.json', art), 'utf8')) as Record<string, unknown>;
+    for (const id of [...DAY_PEOPLE.map((x) => dayDef(x).sprite), ...NIGHT_PEOPLE.map((x) => nightDef(x).sprite), 'jin_bare', 'jin_black']) expect(sprites, id).toHaveProperty(id);
+    const files = new Set(readdirSync(new URL('items/', art)));
+    for (const id of ['kept_gloves', 'kept_gloves_bare', 'kept_gloves_frost', 'kept_necklace', 'kept_necklace_bare', 'kept_necklace_wet', 'pay_frost', 'pay_bangle', ...DAY_PEOPLE.flatMap((x) => Object.values(dayDef(x).offers))]) expect(files.has(`${id}.png`), id).toBe(true);
+  });
+});

@@ -72,6 +72,7 @@ html[data-layout='mobile'] .choice[data-disabled]:active { background: var(--col
 
 /* 토스트: 상단 명판 아래 */
 html[data-layout='mobile'] .toasts { position: absolute; left: var(--m-gap); right: var(--m-gap); top: calc(var(--m-safe-top) + var(--m-gap) + var(--m-status-h) + var(--m-gap)); width: auto; padding-right: 0; align-items: center; z-index: 70; }
+html[data-layout='mobile'] .stage:has(.notif--serve:not([hidden])) .toasts { top: calc(var(--m-safe-top) + var(--m-status-h) + 124px); }
 html[data-layout='mobile'] .toast { max-width: 100%; font-size: var(--text-m-sub); line-height: var(--lh-m-sub); }
 
 /* 하단 탭 바: 응대 · 진열 · 업무폰 */
@@ -99,7 +100,7 @@ html[data-layout='mobile'] .frame--phone {
 html[data-layout='mobile'] .frame--display { height: 55%; }
 html[data-layout='mobile'] .frame--phone { height: 88%; }
 /* 04:44: 문 유리의 실루엣이 시트 위로 보이도록 업무폰을 반쯤만 올린다 */
-html[data-layout='mobile'] .frame--phone.is-half { height: 52%; }
+html[data-layout='mobile'] .frame--phone.is-half { height: max(52%, 440px); }
 html[data-layout='mobile'] .frame--display.is-open,
 html[data-layout='mobile'] .frame--phone.is-open { transform: translateY(0); transition-delay: 0s; }
 html[data-layout='mobile'] .frame[data-closed] { visibility: hidden; }
@@ -131,7 +132,7 @@ html[data-layout='mobile'] .slot__price { font-size: var(--text-m-sub); line-hei
 html[data-layout='mobile'] .card { flex: none; width: 100%; height: auto; min-height: 88px; margin: 0; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-3); gap: var(--space-4); }
 html[data-layout='mobile'] .card:hover { background: var(--color-surface); border-image-source: var(--fr-tiny-base); }
 html[data-layout='mobile'] .card:active { background: var(--color-surface-raised); border-image-source: var(--fr-tiny-hover); transform: none; }
-html[data-layout='mobile'] .card__name { font-family: var(--font-m-body); font-size: var(--text-m-body); line-height: var(--lh-m-body); padding-right: 24px; -webkit-line-clamp: 1; }
+html[data-layout='mobile'] .card__name { font-family: var(--font-m-body); font-size: var(--text-m-body); line-height: var(--lh-m-body); -webkit-line-clamp: 1; }
 html[data-layout='mobile'] .card__meta { font-family: var(--font-body); font-size: var(--text-m-sub); line-height: var(--lh-m-sub); }
 html[data-layout='mobile'] .price { font-size: var(--text-m-sub); line-height: var(--lh-m-sub); }
 html[data-layout='mobile'] .price__label { font-size: var(--text-m-sub); }
@@ -171,3 +172,24 @@ html[data-layout='mobile'] .ledger__line .kv__k { flex: none; }
 html[data-layout='mobile'] .ledger__line { flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
 html[data-layout='mobile'] .stamp { position: static; align-self: flex-end; margin: 0 var(--space-3) var(--space-3); width: 64px; height: 64px; font-size: 22px; }
 html[data-layout='mobile'] .bgm-toggle { top: calc(var(--m-safe-top) + 14px); right: 72px; bottom: auto; width: 32px; height: 32px; }
+
+/* ---------- 접수 카드 · 서랍 · 태그 떼기 · 정산 · 반품 ---------- */
+html[data-layout='mobile'] .kept-card__what, html[data-layout='mobile'] .kept-card__row { font-family: var(--font-m-body); font-size: var(--text-m-sub); line-height: var(--lh-m-sub); }
+html[data-layout='mobile'] .kept-card__k { width: 56px; }
+html[data-layout='mobile'] .counter-card { position: relative; order: 2; flex: none; left: auto; top: auto; width: 100%; margin-top: var(--m-gap); transform: none; box-shadow: none; z-index: 1; }
+html[data-layout='mobile'] .counter-card:not([hidden]) ~ .dialogue { margin-top: 24px; }
+html[data-layout='mobile'] .drawer__item { padding: var(--space-3); }
+html[data-layout='mobile'] .drawer__none { flex: none; min-height: var(--m-touch); }
+html[data-layout='mobile'] [data-count] .icon { width: 72px; height: 72px; margin-top: 0; }
+html[data-layout='mobile'] .act { width: 100%; max-width: 360px; }
+html[data-layout='mobile'] .act__title, html[data-layout='mobile'] .act .hint, html[data-layout='mobile'] .receipt, html[data-layout='mobile'] .night-row__line { font-family: var(--font-m-body); font-size: var(--text-m-body); line-height: var(--lh-m-body); }
+html[data-layout='mobile'] .receipt { width: 100%; max-width: 340px; }
+html[data-layout='mobile'] .receipt .kv__k { width: 64px; }
+html[data-layout='mobile'] .end-sum { width: 100%; max-width: 360px; }
+/* 04:44: 반쯤 올린 폰에서도 문자가 보이게 머리글을 줄인다 */
+html[data-layout='mobile'] .is-half .phone__bar { height: 36px; }
+html[data-layout='mobile'] .is-half .phone__bar .avatar { display: none; }
+/* 짧은 화면에서 선택지가 넷이면 대사창을 두 줄까지 줄여 탭바가 밀려나지 않게 한다 */
+@media (max-height: 700px) {
+  html[data-layout='mobile'] .dialogue { min-height: 72px; }
+}
