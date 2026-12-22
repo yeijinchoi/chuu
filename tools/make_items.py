@@ -5,7 +5,7 @@
 docs/concept/v2-kept/*.png (보관품·값·수트 두 벌·문자 사진. 힉스필드에서 생성)
 그림은 전부 힉스필드 결과를 오려 색만 맞춘다. 여기서 새로 그리지 않는다.
 """
-import json, math, os, re, sys
+import colorsys, json, math, os, re, sys
 from collections import deque
 from PIL import Image
 
@@ -116,6 +116,12 @@ cut('items-v3/items-a-apparel.png', ['trench_three', 'silk_blouse_window', 'velv
 cut('items-v3/items-a-jewelry.png', ['cameo_letter', 'tennis_constellation', 'pearl_pin_morning', 'rosequartz_first'])
 
 
+def strap(c):
+    """시계 가죽 줄: 갈색을 컷씬과 같은 적갈색으로 보낸다. 금색 테두리(더 노란 쪽)는 그대로 둔다"""
+    h, s_, v = colorsys.rgb_to_hsv(*(x / 255 for x in c)); l = lab(c)
+    if s_ < 0.22 or not 0 <= h * 360 < 29 or l[0] > 66: return near(c)
+    return C['oxd' if l[0] < 27 else 'oxm' if l[0] < 40 else 'oxw']
+
 def cut_alpha(sheet, ids, w, only=None, tone=None):
     """투명 바탕 시트: 빈 세로줄로 물건을 나눈다"""
     if skip(sheet): return
@@ -135,6 +141,7 @@ def cut_alpha(sheet, ids, w, only=None, tone=None):
         else: x += 1
     assert len(runs) >= len(ids), (sheet, runs)  # 시트 끝의 대금 그림은 쓰지 않는다 (컷씬이 보여 준다)
     for (s, e), pid in zip(runs, ids):
+        if only and pid != only: continue
         out = Image.new('RGBA', (e - s, H))
         for y in range(H):
             for x in range(s, e):
@@ -160,8 +167,9 @@ cut_alpha('v2-kept/necklace.png', ['kept_necklace', 'kept_necklace_bare', 'kept_
 cut_alpha('v2-kept/tie.png', ['kept_tie', 'kept_tie_bare', 'kept_tie_crumpled'], 340, tone=rosy)
 cut_alpha('v2-kept/pajama.png', ['kept_pajama', 'kept_pajama_bare', 'kept_pajama_marks'], 300)
 cut_alpha('v2-kept/coat.png', ['kept_coat', 'kept_coat_bare', 'kept_coat_ice'], 260, tone=rosy)
-cut_alpha('v2-kept/watch.png', ['kept_watch', 'kept_watch_bare', 'kept_watch_peel'], 340)  # 멈춘 시계: 2시 17분 / 뒷면에 보증 스티커 / 귀퉁이가 들린 스티커
-cut_alpha('v2-kept/umbrella.png', ['kept_umbrella', 'coin_purse_night'], 340)
+cut_alpha('v2-kept/watch.png', ['kept_watch', 'kept_watch_bare', 'kept_watch_peel'], 340, tone=strap)  # 멈춘 시계: 2시 17분 / 뒷면에 보증 스티커 / 귀퉁이가 들린 스티커
+cut_alpha('v2-kept/umbrella.png', ['', 'coin_purse_night'], 340, only='coin_purse_night')
+cut_alpha('v2-kept/umbrella-short.png', ['kept_umbrella'], 76)  # 도민혁이 들고 있는 것과 같은 접이식 우산. 살 하나가 부러져 있다
 photo('photo-coat-back.png', 'coat_back', tone=rosy)
 photo('photo-frame-tie.png', 'frame_tie', tone=rosy)
 for a, b in (('photo-coat-tell.png', 'coat_tell'), ('photo-watch-tell.png', 'watch_tell'), ('photo-watch-back.png', 'watch_back')): photo(a, b)
