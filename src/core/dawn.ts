@@ -112,7 +112,7 @@ function record(s: State, who: NightPerson, item: KeptId, kind: Outcome): KeptCa
 /** 둔다: 2일차 밤부터, 한 짝에 두 번까지 */
 function* holdOption(s: State, item: KeptId): Flow<Option[]> {
   if (s.day < 2 || s.deals.filter((d) => d.item === item && d.kind === 'hold').length >= HOLD_MAX) return [];
-  yield* tip(s, 'hold');
+  if (s.drawer.includes(item)) yield* tip(s, 'hold'); // 걸치고 온 물건은 서랍에 없다
   return opts('hold');
 }
 
@@ -169,9 +169,10 @@ export function* nightAgain(s: State, id: NightPerson, at: string): Flow {
 /** 아무도 오지 않는 밤 */
 export function* emptyNight(s: State): Flow {
   yield* scene(s, { breath: true });
-  yield* say(s, STORY.emptyNight.slice(0, 1));
+  // 찾아올 이가 없는 물건(다른 직원이 받은 시계)은 서랍에 남아 있다
+  yield* say(s, STORY.emptyNight.slice(s.drawer.length === 0 ? 0 : 1, 2));
   yield* scene(s, { breath: false });
-  yield* say(s, STORY.emptyNight.slice(1));
+  yield* say(s, STORY.emptyNight.slice(2));
 }
 
 export function* at0444(s: State, id: string, text: string): Flow {

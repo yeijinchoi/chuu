@@ -185,7 +185,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
           return 'wait';
         case 'enter': showVisitor(); return 'continue';
         case 'look': showVisitor(false); return 'continue';
-        case 'leave': renderer.setCustomer(null); hud.hidden = true; return 'continue';
+        case 'leave': renderer.setCustomer(null); hud.hidden = true; syncDrawer(); return 'continue';
         case 'step': setStepper(e.step); return 'continue';
         case 'affinity': setHearts(e.value, e.delta); return 'continue';
         case 'calm': if (e.delta < 0) phone.hitBattery(e.delta); else phone.refresh(); return 'continue';

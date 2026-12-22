@@ -370,6 +370,9 @@ html[data-text='pad'] .opening__send { height: 34px; }
 
 /* 보관함 서랍: 진열 칸 자리에 물건과 접수 카드를 나란히 */
 .drawer__item .kept-card { flex: 1; }
+.drawer__item .kept-card[data-by='staff'] .kept-card__k { width: 24px; }
+.drawer__item .kept-card[data-by='staff'] { padding-right: 4px; padding-left: 5px; }
+.drawer__item .kept-card[data-by='staff'] .kept-card__row { gap: 4px; }
 .drawer__item { position: relative; }
 div.drawer__item:hover { background: var(--color-surface); border-image-source: var(--fr-tiny-base); }
 div.drawer__item:active { transform: none; }

@@ -84,6 +84,7 @@ tools/         make_cuts · make_items · import_customer_sprites · make_bgm_lo
 
 `npm test`가 통과해야 커밋한다. 배포도 시험이 통과해야 나간다.
 
+- `styles.test.ts`: CSS 괄호 짝. 하나만 빠져도 배포본에서 그 뒤의 스타일이 모두 사라진다. 화면은 `npm run build` 뒤 `npx vite preview`로도 확인한다
 - `story.test.ts`: 금액, VIP, 접수 카드, 수칙, 저장·이어하기, 무작위 1,000판이 끝까지 가는지
 - `cuts.test.ts`: 컷씬 그림과 장 수, 고른 길마다 뜨는 순서, 물음 앞에서 닫히는지
 - `strings.test.ts`: 화면과 이야기가 부르는 문구와 그림이 모두 있는지

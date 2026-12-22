@@ -223,6 +223,12 @@ describe('2일차 밤', () => {
     expect(s.deals.filter((d) => d.day === 2)).toEqual([]);
     expect(s.messages.filter((m) => m.with === 'me').map((m) => m.day)).toEqual([1, 2]);
   });
+  it('빈 밤에도 다른 직원이 받은 시계가 있으면 서랍이 비었다고 하지 않는다', () => {
+    const lines = (pick: Record<string, string>): string[] => play(pick, 2).events.flatMap((e) => (e.type === 'line' ? [e.line.text] : []));
+    expect(lines({})).not.toContain('서랍은 비어 있다.');
+    expect(lines({})).toContain('문 쪽에서 소리가 나지 않는다.');
+    expect(lines({ 'jin.addon': 'case' })).toContain('서랍은 비어 있다.');
+  });
   it('다시 온 손님에게는 숨기고 팔 수 없다', () => {
     expect(() => end({ ...HID, 'baek.again': 'hide' })).toThrow();
     const s = end({ ...HID, 'baek.again': 'tell', 'marsh.again': 'hold' });
