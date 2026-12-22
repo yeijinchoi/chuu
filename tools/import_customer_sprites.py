@@ -72,7 +72,7 @@ HANDS_ROWS = 10 * DENSITY  # 카운터 위 손은 숨쉴 때 움직이지 않는
 SHEET_IDS = {
     'a': ['hanyeoreum', 'kang', 'jin', 'oh'],
     'b': ['cha', 'park', 'yoon', 'seojin'],
-    'c': [None, 'faceless', None, 'actor'],
+    'c': ['marsh', 'faceless', None, 'actor'],
     # 확장(docs/EXPANSION.md): 오후 7명 + 새벽 사람형 6명. 같은 배율·같은 톤 맞춤(시트 a 기준)으로 들어간다
     'd': ['ma', 'do', 'hwangbo', 'jamie'],
     'e': ['song', 'lee', 'jung', None],
@@ -81,7 +81,7 @@ SHEET_IDS = {
     'jin-bare': [None, None, 'jin_bare', None],
     'jin-black': [None, None, 'jin_black', None],
     # 사람처럼 멀쩡하던 밤손님을 크리처로 바꾼 시트(힉스필드에서 위 시트를 고친 것). 옛 시트(c·e·f·g)는 그 출발점으로 남긴다
-    'night-c': ['marsh', None, 'baek', None],  # 마시: 심해어 얼굴 / 백설: 눈으로 깎은 얼굴. 옷과 손은 컷씬과 같다
+    'night-c': [None, None, 'baek', None],  # 마시는 원래 스탠딩(시트 c)을 그대로 쓴다(사용자 지시) / 백설: 눈으로 깎은 얼굴. 옷과 손은 컷씬과 같다
     'night-e': [None, None, None, 'heosu'],  # 허수: 강도윤의 얼굴을 실로 떠 놓은 허수아비
     'night-f': [None, 'sleeper', 'cats', 'rain'],  # 달 머리 아이 / 고양이 아홉 마리에 파묻힌 노파 / 빗물로 된 손님
     'night-g': ['nametag', 'nametag_2', 'nametag_3', 'nametag_4'],  # 명찰을 단 손님: 이음매가 드러난 마네킹. 방문마다 다른 어드바이저
@@ -90,7 +90,7 @@ BLINK_FROM = {'jin_bare': 'jin', 'jin_black': 'jin'}  # 같은 자리·같은 �
 NO_BLINK = {'marsh', 'faceless', 'actor', 'sleeper'}  # 마시: 눈꺼풀이 없다. 얼굴 없는 여자·가면 배우: 눈이 안 보인다. 잠든 아이: 늘 감고 있다. 크리처 시트에는 눈 감은 그림이 없어 모두 깜빡이지 않는다
 TAUPE_OK = {'heosu'}  # 피부가 없는 삼베 머리만 베이지를 쓴다
 # 사람 피부색을 쓰지 않는 크리처: 위에서부터 이 비율까지. 마시는 얼굴만이다(손은 컷씬과 같은 색)
-NO_SKIN = {'heosu': 1, 'marsh': 0.36, 'nametag': 1, 'nametag_2': 1, 'nametag_3': 1, 'nametag_4': 1}
+NO_SKIN = {'heosu': 1, 'nametag': 1, 'nametag_2': 1, 'nametag_3': 1, 'nametag_4': 1}
 SKIN_KEYS = {'skin-a', 'skin-b', 'skin-c'}
 
 
