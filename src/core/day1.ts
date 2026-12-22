@@ -2,23 +2,31 @@ import { CONTACTS, DAY_PEOPLE, NIGHT_PEOPLE, STORY, TEMPLATES, dayDef, keptDef, 
 import { toLines } from './lines';
 import { reportOf } from './results';
 import { SCORE, TARGET, VIOLATION, clamp } from './rules';
-import type { Ask, DayPerson, Flow, GameEvent, KeptCard, KeptId, Message, NightPerson, Option, PersonId, Probe, State, Step, TemplateId } from './types';
+import type { Ask, CutId, DayPerson, Flow, GameEvent, KeptCard, KeptId, Message, NightPerson, Option, PersonId, Probe, State, Step, TemplateId } from './types';
 
 export function newState(name: string, seed: number): State {
   return {
     name, seed, day: 1, clock: '12:30', shift: 'afternoon', target: TARGET, calm: 100, visitor: null,
     sales: [], nightSales: [], returned: [], textsLeft: SCORE.texts, sent: {}, liking: {}, asked: {},
     cards: [], drawer: [], outcomes: {}, ledger: [], mannerSlips: [], violations: [], vips: [], regulars: [],
-    giftBox: null, addonOffered: false, dawnRules: false, bookOpen: false, messages: [], tips: [], prop: null, mark: null, breath: false, lastLine: null,
+    giftBox: null, addonOffered: false, dawnRules: false, bookOpen: false, messages: [], tips: [], slip: null, cut: null, mark: null, breath: false, lastLine: null,
   };
 }
 
 // ---------------------------------------------------------------- 작은 부품
 
-function* say(s: State, raw: readonly string[]): Flow {
-  for (const line of toLines(raw, s.name)) {
-    s.lastLine = line;
-    yield { type: 'line', line };
+/** 몇 번째 줄에서 컷씬 창을 띄우는가. 글이 아니라 줄 순서로 정한다 (편집기로 문장을 고쳐도 어긋나지 않게) */
+type Cues = Readonly<Record<number, CutId>>;
+
+/** 컷씬은 그 줄을 읽는 동안만 떠 있고, 다음 줄이나 물음에서 닫힌다 */
+function* say(s: State, raw: readonly string[], cues: Cues = {}): Flow {
+  for (const [i, r] of raw.entries()) {
+    const cut = cues[i] ?? null;
+    if (cut !== s.cut) { s.cut = cut; yield { type: 'cut' }; }
+    for (const line of toLines([r], s.name)) {
+      s.lastLine = line;
+      yield { type: 'line', line };
+    }
   }
 }
 function* ask(a: Ask): Flow<string> { return yield { type: 'ask', ask: a }; }
@@ -26,7 +34,7 @@ const opts = (...ids: string[]): Option[] => ids.map((id) => ({ id }));
 const choose = (id: string, menu: string, options: Option[]): Flow<string> => ask({ id, kind: 'choice', menu, options });
 
 function* clock(s: State, at: string): Flow { s.clock = at; yield { type: 'clock' }; }
-function* scene(s: State, p: Partial<Pick<State, 'prop' | 'mark' | 'breath'>>): Flow { Object.assign(s, p); yield { type: 'scene' }; }
+function* scene(s: State, p: Partial<Pick<State, 'slip' | 'mark' | 'breath'>>): Flow { Object.assign(s, p); yield { type: 'scene' }; }
 function* step(s: State, to: Step): Flow { if (s.visitor) { s.visitor.step = to; yield { type: 'step', step: to }; } }
 function* like(s: State, delta: number): Flow {
   const v = s.visitor;
@@ -45,7 +53,7 @@ function* leave(s: State, lines: readonly string[]): Flow {
   yield* say(s, lines.filter((l) => !think.includes(l)));
   s.visitor = null;
   yield { type: 'leave' };
-  yield* scene(s, { prop: null, mark: null });
+  yield* scene(s, { slip: null, mark: null });
   yield* say(s, think);
 }
 function* message(s: State, m: Omit<Message, 'day' | 'at'>, slow = false): Flow {
@@ -85,6 +93,25 @@ export function shuffled<T>(list: readonly T[], seed: number): T[] {
   return out;
 }
 
+// ---------------------------------------------------------------- 컷씬이 뜨는 자리
+
+/** 물건을 맡길 때: 꺼내 보일 때와 놓고 갈 때 */
+const KEEP_CUTS: Record<KeptId, { show: CutId; after: CutId }> = {
+  gloves: { show: 'glove_show', after: 'glove_leave' },
+  necklace: { show: 'jin_necklace', after: 'jin_nape' },
+};
+type NightCue = 'enter' | 'drawer' | 'broken' | 'tell' | 'tellAfter' | 'hide' | 'hidePaid' | 'back';
+const NIGHT_CUTS: Record<NightPerson, Partial<Record<NightCue, Cues>>> = {
+  baek: {
+    drawer: { 0: 'baek_tag' }, broken: { 0: 'baek_frost' }, tell: { 0: 'baek_wear' }, tellAfter: { 1: 'frost_vial' },
+    hide: { 0: 'baek_pause' }, hidePaid: { 0: 'frost_vial' }, back: { 0: 'baek_sweep' },
+  },
+  marsh: {
+    enter: { 1: 'marsh_pearl' }, tell: { 0: 'marsh_fit' }, tellAfter: { 0: 'bangle' },
+    hide: { 0: 'marsh_feel' }, hidePaid: { 0: 'bangle' }, back: { 0: 'marsh_card' },
+  },
+};
+
 // ---------------------------------------------------------------- 하루
 
 export function* story(s: State): Flow {
@@ -106,7 +133,7 @@ export function* story(s: State): Flow {
 
 function* morning1(s: State): Flow {
   yield { type: 'sfx', id: 'door_chime' };
-  yield* say(s, STORY.arrive);
+  yield* say(s, STORY.arrive, { 1: 'note_phone' });
   yield* ask({ id: 'note.manner', kind: 'note', page: 'manner' });
   yield* say(s, STORY.phoneFound);
   yield* say(s, STORY.phoneLocked);
@@ -254,10 +281,10 @@ function* keeping(s: State, id: DayPerson): Flow {
   const k = p.keep;
   if (!k) return;
   const asked = s.asked[id] ?? [];
+  const cuts = KEEP_CUTS[k.item];
   yield* say(s, k.ask.slice(0, 1));
   yield* look(s, k.lookAfter);
-  yield* scene(s, { prop: `kept_${k.item}` });
-  yield* say(s, k.ask.slice(1));
+  yield* say(s, k.ask.slice(1), { 0: cuts.show });
   yield* tip(s, 'keep');
   const a = yield* choose(`${id}.keep`, 'keep', [{ id: 'just' }, s.addonOffered && p.addon ? { id: 'ask', why: 'closed' } : { id: 'ask' }]);
   const card: KeptCard = {
@@ -270,9 +297,10 @@ function* keeping(s: State, id: DayPerson): Flow {
   if (a === 'ask') { yield* say(s, k.why); yield* like(s, SCORE.askKept); }
   s.cards.push(card);
   s.drawer.push(k.item);
+  s.slip = k.item;
   yield { type: 'card', item: k.item };
-  yield* say(s, k.after);
-  yield* scene(s, { prop: null });
+  yield* say(s, k.after, { 0: cuts.after });
+  yield* scene(s, { slip: null });
 }
 
 // ---------------------------------------------------------------- 마감과 새벽
@@ -297,7 +325,7 @@ function* nightVisit(s: State, id: NightPerson): Flow {
   yield { type: 'sfx', id: p.sfx };
   yield* scene(s, { mark: { kind: p.mark, level: 1 } });
   yield* enter(s, id, p.sprite, true);
-  yield* say(s, p.enter);
+  yield* say(s, p.enter, NIGHT_CUTS[id].enter);
   const g = yield* choose(`${id}.greet`, 'greet', opts('bright', 'nod', 'direct'));
   if (g === 'bright') yield* deepen(s);
   yield* say(s, p.greet[g] ?? []);
@@ -314,13 +342,12 @@ function* nightVisit(s: State, id: NightPerson): Flow {
   yield* tip(s, 'drawer');
   for (let n = 1; ; n++) {
     const pick = yield* ask({ id: `${id}.drawer${n}`, kind: 'drawer', items: [...s.drawer] });
-    if (pick === p.wants) { yield* scene(s, { prop: `kept_${pick}` }); yield* say(s, p.drawer.right); break; }
+    if (pick === p.wants) { yield* scene(s, { slip: p.wants }); yield* say(s, p.drawer.right, NIGHT_CUTS[id].drawer); break; }
     yield* say(s, pick === 'none' ? p.drawer.none : p.drawer.wrong[pick as KeptId] ?? p.drawer.none);
   }
   const f = yield* choose(`${id}.fit`, 'fit', opts('offer', 'hand'));
-  if (p.fitRule[f] !== undefined) yield* scene(s, { prop: 'kept_gloves_frost' });
-  yield* say(s, p.fit[f as 'offer' | 'hand']);
   const broken = p.fitRule[f];
+  yield* say(s, p.fit[f as 'offer' | 'hand'], broken !== undefined ? NIGHT_CUTS[id].broken : {});
   if (broken !== undefined) { yield* deepen(s); yield* violate(s, broken); }
 
   yield* step(s, 'close');
@@ -332,34 +359,27 @@ function* deal(s: State, id: NightPerson): Flow {
   const p = nightDef(id);
   const item = p.wants;
   const card = s.cards.find((c) => c.item === item) as KeptCard;
+  const cuts = NIGHT_CUTS[id];
   for (let n = 1; ; n++) {
     const d = yield* choose(`${id}.deal${n}`, item === 'gloves' ? 'dealGloves' : 'dealNecklace', opts('tell', 'hide', 'back'));
     if (d === 'hide' && (yield* ask({ id: `${id}.act${n}`, kind: 'act', item })) !== 'done') continue;
     s.outcomes[item] = d as 'tell' | 'hide' | 'back';
     if (d === 'back') {
       card.stamp = 'back';
-      yield* say(s, p.back);
+      yield* say(s, p.back, cuts.back);
       return;
     }
     card.stamp = 'sold';
     s.drawer = s.drawer.filter((x) => x !== item);
-    const paid = function* (): Flow {
-      s.ledger.push({ who: id, label: p.pay.label });
-      yield* scene(s, { prop: p.pay.prop });
-    };
+    s.ledger.push({ who: id, label: p.pay.label });
     if (d === 'tell') {
-      yield* say(s, card.whom ?? card.why ?? card.clue ? p.tell : p.tellEmpty);
-      const at = p.tellAfter.findIndex((l) => l.includes('카운터에'));
-      yield* say(s, p.tellAfter.slice(0, at));
-      yield* paid();
-      yield* say(s, p.tellAfter.slice(at));
+      yield* say(s, card.whom ?? card.why ?? card.clue ? p.tell : p.tellEmpty, cuts.tell);
+      yield* say(s, p.tellAfter, cuts.tellAfter);
     } else {
       s.nightSales.push({ item, amount: keptDef(item).price });
-      yield* scene(s, { prop: `kept_${item}_bare` });
-      yield* say(s, p.hide.slice(0, 1));
-      yield* paid();
+      yield* say(s, p.hide.slice(0, 1), cuts.hide);
       yield { type: 'sale', amount: keptDef(item).price };
-      yield* say(s, p.hide.slice(1));
+      yield* say(s, p.hide.slice(1), cuts.hidePaid);
     }
     return;
   }
@@ -391,13 +411,12 @@ function* morning2(s: State): Flow {
   const m = STORY.morning;
   const back = s.nightSales.map((x) => x.item);
   if (back.length > 0) {
-    yield* say(s, m.box);
-    yield* say(s, m.boxThought);
+    // 둘 다 돌아왔으면 상자가 하나씩 열린다
+    yield* say(s, m.box, { 0: `box_${back[0] as KeptId}` });
+    yield* say(s, m.boxThought, back[1] ? { 0: `box_${back[1]}` } : {});
     for (const [i, item] of back.entries()) {
-      yield* scene(s, { prop: item === 'gloves' ? 'kept_gloves_frost' : 'kept_necklace_wet' });
       yield* ask({ id: `returned.${item}`, kind: 'returned', item, amount: keptDef(item).price, remark: remark(s, item), first: i === 0 });
       s.returned.push(item);
-      yield* scene(s, { prop: null });
       yield { type: 'clock' };
     }
   }
@@ -412,8 +431,7 @@ function* morning2(s: State): Flow {
   const j = s.outcomes.necklace;
   if (j) {
     yield* enter(s, 'jin', j === 'back' ? 'jin_bare' : 'jin_black', false);
-    if (j === 'back') yield* scene(s, { prop: 'kept_necklace_bare' });
-    yield* say(s, m.jin[j]);
+    yield* say(s, m.jin[j], j === 'back' ? { 0: 'jin_pearl', 1: 'jin_wrap' } : {});
     yield* leave(s, []);
   }
 }

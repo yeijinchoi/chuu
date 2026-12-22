@@ -1,0 +1,44 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { Session } from '../../src/core/session';
+import { CUTS, type CutId } from '../../src/core/types';
+import META from '../../src/render/cuts.json';
+import { CUT_H, CUT_W, frameAt } from '../../src/ui/cutscene';
+import { play } from './helpers';
+
+const meta = META as Record<string, { n: number; fps: number; loop?: string }>;
+
+/** 어떤 컷씬이 어느 줄(그 사람 말 기준 순서)에서 뜨는지 따라간다 */
+function cutsOf(pick: Record<string, string | string[]>): CutId[] {
+  const got: CutId[] = [];
+  const g = new Session('정연', 1);
+  const see = (): void => { for (let e = g.next(); e; e = g.next()) if (e.type === 'cut' && g.state.cut) got.push(g.state.cut); expect(g.state.cut).toBeNull(); };
+  see();
+  const script = play(pick).g.log.map(([, a]) => a);
+  for (const a of script) { expect(g.feed(a)).toBe(true); see(); }
+  return got;
+}
+
+describe('컷씬', () => {
+  it('컷씬마다 그림과 장 수가 있고 크기가 맞는다', () => {
+    expect(Object.keys(meta).sort()).toEqual([...CUTS].sort());
+    for (const id of CUTS) {
+      const f = new URL(`../../public/art/cuts/${id}.png`, import.meta.url);
+      expect(existsSync(f), id).toBe(true);
+      const b = readFileSync(f);
+      expect([b.readUInt32BE(16), b.readUInt32BE(20)], id).toEqual([CUT_W, CUT_H * (meta[id] as { n: number }).n]);
+    }
+  });
+  it('고른 길에 맞는 컷씬이 차례로 뜨고, 물음 앞에서는 늘 닫혀 있다', () => {
+    const day = ['note_phone', 'glove_show', 'glove_leave', 'jin_necklace', 'jin_nape'];
+    expect(cutsOf({ 'baek.deal': 'tell', 'marsh.deal': 'tell' })).toEqual([...day, 'baek_tag', 'baek_wear', 'frost_vial', 'marsh_pearl', 'marsh_fit', 'bangle']);
+    expect(cutsOf({ 'baek.fit': 'offer', 'baek.deal': 'hide', 'marsh.deal': 'hide' })).toEqual([...day, 'baek_tag', 'baek_frost', 'baek_pause', 'frost_vial', 'marsh_pearl', 'marsh_feel', 'bangle', 'box_gloves', 'box_necklace']);
+    expect(cutsOf({ 'baek.deal': 'back', 'marsh.deal': 'back' })).toEqual([...day, 'baek_tag', 'baek_sweep', 'marsh_pearl', 'marsh_card', 'jin_pearl', 'jin_wrap']);
+    expect(cutsOf({ 'baek.deal': 'back', 'marsh.deal': 'hide' }).slice(-1)).toEqual(['box_necklace']);
+  });
+  it('되풀이하지 않는 컷씬은 끝 장에서 멈춘다', () => {
+    expect([0, 3, 9].map((k) => frameAt({ n: 4, fps: 10 }, k))).toEqual([0, 3, 3]);
+    expect([4, 5].map((k) => frameAt({ n: 4, fps: 10, loop: 'again' }, k))).toEqual([0, 1]);
+    expect([3, 4, 5, 6, 7].map((k) => frameAt({ n: 4, fps: 10, loop: 'sway' }, k))).toEqual([3, 2, 1, 0, 1]);
+  });
+});

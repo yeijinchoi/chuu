@@ -1,0 +1,86 @@
+{
+  "glove_show": {
+    "n": 10,
+    "fps": 10,
+    "loop": "sway"
+  },
+  "glove_leave": {
+    "n": 22,
+    "fps": 10
+  },
+  "marsh_pearl": {
+    "n": 32,
+    "fps": 10,
+    "loop": "again"
+  },
+  "baek_tag": {
+    "n": 40,
+    "fps": 10
+  },
+  "baek_sweep": {
+    "n": 40,
+    "fps": 10
+  },
+  "baek_frost": {
+    "n": 40,
+    "fps": 10
+  },
+  "baek_wear": {
+    "n": 40,
+    "fps": 10
+  },
+  "frost_vial": {
+    "n": 40,
+    "fps": 10
+  },
+  "baek_pause": {
+    "n": 40,
+    "fps": 10
+  },
+  "bangle": {
+    "n": 40,
+    "fps": 10
+  },
+  "marsh_feel": {
+    "n": 40,
+    "fps": 10
+  },
+  "marsh_card": {
+    "n": 40,
+    "fps": 10
+  },
+  "box_gloves": {
+    "n": 40,
+    "fps": 10
+  },
+  "box_necklace": {
+    "n": 40,
+    "fps": 10
+  },
+  "jin_pearl": {
+    "n": 16,
+    "fps": 10,
+    "loop": "sway"
+  },
+  "jin_wrap": {
+    "n": 34,
+    "fps": 10
+  },
+  "note_phone": {
+    "n": 40,
+    "fps": 10,
+    "loop": "sway"
+  },
+  "jin_necklace": {
+    "n": 40,
+    "fps": 10
+  },
+  "marsh_fit": {
+    "n": 40,
+    "fps": 10
+  },
+  "jin_nape": {
+    "n": 40,
+    "fps": 10
+  }
+}

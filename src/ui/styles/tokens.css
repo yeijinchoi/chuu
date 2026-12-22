@@ -40,6 +40,8 @@
   --color-trim-shadow: var(--stone);
   --color-text: var(--paper);
   --color-text-muted: var(--ash);
+  --color-text-narration: var(--ash); /* 지문은 분위기가 어두워져도 읽혀야 한다 */
+  --color-text-thought: var(--steel);
   --color-accent: var(--rose);
   --color-accent-text: var(--paper);
   --color-money: var(--brass);
@@ -155,6 +157,7 @@
   --color-trim-shadow: var(--ink);
   --color-text: var(--paper);
   --color-text-muted: var(--paper);
+  --color-text-narration: var(--paper);
   --color-accent: var(--wine);
   --color-money: var(--paper);
   --color-warning: var(--wine);

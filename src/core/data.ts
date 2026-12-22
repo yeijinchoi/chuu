@@ -38,7 +38,7 @@ export interface NightDef extends PersonDef {
   fit: { offer: Lines; hand: Lines };
   fitRule: Partial<Record<string, number>>;
   tell: Lines; tellEmpty: Lines; tellAfter: Lines; hide: Lines; back: Lines;
-  pay: { prop: string; label: string };
+  pay: { label: string };
 }
 export interface KeptDef { name: string; owner: DayPerson; price: number; comp: number; returned: string }
 

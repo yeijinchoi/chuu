@@ -9,10 +9,8 @@ import { createFlicker, scanlines, type Flicker } from './effects';
 import { createLoop, type Loop } from './loop';
 import { clearSpriteCache, loadArt, spriteFor, type CustomerSprite } from './sprites';
 
-export interface CounterView { prop: string | null; mark: { kind: 'frost' | 'wet'; level: number } | null; breath: boolean }
+export interface CounterView { mark: { kind: 'frost' | 'wet'; level: number } | null; breath: boolean }
 /** 카운터 위 자리 (화면 캔버스 640×360 기준): 물건은 손님 오른쪽, 자국은 카운터 앞 모서리를 따라 */
-const PROP_X = 408;
-const PROP_Y = 272;
 const MARK_Y = 268;
 
 /** 오프스크린 320×180 버퍼에 그린 뒤 화면 캔버스로 복사한다. 정적 배경은 교대·mood별로 한 번만 굽는다. */
@@ -231,13 +229,12 @@ export class Renderer {
     else place(app.a.x);
   }
 
-  // ───── 카운터 위의 물건과 자국
-  private counter: CounterView = { prop: null, mark: null, breath: false };
+  // ───── 카운터 위의 자국
+  private counter: CounterView = { mark: null, breath: false };
   private counterArt = new Map<string, CustomerSprite | null>();
-  /** 카운터에 놓인 물건 하나, 번지는 서리·물(1~3단계), 문 유리의 입김 */
+  /** 카운터에 번지는 서리·물(1~3단계), 문 유리의 입김 */
   setCounter(c: CounterView): void {
     this.counter = c;
-    if (c.prop) this.fetchArt(`items/${c.prop}`);
     if (c.mark) for (let i = 1; i <= 3; i++) this.fetchArt(`marks/${c.mark.kind}${i}`);
     if (c.breath) this.fetchArt('marks/breath');
   }
@@ -254,8 +251,6 @@ export class Renderer {
     };
     const m = c.mark && art(`marks/${c.mark.kind}${c.mark.level}`);
     if (m) g.drawImage(m.img, 320 - Math.round(m.sp.w / 2), MARK_Y - Math.round(m.sp.h / 2)); // 가운데에서 바깥으로 번진다
-    const p = c.prop && art(`items/${c.prop}`);
-    if (p) g.drawImage(p.img, PROP_X - Math.round(p.sp.w / 2), PROP_Y - p.sp.h);
   }
   private drawBreath(g: CanvasRenderingContext2D): void {
     const sp = this.counter.breath ? this.counterArt.get('marks/breath') : null;

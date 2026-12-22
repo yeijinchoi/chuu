@@ -6,6 +6,7 @@ import type { Renderer } from '../render/renderer';
 import { Bgm } from './bgm';
 import { Bridge, type EventSink, type Flow } from './bridge';
 import { keptCardEl } from './card';
+import { Cutscene } from './cutscene';
 import { ChoicePanel, Dialogue, type ChoiceItem, type LineKind } from './dialogue';
 import { DisplayPanel } from './display';
 import { el, t } from './dom';
@@ -46,10 +47,11 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
   hud.append(stepper, hearts);
   const toasts = el('div', 'toasts');
   toasts.setAttribute('role', 'status');
-  /** 카운터에 물건과 나란히 놓인 접수 카드 */
+  /** 카운터에 나와 있는 접수 카드 */
   const slip = el('div', 'counter-card');
   slip.hidden = true;
   stage.viewport.append(hud);
+  const cutscene = new Cutscene(stage.viewport, opts.reduced);
   const serveNotif = new Notifier(stage.viewport, opts.reduced, 'notif--serve');
   // 대사창·선택지는 무대 바로 아래에 둔다: 데스크톱은 뷰포트 위에 겹치고, 모바일은 장면 아래로 흐른다(CSS)
   stage.stage.append(slip, choices.root, dialogue.root, toasts);
@@ -94,11 +96,18 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
   const syncCounter = (): void => {
     const s = session?.state;
     if (!s) return;
-    renderer.setCounter({ prop: s.prop, mark: s.mark, breath: s.breath });
-    // 카드는 다 쓴 뒤부터, 물건이 카운터에 있는 동안 옆에 놓인다
-    const card = s.day === 1 ? s.cards.find((c) => s.prop?.startsWith(`kept_${c.item}`)) : undefined;
+    renderer.setCounter({ mark: s.mark, breath: s.breath });
+    const card = s.cards.find((c) => c.item === s.slip);
     slip.hidden = !card;
     slip.replaceChildren(...(card ? [keptCardEl(card)] : []));
+  };
+
+  /** 물건을 건네는 순간: 장면 위로 컷씬 창이 뜬다. 떠 있는 동안 팁과 접수 카드는 비켜 준다 */
+  const syncCut = (): void => {
+    const id = session?.state.cut ?? null;
+    if (id) serveNotif.hide();
+    stage.stage.classList.toggle('has-cut', id !== null);
+    cutscene.show(id);
   };
 
   /** 토스트는 한 번에 하나: 새것이 옛것을 바꾼다 */
@@ -196,6 +205,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
         case 'toast': toast(t(`toast.${e.key}`, e.vars), 3600); phone.refresh(); return 'continue';
         case 'tip': showTip(e.id); phone.refresh(); return 'continue';
         case 'scene': syncCounter(); return 'continue';
+        case 'cut': syncCut(); return 'continue';
         case 'shutter':
           sfx.play(e.down ? 'shutter_down' : 'shutter_up');
           if (e.down) {
@@ -290,7 +300,15 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
   /** 오버레이를 닫고 답한다. 두 번 눌러도 한 번만 */
   const answerOnce = (): ((a: string) => void) => {
     let done = false;
-    return (a) => { if (done) return; done = true; closeOverlay(); bridge?.dispatch(a); };
+    return (a) => {
+      if (done) return;
+      done = true;
+      closeOverlay();
+      choices.clear();
+      // 고른 뒤에는 진열·서랍을 바로 보기만 하는 상태로 돌리고, 시트를 내려 장면을 보여 준다
+      if (display.proposing) { display.showCatalog(); if (sheets.open === 'display') sheets.close(); autoSheet = null; wantKey = ''; }
+      bridge?.dispatch(a);
+    };
   };
 
   function titleFlow(): void {
@@ -308,6 +326,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
   /** 새 판과 이어하기 모두 여기서 시작한다. 이어하기면 화면을 저장된 상태에 맞춘다 */
   function play(g: Session): void {
     session = g;
+    cutscene.preload();
     bridge = new Bridge(g, sink);
     const s = g.state;
     phone.reset();
@@ -355,6 +374,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     const entering = a.id !== lastAsk;
     lastAsk = a.id;
     choices.clear();
+    syncCut(); // 물음이 나오면 컷씬 창을 닫고 손님을 보여 준다
     if (a.kind !== 'offer' && a.kind !== 'drawer') { if (display.proposing) display.showCatalog(); syncDrawer(); }
     if (a.kind !== 'texting') phone.hideTip();
     phone.refresh();

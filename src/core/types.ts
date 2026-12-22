@@ -62,11 +62,23 @@ export interface State {
   messages: Message[];
   /** 받은 팁 (업무폰 메모에 남는다) */
   tips: { id: string; day: number; at: string }[];
-  prop: string | null;
+  /** 카운터에 나와 있는 접수 카드 */
+  slip: KeptId | null;
+  /** 지금 떠 있는 컷씬 창 */
+  cut: CutId | null;
   mark: { kind: 'frost' | 'wet'; level: number } | null;
   breath: boolean;
   lastLine: Line | null;
 }
+
+/** 컷씬 (public/art/cuts/<id>.png). 물건을 건네고 끼고 놓는 순간을 도트 영상으로 보여 준다 */
+export const CUTS = [
+  'note_phone', 'glove_show', 'glove_leave', 'jin_necklace', 'jin_nape',
+  'baek_tag', 'baek_frost', 'baek_wear', 'baek_pause', 'baek_sweep', 'frost_vial',
+  'marsh_pearl', 'marsh_fit', 'marsh_feel', 'marsh_card', 'bangle',
+  'box_gloves', 'box_necklace', 'jin_pearl', 'jin_wrap',
+] as const;
+export type CutId = (typeof CUTS)[number];
 
 export interface Line { kind: 'say' | 'narr' | 'think'; who: string | null; text: string }
 
@@ -86,7 +98,8 @@ export type GameEvent =
   | { type: 'card'; item: KeptId }
   | { type: 'toast'; key: string; vars?: Record<string, string> }
   | { type: 'tip'; id: string }
-  | { type: 'scene' } // prop · mark · breath가 바뀌었다
+  | { type: 'scene' } // slip · mark · breath가 바뀌었다
+  | { type: 'cut' } // 컷씬 창이 열리거나 닫힌다
   | { type: 'shutter'; down: boolean }
   | { type: 'day' }
   | { type: 'sfx'; id: string };

@@ -18,7 +18,7 @@ describe('문구 편집기 로직', () => {
     ]) expect(ids.has(id), id).toBe(true);
   });
   it('식별자·분류·시각·설정값은 편집 대상이 아니다', () => {
-    for (const bad of ['people/hanyeoreum/time', 'people/hanyeoreum/sprite', 'people/hanyeoreum/greetMatch', 'people/hanyeoreum/offers/perfect', 'people/baek/wants', 'people/baek/pay/prop', 'products/luna_tote_beige/category', 'templates/arrival/id', 'kept/gloves/owner']) expect(ids.has(bad), bad).toBe(false);
+    for (const bad of ['people/hanyeoreum/time', 'people/hanyeoreum/sprite', 'people/hanyeoreum/greetMatch', 'people/hanyeoreum/offers/perfect', 'people/baek/wants', 'products/luna_tote_beige/category', 'templates/arrival/id', 'kept/gloves/owner']) expect(ids.has(bad), bad).toBe(false);
   });
   it('모든 낱개 id는 서로 다르고, 다시 찾아지고, 이름표가 붙는다', () => {
     expect(ids.size).toBe(leaves.length);

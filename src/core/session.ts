@@ -52,7 +52,7 @@ export class Session {
     const r = this.input === undefined ? this.gen.next() : this.gen.next(this.input);
     this.input = '';
     if (r.done) return null;
-    if (r.value.type === 'ask') { this.ask = r.value.ask; return null; }
+    if (r.value.type === 'ask') { this.ask = r.value.ask; this.state.cut = null; return null; }
     return r.value;
   }
 

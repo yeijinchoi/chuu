@@ -82,7 +82,7 @@ def cut(sheet, ids, w=256, hole=False):
             while x < W and not seen[base - 1][x]: x += 1
             if x - s > 10: runs.append((s, x))
         x += 1
-    assert len(runs) == len(ids), (sheet, runs)
+    assert len(runs) >= len(ids), (sheet, runs)  # 시트 끝의 대금 그림은 쓰지 않는다 (컷씬이 보여 준다)
     for (s, e), pid in zip(runs, ids):
         s = max(0, s - 2); e = min(W, e + 2)
         ys = [y for y in range(H) if any(not seen[y][x] for x in range(s, e))]
@@ -121,7 +121,7 @@ def cut_alpha(sheet, ids, w, only=None):
                 x += 1
             if e - s > 8: runs.append((s, e + 1))
         else: x += 1
-    assert len(runs) == len(ids), (sheet, runs)
+    assert len(runs) >= len(ids), (sheet, runs)  # 시트 끝의 대금 그림은 쓰지 않는다 (컷씬이 보여 준다)
     for (s, e), pid in zip(runs, ids):
         out = Image.new('RGBA', (e - s, H))
         for y in range(H):
@@ -142,8 +142,8 @@ def photo(src, dst, w=208):
     im.save(os.path.join(d, dst + '.png'))
 
 cut('v2-kept/suits.png', ['tailored_suit', 'suit_fog', 'suit_tuxedo'])
-cut_alpha('v2-kept/gloves.png', ['kept_gloves', 'kept_gloves_bare', 'kept_gloves_frost', 'pay_frost'], 340)
-cut_alpha('v2-kept/necklace.png', ['kept_necklace', 'kept_necklace_bare', 'kept_necklace_wet', 'pay_bangle'], 340)
+cut_alpha('v2-kept/gloves.png', ['kept_gloves', 'kept_gloves_bare', 'kept_gloves_frost'], 340)
+cut_alpha('v2-kept/necklace.png', ['kept_necklace', 'kept_necklace_bare', 'kept_necklace_wet'], 340)
 for a, b in (('photo-red.png', 'gift_red'), ('photo-gold.png', 'gift_gold'), ('photo-glove.png', 'glove_hand')): photo(a, b)
 
 def mark(src, dst, w, squash=1.0):

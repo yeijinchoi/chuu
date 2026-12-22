@@ -1,0 +1,86 @@
+"""컷씬 도트 영상을 만든다.  python3 tools/make_cuts.py [id ...]
+
+입력: docs/concept/v2-cuts/<id>.mp4 (힉스필드에서 생성한 영상), docs/concept/v2-cuts/cuts.json (쓸 구간)
+출력: public/art/cuts/<id>.png (208×117 장면을 세로로 이어 붙인 시트, 팔레트 색), src/render/cuts.json (장 수·빠르기)
+cuts.json 한 칸: src(영상) from·to(초) fps lift(밝기) loop('again' 처음부터 다시 / 'sway' 앞뒤로 오감, 없으면 끝 장에서 멈춤)
+그림과 움직임은 전부 힉스필드 결과다. 여기서는 줄이고 팔레트 색에 맞추기만 한다. 새로 그리지 않는다.
+필요한 것: ffmpeg, Pillow, numpy
+"""
+import json, os, re, subprocess, sys
+import numpy as np
+from multiprocessing import Pool
+from PIL import Image, ImageFilter
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, 'docs/concept/v2-cuts')
+OUT = os.path.join(ROOT, 'public/art/cuts')
+W, H = 208, 117
+pal = re.findall(r"'?([\w-]+)'?: '#([0-9a-f]{6})'", open(os.path.join(ROOT, 'src/render/palette.ts')).read())
+# 회색(무채색)과 살색·황동·장미·와인·물빛·오크블러드를 모두 쓴다. 상품용 변환(make_items.py)과 달리 사람 손과 매장이 나온다
+RGB = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for _, h in pal], float)
+
+def lab(rgb):
+    u = rgb / 255
+    u = np.where(u > 0.04045, ((u + 0.055) / 1.055) ** 2.4, u / 12.92)
+    x = (u @ [0.4124, 0.3576, 0.1805]) / 0.95047
+    y = u @ [0.2126, 0.7152, 0.0722]
+    z = (u @ [0.0193, 0.1192, 0.9505]) / 1.08883
+    f = lambda t: np.where(t > 0.008856, np.cbrt(t), 7.787 * t + 16 / 116)
+    return np.stack([116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))], -1)
+
+LAB = lab(RGB)
+KEEP = 7.0  # 원본이 이만큼(ΔE)도 안 바뀐 점은 앞 장의 색을 그대로 둔다. 점이 제자리에서 깜빡이지 않고 잔상도 남지 않는다
+SLACK = 1.6  # 그래도 새 색이 이보다 더 잘 맞으면 바꾼다. 천천히 옅어지는 그림자가 줄무늬로 남지 않게 한다
+
+def shrink(im):
+    """그림의 굵은 점 하나가 도트 하나가 되도록 줄인다"""
+    return np.asarray(im.convert('RGB').resize((W, H), Image.BOX).filter(SHARP), float)
+
+SHARP = ImageFilter.UnsharpMask(radius=1, percent=60, threshold=2)
+
+def index(rgb, prev=None, lift=1.0):
+    """팔레트 번호와, 그 번호를 정할 때의 원본 색을 돌려준다"""
+    l = lab(np.clip(rgb * lift, 0, 255))
+    d = np.sqrt(((l[:, :, None, :] - LAB[None, None]) ** 2 * [1.15, 1, 1]).sum(-1))
+    best = d.argmin(-1)
+    if prev is None: return best, l
+    was, seen = prev
+    still = np.sqrt(((l - seen) ** 2).sum(-1)) < KEEP
+    near = np.take_along_axis(d, was[..., None], -1)[..., 0] - d.min(-1) < SLACK
+    keep = still & near
+    return np.where(keep, was, best), np.where(keep[..., None], seen, l)
+
+def frames(path, fps):
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-vf', f'fps={fps},scale=832:468:flags=area', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True).stdout
+    return [Image.frombytes('RGB', (832, 468), raw[i:i + 832 * 468 * 3]) for i in range(0, len(raw), 832 * 468 * 3)]
+
+def save(idx, path):
+    im = Image.fromarray(np.concatenate(idx).astype('uint8'), 'P')
+    im.putpalette([int(v) for c in RGB for v in c])
+    im.save(path, optimize=True)
+
+def make(job):
+    cid, c = job
+    fps = c.get('fps', 10)
+    fs = frames(os.path.join(SRC, f'{c["src"]}.mp4'), fps)
+    a, b = round(c.get('from', 0) * fps), round(c['to'] * fps) if 'to' in c else len(fs)
+    prev, idx = None, []
+    for f in fs[a:b]:
+        prev = index(shrink(f), prev, c.get('lift', 1.0))
+        idx.append(prev[0])
+    path = os.path.join(OUT, f'{cid}.png')
+    save(idx, path)
+    return cid, {'n': len(idx), 'fps': fps, **({'loop': c['loop']} if 'loop' in c else {})}, os.path.getsize(path) // 1024
+
+def main(only):
+    os.makedirs(OUT, exist_ok=True)
+    spec = json.load(open(os.path.join(SRC, 'cuts.json')))
+    meta_path = os.path.join(ROOT, 'src/render/cuts.json')
+    meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
+    with Pool(min(4, os.cpu_count() or 1)) as pool:
+        for cid, m, kb in pool.imap(make, [j for j in spec.items() if not only or j[0] in only]):
+            meta[cid] = m
+            print(cid, m['n'], kb, 'KB')
+    with open(meta_path, 'w') as f: f.write(json.dumps({k: meta[k] for k in spec if k in meta}, indent=2) + '\n')
+
+if __name__ == '__main__': main(sys.argv[1:])

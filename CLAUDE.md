@@ -15,7 +15,7 @@
 3. `docs/SCRIPT_V2_DAY1.md`, `SCRIPT_V2_DAY2.md`, `SCRIPT_V2_DAY3.md`, `SCRIPT_V2_DAY4.md`, `SCRIPT_V2_DAY5.md`, `SCRIPT_V2_DAY6.md`, `SCRIPT_V2_DAY7.md`: 1~7일차 대본(5·6일차는 초안, 사용자 확인 전, 7일차는 옛 5일차 파일). **화면에 나오는 글은 새 대본이 기준이다.**
 3-1. `docs/WALKIN_VIP.md`, `docs/SCRIPT_V2_REVISIT.md`: 워크인과 VIP 구조(확정)와 재방문 열세 장면. 보관 접수와 밤손님은 재방문에서 열린다. 날짜별로 쓰인 밤·아침 목록은 이 문서의 상태 기준 규칙이 우선한다
 4. `docs/DESIGN_SYSTEM.md`: 토큰, 레이아웃, 컴포넌트 상태
-5. `docs/TECH_SPEC.md`: 구조, 타입, 마일스톤 M0~M7
+5. `docs/TECH_SPEC.md`: 2판 게임의 구조, 이야기가 흐르는 방식, 컷씬 만드는 법, 시험
 6. 옛 문서 `GDD.md`, `CUSTOMERS.md`, `SCRIPT_DAY1.md`, `SCRIPT_DAY2_3.md`, `EXPANSION.md`: 수치·시스템 참고용으로만 본다. 이야기와 대사는 쓰지 않는다
 
 ## 반드시 지킬 것
@@ -23,12 +23,14 @@
 - 색은 `DESIGN_SYSTEM.md`의 Dusk Mono 24색만 쓴다. 대부분 무채색이고 포인트 색은 아껴 쓴다. 시각 기준은 `docs/concept/v2-*.png`.
 - 색, 간격, 글꼴은 토큰으로만 쓴다. 컴포넌트에 hex를 직접 쓰지 않는다.
 - UI 문구는 `src/data/strings.ko.json`에, 대사는 `SCRIPT_V2_*.md` 원문 그대로 데이터 파일에 둔다.
+- 필요한 그림은 전부 Higgsfield로 만든다(사용자 지시). 직접 그리지 않고 `tools/`로 자르기·줄이기·색 맞추기만 한다. 물건을 건네는 장면은 Higgsfield 영상으로 만든 컷씬 창을 쓰고, 손님 모습은 스탠딩 그림과 똑같이 맞춘다.
 - 일부러 낡거나 깨진 연출, 공포 연출(글자 깨짐, 고개 돌린 마네킹, 서윤 실루엣)는 **의도된 디자인**이다. 버그로 고치지 않는다.
 - 마일스톤마다 `npm test`가 통과한 뒤 커밋한다.
 - 마지막 다듬기는 `impeccable` 스킬로 한다.
 
 ## 명령
 - `npm run dev` / `npm run build` / `npm test`
+- `python3 tools/make_cuts.py [id…]`: 컷씬 영상을 도트 시트로 / `python3 tools/check_script.py`: 게임 글과 대본 비교
 
 ## 작업 방식
 - 기획·설계와 코딩 구현 모두 Sonnet으로 한다(사용자 지시). 큰 작업은 파일·완료 기준을 적어 서브에이전트(Sonnet)에게 나눠 맡길 수 있다. 크레딧 절약이 필요하면 사용자가 다시 지시한다.

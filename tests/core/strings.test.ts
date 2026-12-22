@@ -25,6 +25,6 @@ describe('UI 문구', () => {
     const sprites = JSON.parse(readFileSync(new URL('customers/manifest.json', art), 'utf8')) as Record<string, unknown>;
     for (const id of [...DAY_PEOPLE.map((x) => dayDef(x).sprite), ...NIGHT_PEOPLE.map((x) => nightDef(x).sprite), 'jin_bare', 'jin_black']) expect(sprites, id).toHaveProperty(id);
     const files = new Set(readdirSync(new URL('items/', art)));
-    for (const id of ['kept_gloves', 'kept_gloves_bare', 'kept_gloves_frost', 'kept_necklace', 'kept_necklace_bare', 'kept_necklace_wet', 'pay_frost', 'pay_bangle', ...DAY_PEOPLE.flatMap((x) => Object.values(dayDef(x).offers))]) expect(files.has(`${id}.png`), id).toBe(true);
+    for (const id of ['kept_gloves', 'kept_gloves_bare', 'kept_gloves_frost', 'kept_necklace', 'kept_necklace_bare', 'kept_necklace_wet', ...DAY_PEOPLE.flatMap((x) => Object.values(dayDef(x).offers))]) expect(files.has(`${id}.png`), id).toBe(true);
   });
 });
