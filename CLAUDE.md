@@ -13,6 +13,7 @@
 1. `docs/STORY_V2.md`: 규칙, 하루 루프, 결말. **이야기의 진실의 원천이다**
 2. `docs/PAIRS_V2.md`: 손님 15쌍의 사정과 다음 날 결과(대사 없음)
 3. `docs/SCRIPT_V2_DAY1.md`, `SCRIPT_V2_DAY2.md`, `SCRIPT_V2_DAY3.md`, `SCRIPT_V2_DAY4.md`, `SCRIPT_V2_DAY5.md`: 1~5일차 대본. **화면에 나오는 글은 새 대본이 기준이다.**
+3-1. `docs/WALKIN_VIP.md`: 워크인과 VIP 구조(제안). 문자 영업은 VIP를 부르는 데만 쓴다. 대본 반영 전이다
 4. `docs/DESIGN_SYSTEM.md`: 토큰, 레이아웃, 컴포넌트 상태
 5. `docs/TECH_SPEC.md`: 구조, 타입, 마일스톤 M0~M7
 6. 옛 문서 `GDD.md`, `CUSTOMERS.md`, `SCRIPT_DAY1.md`, `SCRIPT_DAY2_3.md`, `EXPANSION.md`: 수치·시스템 참고용으로만 본다. 이야기와 대사는 쓰지 않는다
