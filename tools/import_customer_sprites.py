@@ -34,12 +34,13 @@ L={k:lab(v) for k,v in cols.items()}
 SPRITE_EXCLUDE={'taupe'}  # 상품 색 '베이지'. 피부가 여기로 가면 올리브색으로 뜬다
 ACCENT={k for k in cols if k.split('-')[0] in ('rose','brass','steel','wine')}
 memo={}
-def nearest(c, chroma_min=14):
-    if c in memo: return memo[c]
+def nearest(c, chroma_min=14, taupe=False, skin=True):
+    m = (c, taupe, skin)
+    if m in memo: return memo[m]
     lc=lab(c); chroma=math.hypot(lc[1],lc[2])
-    cand=[k for k in L if k not in SPRITE_EXCLUDE and (chroma>=chroma_min or k not in ACCENT)]
+    cand=[k for k in L if (taupe or k not in SPRITE_EXCLUDE) and (skin or k not in SKIN_KEYS) and (chroma>=chroma_min or k not in ACCENT)]
     best=min(cand,key=lambda k:(lc[0]-L[k][0])**2*1.0+(lc[1]-L[k][1])**2+(lc[2]-L[k][2])**2)
-    memo[c]=best; return best
+    memo[m]=best; return best
 DARK={'paper':'bone','bone':'ash','ash':'mist','mist':'stone','stone':'dusk','dusk':'shadow','shadow':'ink','ink':'ink','skin-c':'skin-a','skin-a':'skin-b','skin-b':'stone','hair':'ink','rose':'rose-dark','rose-light':'rose','rose-dark':'wine-dark','taupe':'stone','brass':'brass-dark','brass-light':'brass','brass-dark':'shadow','steel':'steel-dark','steel-light':'steel','steel-dark':'dusk','wine':'wine-dark','wine-dark':'ink'}
 def convert(rgb, mask, x0, x1, selout=True):
     w,h=rgb.size; ip=rgb.load(); keys={}
@@ -71,18 +72,26 @@ HANDS_ROWS = 10 * DENSITY  # 카운터 위 손은 숨쉴 때 움직이지 않는
 SHEET_IDS = {
     'a': ['hanyeoreum', 'kang', 'jin', 'oh'],
     'b': ['cha', 'park', 'yoon', 'seojin'],
-    'c': ['marsh', 'faceless', 'baek', 'actor'],
+    'c': [None, 'faceless', None, 'actor'],
     # 확장(docs/EXPANSION.md): 오후 7명 + 새벽 사람형 6명. 같은 배율·같은 톤 맞춤(시트 a 기준)으로 들어간다
     'd': ['ma', 'do', 'hwangbo', 'jamie'],
-    'e': ['song', 'lee', 'jung', 'borrowed'],
-    'f': ['mirror', 'sleeper', 'cats', 'rain'],
+    'e': ['song', 'lee', 'jung', None],
+    'f': ['mirror', None, None, None],
     # 1일차 이야기로 바뀐 진영숙(docs/concept/v2-kept, 힉스필드에서 시트 a를 고친 것): 목걸이를 맡긴 뒤 / 검은 진주 귀걸이
     'jin-bare': [None, None, 'jin_bare', None],
     'jin-black': [None, None, 'jin_black', None],
-    'g': ['nametag', 'nametag_2', 'nametag_3', 'nametag_4'],  # 명찰을 단 손님: 방문마다 다른 어드바이저
+    # 사람처럼 멀쩡하던 밤손님을 크리처로 바꾼 시트(힉스필드에서 위 시트를 고친 것). 옛 시트(c·e·f·g)는 그 출발점으로 남긴다
+    'night-c': ['marsh', None, 'baek', None],  # 마시: 심해어 얼굴 / 백설: 눈으로 깎은 얼굴. 옷과 손은 컷씬과 같다
+    'night-e': [None, None, None, 'heosu'],  # 허수: 강도윤의 얼굴을 실로 떠 놓은 허수아비
+    'night-f': [None, 'sleeper', 'cats', 'rain'],  # 달 머리 아이 / 고양이 아홉 마리에 파묻힌 노파 / 빗물로 된 손님
+    'night-g': ['nametag', 'nametag_2', 'nametag_3', 'nametag_4'],  # 명찰을 단 손님: 이음매가 드러난 마네킹. 방문마다 다른 어드바이저
 }
 BLINK_FROM = {'jin_bare': 'jin', 'jin_black': 'jin'}  # 같은 자리·같은 크기의 변형: 눈 감은 덧그림을 원래 그림에서 가져온다
-NO_BLINK = {'marsh', 'faceless', 'actor', 'sleeper'}  # 마시: 눈꺼풀이 없다. 얼굴 없는 여자·가면 배우: 눈이 안 보인다. 잠든 아이: 늘 감고 있다
+NO_BLINK = {'marsh', 'faceless', 'actor', 'sleeper'}  # 마시: 눈꺼풀이 없다. 얼굴 없는 여자·가면 배우: 눈이 안 보인다. 잠든 아이: 늘 감고 있다. 크리처 시트에는 눈 감은 그림이 없어 모두 깜빡이지 않는다
+TAUPE_OK = {'heosu'}  # 피부가 없는 삼베 머리만 베이지를 쓴다
+# 사람 피부색을 쓰지 않는 크리처: 위에서부터 이 비율까지. 마시는 얼굴만이다(손은 컷씬과 같은 색)
+NO_SKIN = {'heosu': 1, 'marsh': 0.36, 'nametag': 1, 'nametag_2': 1, 'nametag_3': 1, 'nametag_4': 1}
+SKIN_KEYS = {'skin-a', 'skin-b', 'skin-c'}
 
 
 def bg_color(im):
@@ -157,12 +166,14 @@ def despeckle(keys, passes=2):
     return keys
 
 
-def convert_limited(img, mask, x0, x1, allowed=None, max_keys=12):
+def convert_limited(img, mask, x0, x1, allowed=None, max_keys=12, taupe=False, no_skin=0):
     """팔레트 매핑 후, 캐릭터에서 많이 쓰인 키 max_keys개만 남겨 다시 매핑한다(드문 색 얼룩 제거).
     눈 감은 프레임은 열린 프레임의 키 집합(allowed)을 그대로 써서 색이 어긋나지 않게 한다."""
     w, h = img.size
     ip = img.load()
-    raw = {(x, y): nearest(ip[x, y]) for y in range(h) for x in range(x0, x1) if mask[y][x]}
+    ys = [y for y in range(h) if any(mask[y][x0:x1])]
+    cold = min(ys) + no_skin * (max(ys) + 1 - min(ys))  # 이 줄 위로는 피부색을 쓰지 않는다
+    raw = {(x, y): nearest(ip[x, y], taupe=taupe, skin=y >= cold) for y in range(h) for x in range(x0, x1) if mask[y][x]}
     if allowed is None:
         counts = {}
         for k in raw.values(): counts[k] = counts.get(k, 0) + 1
@@ -173,7 +184,7 @@ def convert_limited(img, mask, x0, x1, allowed=None, max_keys=12):
             keys[(x, y)] = k
         else:
             lc = lab(ip[x, y])
-            keys[(x, y)] = min(allowed, key=lambda a: sum((lc[i] - L[a][i]) ** 2 for i in range(3)))
+            keys[(x, y)] = min([a for a in allowed if y >= cold or a not in SKIN_KEYS] or allowed, key=lambda a: sum((lc[i] - L[a][i]) ** 2 for i in range(3)))
     keys = despeckle(keys)
     out = {}
     for (x, y), k in keys.items():
@@ -208,6 +219,9 @@ def match_to(img, src_stats, ref_stats):
 # 확장 시트는 시트마다 피부가 한 톤 어둡게 나와서(옷 색이 달라 전체 톤 맞춤만으로는 피부가 밀린다),
 # 피부처럼 보이는 픽셀만 시트 a의 피부 평균색으로 옮긴다. 기존 시트(a·b·c)는 건드리지 않는다.
 SKIN_FIX = {'d', 'e', 'f'}
+TONE_FROM = {'night-c': 'c', 'night-e': 'e', 'night-f': 'f', 'night-g': 'g'}
+# 옆 칸으로 조금 넘어간 인물의 가로 범위(시트 폭 비율)
+SPAN = {'cats': (0.476, 0.744)}
 _REF_SKIN = None
 
 
@@ -269,6 +283,10 @@ def process_sheet(key, ids, manifest):
     if os.path.exists(alpha_full):
         a_small = Image.open(alpha_full).convert('L').resize(size, Image.BOX)
         st = char_stats(small, a_small)
+        if key in TONE_FROM:
+            # 고치기 전 시트와 같은 만큼만 톤을 옮긴다. 크리처의 색(물고기 회색, 삼베)이 평균에 끌려가지 않는다
+            b = TONE_FROM[key]
+            st = char_stats(*(Image.open(os.path.join(SHEETS, f'sheet-{b}-{n}.png')).convert(m).resize(size, Image.BOX) for n, m in (('open', 'RGB'), ('alpha', 'L'))))
         global _REF_SKIN
         if _REF_STATS is None:
             _REF_STATS = st
@@ -301,12 +319,12 @@ def process_sheet(key, ids, manifest):
     col = w / len(ids)
     for i, cid in enumerate(ids):
         if cid is None: continue
-        x0, x1 = int(i * col), int((i + 1) * col)
+        x0, x1 = (int(f * w) for f in SPAN[cid]) if cid in SPAN else (int(i * col), int((i + 1) * col))
         comps = sorted(components(mask, w, h, x0, x1), key=len, reverse=True)
         keep = {p for c in comps if len(c) >= 0.2 * len(comps[0]) for p in c}
         keep = fill_holes(keep, w, h)
         cmask = [[(x, y) in keep for x in range(w)] for y in range(h)]
-        keys, allowed = convert_limited(small, cmask, x0, x1)
+        keys, allowed = convert_limited(small, cmask, x0, x1, taupe=cid in TAUPE_OK, no_skin=NO_SKIN.get(cid, 0))
         ckeys = convert_limited(small_closed, cmask, x0, x1, allowed)[0] if small_closed and cid not in NO_BLINK and cid not in BLINK_FROM else None
         xs = [x for x, _ in keys]; ys = [y for _, y in keys]
         bx0, by0, bx1, by1 = min(xs), min(ys), max(xs) + 1, max(ys) + 1

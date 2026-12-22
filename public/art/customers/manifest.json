@@ -63,14 +63,6 @@
   "breathSplit": 135,
   "blink": true
  },
- "marsh": {
-  "x": 273,
-  "y": 107,
-  "w": 94,
-  "h": 159,
-  "breathSplit": 139,
-  "blink": false
- },
  "faceless": {
   "x": 272,
   "y": 99,
@@ -78,14 +70,6 @@
   "h": 167,
   "breathSplit": 147,
   "blink": false
- },
- "baek": {
-  "x": 273,
-  "y": 107,
-  "w": 95,
-  "h": 159,
-  "breathSplit": 139,
-  "blink": true
  },
  "actor": {
   "x": 272,
@@ -151,44 +135,12 @@
   "breathSplit": 140,
   "blink": true
  },
- "borrowed": {
-  "x": 274,
-  "y": 107,
-  "w": 92,
-  "h": 159,
-  "breathSplit": 139,
-  "blink": true
- },
  "mirror": {
   "x": 276,
   "y": 102,
   "w": 89,
   "h": 164,
   "breathSplit": 144,
-  "blink": true
- },
- "sleeper": {
-  "x": 281,
-  "y": 112,
-  "w": 79,
-  "h": 154,
-  "breathSplit": 134,
-  "blink": false
- },
- "cats": {
-  "x": 272,
-  "y": 118,
-  "w": 96,
-  "h": 148,
-  "breathSplit": 128,
-  "blink": true
- },
- "rain": {
-  "x": 274,
-  "y": 92,
-  "w": 93,
-  "h": 174,
-  "breathSplit": 154,
   "blink": true
  },
  "jin_bare": {
@@ -207,13 +159,61 @@
   "breathSplit": 142,
   "blink": true
  },
+ "marsh": {
+  "x": 273,
+  "y": 99,
+  "w": 94,
+  "h": 167,
+  "breathSplit": 147,
+  "blink": false
+ },
+ "baek": {
+  "x": 272,
+  "y": 99,
+  "w": 97,
+  "h": 167,
+  "breathSplit": 147,
+  "blink": false
+ },
+ "heosu": {
+  "x": 274,
+  "y": 100,
+  "w": 93,
+  "h": 166,
+  "breathSplit": 146,
+  "blink": false
+ },
+ "sleeper": {
+  "x": 279,
+  "y": 84,
+  "w": 82,
+  "h": 182,
+  "breathSplit": 162,
+  "blink": false
+ },
+ "cats": {
+  "x": 267,
+  "y": 91,
+  "w": 106,
+  "h": 175,
+  "breathSplit": 155,
+  "blink": false
+ },
+ "rain": {
+  "x": 273,
+  "y": 98,
+  "w": 95,
+  "h": 168,
+  "breathSplit": 148,
+  "blink": false
+ },
  "nametag": {
   "x": 274,
   "y": 105,
   "w": 92,
   "h": 161,
   "breathSplit": 141,
-  "blink": true
+  "blink": false
  },
  "nametag_2": {
   "x": 274,
@@ -221,7 +221,7 @@
   "w": 92,
   "h": 161,
   "breathSplit": 141,
-  "blink": true
+  "blink": false
  },
  "nametag_3": {
   "x": 275,
@@ -229,7 +229,7 @@
   "w": 91,
   "h": 160,
   "breathSplit": 140,
-  "blink": true
+  "blink": false
  },
  "nametag_4": {
   "x": 274,
@@ -237,6 +237,6 @@
   "w": 92,
   "h": 172,
   "breathSplit": 152,
-  "blink": true
+  "blink": false
  }
 }
