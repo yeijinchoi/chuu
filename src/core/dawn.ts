@@ -1,11 +1,11 @@
 import { SEEKER, STORY, keptDef, nightDef } from './data';
 import { ask, choose, clock, deepen, enter, guide, leave, look, message, opts, probing, say, scene, step, tip, violate, type Cues } from './parts';
-import { HOLD_MAX, NIGHT_TIMES } from './rules';
-import type { Flow, KeptCard, KeptId, NightPerson, NotePage, Option, Outcome, State } from './types';
+import { HOLD_MAX, INSIDE, NIGHT_TIMES } from './rules';
+import type { CutId, Flow, KeptCard, KeptId, NightPerson, NotePage, Option, Outcome, State } from './types';
 
 // ---------------------------------------------------------------- 컷씬이 뜨는 자리
 
-type NightCue = 'enter' | 'drawer' | 'broken' | 'tell' | 'tellEmpty' | 'tellAfter' | 'gone' | 'hide' | 'hidePaid' | 'back' | 'hold';
+type NightCue = 'enter' | 'drawer' | 'broken' | 'tell' | 'tellEmpty' | 'tellAfter' | 'gone' | 'hide' | 'hidePaid' | 'back' | 'hold' | 'packed';
 type NightCues = Partial<Record<NightCue, Cues>>;
 const NIGHT_CUTS: Record<NightPerson, NightCues & { again?: NightCues }> = {
   baek: {
@@ -21,9 +21,23 @@ const NIGHT_CUTS: Record<NightPerson, NightCues & { again?: NightCues }> = {
   heosu: {
     drawer: { 0: 'tie_touch' }, broken: { 0: 'tie_sleeve', 1: 'tie_sleeve' }, tell: { 0: 'tie_wear' }, tellEmpty: { 1: 'tie_wear' },
     gone: { 0: 'tie_new', 2: 'tie_new' }, hidePaid: { 0: 'tie_bare' }, back: { 0: 'tie_tilt' },
+    again: { back: { 0: 'tie_bare' } },
+  },
+  sleeper: {
+    drawer: { 0: 'sleeper_hug' }, tell: { 0: 'sleeper_hug' }, tellAfter: { 0: 'sugar_lump' }, hide: { 0: 'sleeper_feel' }, hidePaid: { 0: 'sleeper_feel' }, hold: { 0: 'sleeper_sit' },
+  },
+  faceless: {
+    drawer: { 0: 'faceless_list' }, packed: { 1: 'faceless_hair' }, tell: { 0: 'faceless_box' }, tellAfter: { 0: 'gold_coins' },
+    hide: { 0: 'faceless_air' }, hidePaid: { 0: 'faceless_box' }, back: { 0: 'faceless_paper' },
+  },
+  corner: {
+    drawer: { 0: 'corner_sniff' }, packed: { 0: 'corner_fold' }, tell: { 0: 'corner_take' }, tellAfter: { 0: 'hourglass' },
+    hidePaid: { 0: 'corner_take' }, back: { 0: 'corner_sit' }, hold: { 0: 'corner_sit' },
   },
 };
-const DEAL_MENU: Partial<Record<KeptId, string>> = { gloves: 'dealGloves', necklace: 'dealNecklace', tie: 'dealTie' };
+const DEAL_MENU: Partial<Record<KeptId, string>> = { gloves: 'dealGloves', necklace: 'dealNecklace', tie: 'dealTie', pajama: 'dealPajama', coat: 'dealCoat', watch: 'dealWatch' };
+/** 문밖에 서 있는 손님 */
+const DOOR_CUTS: Partial<Record<NightPerson, CutId>> = { sleeper: 'door_sleeper', faceless: 'door_faceless', heosu: 'door_heosu' };
 
 // ---------------------------------------------------------------- 마감
 
@@ -35,7 +49,7 @@ export function* closing(s: State, lines: readonly string[], noteId: string, pag
   yield { type: 'sfx', id: 'lights_off' };
   s.shift = 'dawn';
   yield { type: 'shutter', down: true };
-  s.dawnRules = page === 'dawn2' ? 2 : 1;
+  s.dawnRules = page === 'dawn3' ? 3 : page === 'dawn2' ? 2 : 1;
   yield* ask({ id: noteId, kind: 'note', page });
   s.bookOpen = true;
   yield* clock(s, NIGHT_TIMES[0]);
@@ -44,12 +58,30 @@ export function* closing(s: State, lines: readonly string[], noteId: string, pag
 
 // ---------------------------------------------------------------- 오늘 밤 올 손님
 
-export interface Guest { who: NightPerson; again: boolean }
-/** 어젯밤 숨겨 판 짝이 먼저, 그다음 오늘 접수한 순서로 온다. 넘어간 손님의 물건은 찾아오는 이가 없다 */
+/** again: 숨겨 판 물건을 걸치고 온다. held: 어젯밤에 미뤘다 */
+export interface Guest { who: NightPerson; item: KeptId; again: boolean; held: boolean }
+/** 숨겨 판 짝과 미룬 짝이 먼저, 그다음 오늘 접수한 순서로 온다. 넘어간 손님의 물건은 찾아오는 이가 없다 */
 export function guests(s: State): Guest[] {
-  const back = s.returned.filter((x) => x.day === s.day).map((x): Guest => ({ who: SEEKER[x.item] as NightPerson, again: true }));
-  const fresh = s.drawer.filter((x) => !!SEEKER[x] && !s.cards.find((c) => c.item === x)?.byStaff).map((x): Guest => ({ who: SEEKER[x] as NightPerson, again: false }));
-  return [...back, ...fresh];
+  const of = (item: KeptId, again: boolean, held: boolean): Guest => ({ who: SEEKER[item] as NightPerson, item, again, held });
+  const back = s.returned.filter((x) => x.day === s.day).map((x) => of(x.item, true, false));
+  // 한 번 미룬 짝만 다음 밤에 온다. 한 번이라도 숨겨 판 짝은 걸치고 온 모습 그대로다
+  const held = s.deals.filter((d) => d.day === s.day - 1 && d.kind === 'hold' && s.deals.filter((x) => x.item === d.item && x.kind === 'hold' && x.day < s.day).length < HOLD_MAX).map((d) => of(d.item, s.returned.some((x) => x.item === d.item), true));
+  const fresh = s.cards.filter((c) => c.day === s.day && !!SEEKER[c.item] && !c.byStaff).map((c) => of(c.item, false, false));
+  return [...back, ...held, ...fresh];
+}
+const holds = (s: State, item: KeptId): number => s.deals.filter((d) => d.item === item && d.kind === 'hold').length;
+/** 밤손님이 걸치고 있어서 서랍에 없는 물건 */
+export const worn = (s: State): KeptId[] => [...new Set([...guests(s).filter((g) => g.again).map((g) => g.item), ...s.returned.filter((x) => x.day === s.day).map((x) => x.item)])];
+
+/** 한 손님씩 30분 간격으로 온다. 넷이 넘으면 나머지는 문밖에서 만난다 */
+export function* nightGuests(s: State): Flow {
+  const list = guests(s);
+  for (const [i, g] of list.entries()) {
+    const at = NIGHT_TIMES[Math.min(i, NIGHT_TIMES.length - 1)] as string;
+    // 두 밤째 오는 손님은 같은 물음이 또 나오므로 앞에 날을 붙인다
+    yield* (i >= INSIDE ? nightOutside : g.again ? nightAgain : nightVisit)(s, g.who, at, g.held ? `d${s.day}.` : '');
+  }
+  if (list.length === 0) yield* emptyNight(s);
 }
 
 function* arrive(s: State, id: NightPerson, at: string, sprite: string, again: boolean): Flow {
@@ -60,15 +92,17 @@ function* arrive(s: State, id: NightPerson, at: string, sprite: string, again: b
   yield* enter(s, id, sprite, { night: true, step: again ? 'close' : 'greet' });
 }
 
-export function* nightVisit(s: State, id: NightPerson, at: string): Flow {
+export function* nightVisit(s: State, id: NightPerson, at: string, pre = ''): Flow {
   const p = nightDef(id);
   const cuts = NIGHT_CUTS[id];
   yield* arrive(s, id, at, p.sprite, false);
   yield* say(s, p.enter, cuts.enter);
   yield* guide(s, 'night');
-  const g = yield* choose(`${id}.greet`, 'greet', opts('bright', 'nod', 'direct'));
+  const g = yield* choose(`${pre}${id}.greet`, 'greet', opts('bright', 'nod', 'direct'));
   if (g === 'bright') yield* deepen(s);
   yield* say(s, p.greet[g] ?? []);
+  const rude = p.greetRule?.[g];
+  if (rude !== undefined) yield* violate(s, rude);
 
   yield* step(s, 'probe');
   yield* probing(s, id, p.probe, function* (q) {
@@ -76,28 +110,35 @@ export function* nightVisit(s: State, id: NightPerson, at: string): Flow {
     if (rule === undefined) return;
     yield* deepen(s);
     yield* violate(s, rule);
-  });
+  }, pre);
 
   yield* step(s, 'propose');
   yield* tip(s, 'drawer');
   for (let n = 1; ; n++) {
-    const pick = yield* ask({ id: `${id}.drawer${n}`, kind: 'drawer', items: [...s.drawer] });
+    const pick = yield* ask({ id: `${pre}${id}.drawer${n}`, kind: 'drawer', items: [...s.drawer] });
     if (pick === p.wants) { yield* scene(s, { slip: p.wants }); yield* say(s, p.drawer.right, cuts.drawer); break; }
     yield* say(s, pick === 'none' ? p.drawer.none : p.drawer.wrong[pick as KeptId] ?? p.drawer.none);
   }
-  const f = yield* choose(`${id}.fit`, 'fit', opts('offer', 'hand'));
+  if (p.talk && s.cards.find((c) => c.item === p.wants)?.why) {
+    // 접수할 때 사연을 들었으면 카드를 읽어 줄 수 있다. 결과는 바뀌지 않는다
+    if ((yield* choose(`${pre}${id}.talk`, 'talk', opts('read', 'none'))) === 'read') yield* say(s, p.talk);
+  }
+  const f = yield* choose(`${pre}${id}.fit`, 'fit', opts('offer', 'hand'));
   const broken = p.fitRule[f];
   yield* say(s, p.fit[f as 'offer' | 'hand'], broken !== undefined ? cuts.broken : {});
   if (broken !== undefined) { yield* deepen(s); yield* violate(s, broken); }
   if (s.day >= 2) {
     // 2일차부터: 상자를 미리 펴 둔다. 수칙이 걸린 손님이 아니면 결과는 바뀌지 않는다
     yield* tip(s, 'pack');
-    yield* choose(`${id}.pack`, 'pack', opts('red', 'gold', 'none'));
+    const b = yield* choose(`${pre}${id}.pack`, 'pack', opts('red', 'gold', 'none'));
+    const wrong = p.packRule?.[b];
+    yield* say(s, p.pack?.[b] ?? [], wrong !== undefined ? cuts.packed : {});
+    if (wrong !== undefined) yield* violate(s, wrong);
   }
 
   yield* step(s, 'close');
   yield* guide(s, 'deal');
-  const d = yield* deal(s, id);
+  const d = yield* deal(s, id, pre);
   yield* leave(s, p.leave);
   if (d === 'tell' && p.gone) yield* say(s, p.gone, cuts.gone);
 }
@@ -113,23 +154,25 @@ function record(s: State, who: NightPerson, item: KeptId, kind: Outcome): KeptCa
 }
 /** 둔다: 2일차 밤부터, 한 짝에 두 번까지 */
 function* holdOption(s: State, item: KeptId): Flow<Option[]> {
-  if (s.day < 2 || s.deals.filter((d) => d.item === item && d.kind === 'hold').length >= HOLD_MAX) return [];
-  if (s.drawer.includes(item)) yield* tip(s, 'hold'); // 걸치고 온 물건은 서랍에 없다
+  const n = holds(s, item);
+  if (s.day < 2 || n >= HOLD_MAX) return [];
+  if (n > 0) yield* tip(s, 'lastHold');
+  else if (s.drawer.includes(item)) yield* tip(s, 'hold'); // 걸치고 온 물건은 서랍에 없다
   return opts('hold');
 }
 
-function* deal(s: State, id: NightPerson): Flow<Outcome> {
+function* deal(s: State, id: NightPerson, pre: string): Flow<Outcome> {
   const p = nightDef(id);
   const item = p.wants;
   const cuts = NIGHT_CUTS[id];
   const hold = yield* holdOption(s, item);
   let sure = !p.confirm;
   for (let n = 1; ; n++) {
-    const d = (yield* choose(`${id}.deal${n}`, DEAL_MENU[item] as string, [...opts('tell', 'hide', 'back'), ...hold])) as Outcome;
+    const d = (yield* choose(`${pre}${id}.deal${n}`, DEAL_MENU[item] as string, [...opts('tell', 'hide', 'back'), ...hold])) as Outcome;
     if (d === 'hide') {
-      if (!sure && (yield* choose(`${id}.sure${n}`, 'confirm', opts('yes', 'no'), id)) === 'no') continue;
+      if (!sure && (yield* choose(`${pre}${id}.sure${n}`, 'confirm', opts('yes', 'no'), id)) === 'no') continue;
       sure = true;
-      if ((yield* ask({ id: `${id}.act${n}`, kind: 'act', item })) !== 'done') continue;
+      if ((yield* ask({ id: `${pre}${id}.act${n}`, kind: 'act', item })) !== 'done') continue;
     }
     const card = record(s, id, item, d);
     if (d === 'back') yield* say(s, p.back, cuts.back);
@@ -150,7 +193,7 @@ function* deal(s: State, id: NightPerson): Flow<Outcome> {
 }
 
 /** 숨겨 판 물건이 반품된 날 밤: 그 물건을 걸치고 와서 첫마디만 하고 고르는 자리로 간다. 또 숨기고 팔 수는 없다 */
-export function* nightAgain(s: State, id: NightPerson, at: string): Flow {
+export function* nightAgain(s: State, id: NightPerson, at: string, pre = ''): Flow {
   const p = nightDef(id);
   const a = p.again;
   if (!a) return;
@@ -158,7 +201,7 @@ export function* nightAgain(s: State, id: NightPerson, at: string): Flow {
   yield* arrive(s, id, at, a.sprite, true);
   yield* say(s, a.enter);
   yield* scene(s, { slip: p.wants });
-  const d = (yield* choose(`${id}.again`, DEAL_MENU[p.wants] as string, [{ id: 'tell' }, { id: 'hide', why: 'hidden' }, { id: 'back' }, ...(yield* holdOption(s, p.wants))])) as 'tell' | 'back' | 'hold';
+  const d = (yield* choose(`${pre}${id}.again`, DEAL_MENU[p.wants] as string, [{ id: 'tell' }, { id: 'hide', why: 'hidden' }, { id: 'back' }, ...(yield* holdOption(s, p.wants))])) as 'tell' | 'back' | 'hold';
   record(s, id, p.wants, d);
   if (d === 'hold') yield* deepen(s);
   if (d === 'tell') s.ledger.push({ who: id, label: a.pay.label });
@@ -166,6 +209,25 @@ export function* nightAgain(s: State, id: NightPerson, at: string): Flow {
   if (d === 'back') yield* look(s, p.sprite); // 벗어 놓고 간다
   yield* say(s, a[d].slice(1), cuts[d]?.[1] ? { 0: cuts[d][1] } : {});
   yield* leave(s, p.leave);
+}
+
+/** 다섯 번째부터: 문 유리 너머로 첫마디만 듣는다. 숨기고 팔거나 미룰 수 없고, 어길 수칙도 없다 */
+function* nightOutside(s: State, id: NightPerson, at: string, pre: string): Flow {
+  const p = nightDef(id);
+  const cut = DOOR_CUTS[id];
+  yield* clock(s, at);
+  yield { type: 'sfx', id: 'glass_tap' };
+  yield* scene(s, { breath: true });
+  yield* enter(s, id, p.sprite, { night: true, step: 'close', outside: true });
+  yield* say(s, p.door?.enter ?? p.enter, cut ? { 0: cut, 1: cut } : {});
+  yield* tip(s, 'door');
+  yield* scene(s, { slip: p.wants });
+  const d = (yield* choose(`${pre}${id}.door`, DEAL_MENU[p.wants] as string, [{ id: 'tell' }, { id: 'hide', why: 'door' }, { id: 'back' }, { id: 'hold', why: 'door' }])) as 'tell' | 'back';
+  record(s, id, p.wants, d);
+  if (d === 'tell') s.ledger.push({ who: id, label: p.pay.label });
+  yield* say(s, p.door?.[d] ?? p[d]);
+  yield* leave(s, []);
+  yield* scene(s, { breath: false });
 }
 
 /** 아무도 오지 않는 밤 */

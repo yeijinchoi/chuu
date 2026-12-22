@@ -1,14 +1,16 @@
-"""상품·보관품 아이콘을 만든다.  python3 tools/make_items.py
+"""상품·보관품 아이콘을 만든다.  python3 tools/make_items.py [시트 이름 일부 …]
 
 입력: docs/concept/v2-items-afternoon-*.png, docs/concept/items-v3/*.png, docs/concept/v2-items-dawn-*.png (받침대 위 상품이 한 줄로 놓인 시트)
 출력: public/art/items/<id>.png  (팔레트 24색, 투명 바탕)
 docs/concept/v2-kept/*.png (보관품·값·수트 두 벌·문자 사진. 힉스필드에서 생성)
 그림은 전부 힉스필드 결과를 오려 색만 맞춘다. 여기서 새로 그리지 않는다.
 """
-import json, math, os, re
+import json, math, os, re, sys
 from collections import deque
 from PIL import Image
 
+ONLY = sys.argv[1:]  # 시트 이름 일부를 주면 그 시트만 다시 만든다
+skip = lambda name: bool(ONLY) and not any(o in name for o in ONLY)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'public/art/items')
 os.makedirs(OUT, exist_ok=True)
@@ -55,7 +57,16 @@ def holes(seen, px, IW, IH, bg, d, tol, area):
             if len(q) >= area:
                 for x, y in q: seen[y][x] = True
 
+ROSES = ['wine-dark', 'rose-dark', 'rose', 'rose-light']
+def rosy(c):
+    """장미색 천: 붉은 기가 도는 점은 밝기만 보고 장미 계열에 맞춘다. 그냥 두면 옅은 장미색이 베이지로 떨어진다"""
+    l = lab(c)
+    if l[0] < 34 or l[1] < 10 or l[2] > l[1] * 1.1: return near(c)
+    return C[min(ROSES, key=lambda k: abs(l[0] - ROSE_DIM - LAB[k][0]))]
+ROSE_DIM = 6
+
 def cut(sheet, ids, w=256, hole=False):
+    if skip(sheet): return
     im = Image.open(os.path.join(ROOT, 'docs/concept', sheet)).convert('RGB')
     im = im.resize((w, round(im.height * w / im.width)), Image.BOX)
     W, H = im.size; px = im.load(); bg = px[2, 2]
@@ -105,8 +116,9 @@ cut('items-v3/items-a-apparel.png', ['trench_three', 'silk_blouse_window', 'velv
 cut('items-v3/items-a-jewelry.png', ['cameo_letter', 'tennis_constellation', 'pearl_pin_morning', 'rosequartz_first'])
 
 
-def cut_alpha(sheet, ids, w, only=None):
+def cut_alpha(sheet, ids, w, only=None, tone=None):
     """투명 바탕 시트: 빈 세로줄로 물건을 나눈다"""
+    if skip(sheet): return
     im = Image.open(os.path.join(ROOT, 'docs/concept', sheet)).convert('RGBA')
     im = im.resize((w, round(im.height * w / im.width)), Image.BOX)
     W, H = im.size; px = im.load()
@@ -127,28 +139,37 @@ def cut_alpha(sheet, ids, w, only=None):
         for y in range(H):
             for x in range(s, e):
                 p = px[x, y]
-                if p[3] > 110: out.putpixel((x - s, y), near(p[:3]) + (255,))
+                if p[3] > 110: out.putpixel((x - s, y), (tone or near)(p[:3]) + (255,))
         save(pid, out)
 
-def photo(src, dst, w=208):
+def photo(src, dst, w=208, tone=None):
     """문자 사진: 게임 도트 크기로 줄이고 팔레트 색에 맞춘다"""
+    if skip(src): return
     im = Image.open(os.path.join(ROOT, 'docs/concept/v2-kept', src)).convert('RGB')
     im = im.resize((w, round(im.height * w / im.width)), Image.BOX)
     px = im.load()
     for y in range(im.height):
         for x in range(im.width):
-            px[x, y] = near(px[x, y])
+            px[x, y] = (tone or near)(px[x, y])
     d = os.path.join(ROOT, 'public/art/photos'); os.makedirs(d, exist_ok=True)
     im.save(os.path.join(d, dst + '.png'))
 
 cut('v2-kept/suits.png', ['tailored_suit', 'suit_fog', 'suit_tuxedo'])
 cut_alpha('v2-kept/gloves.png', ['kept_gloves', 'kept_gloves_bare', 'kept_gloves_frost'], 340)
 cut_alpha('v2-kept/necklace.png', ['kept_necklace', 'kept_necklace_bare', 'kept_necklace_wet'], 340)
-cut_alpha('v2-kept/tie.png', ['kept_tie', 'kept_tie_bare', 'kept_tie_crumpled', 'kept_watch'], 340)
-for a, b in (('photo-frame-tie.png', 'frame_tie'), ('photo-frame.png', 'frame_bare'), ('photo-red.png', 'gift_red'), ('photo-gold.png', 'gift_gold'), ('photo-glove.png', 'glove_hand')): photo(a, b)
+cut_alpha('v2-kept/tie.png', ['kept_tie', 'kept_tie_bare', 'kept_tie_crumpled'], 340, tone=rosy)
+cut_alpha('v2-kept/pajama.png', ['kept_pajama', 'kept_pajama_bare', 'kept_pajama_marks'], 300)
+cut_alpha('v2-kept/coat.png', ['kept_coat', 'kept_coat_bare', 'kept_coat_ice'], 260, tone=rosy)
+cut_alpha('v2-kept/watch.png', ['kept_watch', 'kept_watch_bare', 'kept_watch_peel'], 340)  # 멈춘 시계: 2시 17분 / 뒷면에 보증 스티커 / 귀퉁이가 들린 스티커
+cut_alpha('v2-kept/umbrella.png', ['kept_umbrella', 'coin_purse_night'], 340)
+photo('photo-coat-back.png', 'coat_back', tone=rosy)
+photo('photo-frame-tie.png', 'frame_tie', tone=rosy)
+for a, b in (('photo-coat-tell.png', 'coat_tell'), ('photo-watch-tell.png', 'watch_tell'), ('photo-watch-back.png', 'watch_back')): photo(a, b)
+for a, b in (('photo-frame.png', 'frame_bare'), ('photo-red.png', 'gift_red'), ('photo-gold.png', 'gift_gold'), ('photo-glove.png', 'glove_hand')): photo(a, b)
 
 def mark(src, dst, w, squash=1.0):
     """카운터에 번지는 서리·물 자국, 문 유리의 입김"""
+    if skip(src): return
     im = Image.open(os.path.join(ROOT, 'docs/concept/v2-kept', src)).convert('RGBA')
     im = im.resize((w, round(im.height * w * squash / im.width)), Image.BOX)
     px = im.load()

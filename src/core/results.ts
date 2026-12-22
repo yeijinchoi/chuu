@@ -18,6 +18,8 @@ export interface Report {
   missed: boolean;
   /** 못 채운 만큼 다음 날 손님을 넘긴다. 첫 반품 때문에 모자란 날은 한 번 봐준다 */
   handover: boolean;
+  /** 오늘 돌아온 반품만 아니었으면 목표를 채웠다 */
+  blamed: boolean;
   manner: number;
   violations: number;
   calm: number;
@@ -30,7 +32,8 @@ export function reportOf(s: State): Report {
   const back = returned.reduce((n, x) => n + x.amount, 0);
   const t = total(s);
   const missed = t < s.target;
-  const forgiven = back > 0 && s.returned[0]?.day === s.day && t + back >= s.target;
+  const blamed = missed && back > 0 && t + back >= s.target;
+  const forgiven = blamed && s.returned[0]?.day === s.day;
   return {
     sales: [...new Set(sales.map((x) => x.who))].map((id) => ({ name: personName(id), amount: sales.filter((x) => x.who === id).reduce((n, x) => n + x.amount, 0) })),
     daySum: daySales(s),
@@ -40,6 +43,7 @@ export function reportOf(s: State): Report {
     sum: t,
     missed,
     handover: missed && !forgiven,
+    blamed,
     manner: today(s.mannerSlips).length,
     violations: today(s.violations).length,
     calm: s.calm,

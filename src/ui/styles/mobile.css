@@ -201,3 +201,10 @@ html[data-layout='mobile'] .is-half .phone__bar .avatar { display: none; }
 html[data-layout='mobile'] .guide { left: var(--m-gap); right: var(--m-gap); top: auto; bottom: calc(var(--m-tabbar-h) + var(--m-safe-bottom) + 28px); width: auto; transform: none; gap: var(--space-3); }
 html[data-layout='mobile'] .guide__line { font-family: var(--font-m-body); font-size: var(--text-m-body); line-height: var(--lh-m-body); }
 html[data-layout='mobile'] .guide__skip { min-height: var(--m-touch); font-family: var(--font-m-body); font-size: var(--text-m-body); }
+
+/* ---------- 키가 작은 휴대폰(360×640 등): 선택지가 넷이면 두 개씩 나란히 놓아 마지막 것까지 한 화면에 담는다 ---------- */
+@media (max-height: 700px) {
+  html[data-layout='mobile'] .choices:has(.choice:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
+  html[data-layout='mobile'] .choices:has(.choice:nth-child(4)) .choice { min-width: 0; height: auto; min-height: var(--m-touch); padding-left: var(--space-2); padding-right: var(--space-2); }
+  html[data-layout='mobile'] .choices:has(.choice:nth-child(4)) .choice__key { display: none; }
+}

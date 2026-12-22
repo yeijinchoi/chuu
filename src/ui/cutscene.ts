@@ -8,7 +8,7 @@ export const CUT_W = 208;
 export const CUT_H = 117;
 const CLOSE_MS = 120;
 
-interface Cut { n: number; fps: number; /** again: 처음부터 다시, sway: 앞뒤로 오감, 없음: 끝 장에서 멈춤 */ loop?: string }
+interface Cut { n: number; fps: number; /** again: 처음부터 다시, sway: 앞뒤로 오감, 없음: 끝 장에서 멈춤 */ loop?: string; /** 움직임 줄이기에서 보일 장. 없으면 끝 장 */ still?: number }
 const CUTS = META as Record<string, Cut>;
 
 /** k번째 박자에 보일 장 */
@@ -103,7 +103,7 @@ export class Cutscene {
     this.fit();
     this.root.classList.remove('is-closing');
     this.root.hidden = false;
-    let k = this.reduced && !c.loop ? c.n - 1 : 0;
+    let k = this.reduced && !c.loop ? (c.still ?? c.n - 1) : 0;
     const draw = (): void => {
       this.g?.drawImage(img, 0, frameAt(c, k) * CUT_H, CUT_W, CUT_H, 0, 0, CUT_W, CUT_H);
       k++;

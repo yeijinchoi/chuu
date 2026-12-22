@@ -1,6 +1,7 @@
 import { textable } from '../../src/core/afternoon';
+import { dayDef } from '../../src/core/data';
 import { Session } from '../../src/core/session';
-import type { Ask, GameEvent, State } from '../../src/core/types';
+import type { Ask, DayPerson, GameEvent, State } from '../../src/core/types';
 
 /** 이 물음에 고를 수 있는 답 전부 */
 export function answers(s: State, ask: Ask): string[] {
@@ -16,10 +17,10 @@ export function answers(s: State, ask: Ask): string[] {
   }
 }
 
-/** 어디까지 할까: 1 = 2일차 아침 장면까지, 2 = 3일차 아침 장면까지(지금은 끝), 물음 id = 그 물음 앞까지 */
-export type Until = 1 | 2 | string;
+/** 어디까지 할까: 숫자 n = n일차를 마치고 다음 날 아침 장면까지, 물음 id = 그 물음 앞까지 */
+export type Until = 1 | 2 | 3 | string;
 const reached = (s: State, ask: Ask, until: Until): boolean =>
-  until === 1 ? s.day === 2 && !ask.id.startsWith('returned.') && ask.id !== 'photo' : ask.id === until;
+  typeof until === 'number' ? s.day === until + 1 && !/^(d\d\.)?(returned|photo)\b/.test(ask.id) : ask.id === until;
 
 type Picks = Record<string, string | string[]>;
 /** 정해 둔 답이 있으면 그 답, 없으면 기본 답으로 간다. pick의 키는 물음 id (뒤 번호는 떼고 찾는다) */
@@ -43,16 +44,18 @@ export function play(pick: Picks, until: Until = 1): { g: Session; events: GameE
 /** 기본 답: 실수 없이 다 맞히는 길 */
 const BEST: Record<string, string> = {
   'hanyeoreum.greet': 'bright', 'kang.greet': 'direct', 'jin.greet': 'nod', 'jin.serve': 'water', 'baek.greet': 'nod', 'marsh.greet': 'nod',
-  'baek.fit': 'hand', 'marsh.fit': 'hand', 'baek.drawer': 'gloves', 'marsh.drawer': 'necklace', 'd2.reply': 'close', reply: 'close', act: 'done',
+  'baek.fit': 'hand', 'marsh.fit': 'hand', 'baek.drawer': 'gloves', 'marsh.drawer': 'necklace', 'd2.reply': 'close', 'd3.reply': 'close', reply: 'close', act: 'done',
   'oh.greet': 'bright', 'oh.serve': 'choco', 'yoon.greet': 'nod', 'park.greet': 'bright', 'heosu.greet': 'nod', 'heosu.fit': 'offer', 'heosu.drawer': 'tie', 'heosu.pack': 'none',
-  'heosu.sure': 'yes', 'heosu.deal': 'back', 'baek.again': 'back', 'marsh.again': 'back',
+  'heosu.sure': 'yes', 'heosu.deal': 'back', 'baek.again': 'back', 'marsh.again': 'back', 'heosu.again': 'back',
+  'cha.greet': 'direct', 'song.greet': 'direct', 'song.serve': 'water', 'do.greet': 'nod',
+  'sleeper.greet': 'nod', 'sleeper.drawer': 'pajama', 'faceless.greet': 'nod', 'faceless.drawer': 'coat', 'corner.greet': 'direct', 'corner.drawer': 'watch', 'corner.pack': 'none',
+  'sleeper.deal': 'back', 'faceless.deal': 'back', 'corner.deal': 'back', 'heosu.door': 'back', 'sleeper.door': 'back', 'faceless.door': 'back',
 };
-const PERFECT = ['luna_tote_beige', 'tailored_suit', 'blackpearl_ear', 'luna_tote_rose', 'garden_scarf', 'petite_pearl_ring'];
 function DEFAULT(ask: Ask, all: string[]): string {
   if (ask.kind === 'texting') return 'finish';
-  if (ask.kind === 'offer') return ask.products.find((p) => PERFECT.includes(p) && !(p === 'luna_tote_beige' && ask.id.startsWith('oh.'))) as string;
+  if (ask.kind === 'offer') return dayDef(ask.id.split('.')[0] as DayPerson).offers.perfect;
   if (ask.kind === 'act') return 'done';
-  const id = ask.id.replace(/\d+$/, '');
+  const id = ask.id.replace(/\d+$/, '').replace(/^d\d\.(?=[a-z]+\.)/, '');
   if (id === 'jin.addon') return 'none';
   if (id.endsWith('.close')) return 'red';
   return BEST[ask.id] ?? BEST[id] ?? all[0] as string;

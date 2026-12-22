@@ -1,17 +1,17 @@
-import { DAY_PEOPLE, FIRST_CONTACTS, NIGHT_PEOPLE, STORY, keptDef, nightDef } from './data';
-import { coming, dayVisit, handedOver, revisit, textable, texting } from './afternoon';
-import { at0444, closing, emptyNight, guests, nightAgain, nightVisit } from './dawn';
+import { DAY_PEOPLE, FIRST_CONTACTS, NIGHT_PEOPLE, STORY, dayDef, keptDef, nightDef } from './data';
+import { coming, dayVisit, handedOver, pickup, revisit, textable, texting } from './afternoon';
+import { at0444, closing, nightGuests, nightVisit } from './dawn';
 import { ask, choose, clock, enter, guide, leave, message, opts, say } from './parts';
 import { reportOf } from './results';
-import { NIGHT_TIMES, SCORE, TARGET } from './rules';
-import type { CutId, DayPerson, Flow, KeptId, State } from './types';
+import { SCORE, TARGET } from './rules';
+import type { CutId, DayPerson, Flow, KeptId, NotePage, State } from './types';
 
 export function newState(name: string, seed: number): State {
   return {
     name, seed, day: 1, clock: '12:30', shift: 'afternoon', target: TARGET[1], calm: 100, visitor: null,
     sales: [], deals: [], returned: [], textsLeft: SCORE.texts, sent: {}, liking: {}, asked: {},
     cards: [], drawer: [], outcomes: {}, ledger: [], mannerSlips: [], violations: [], vips: [], regulars: [], contacts: [...FIRST_CONTACTS],
-    giftBox: null, dawnRules: 0, handover: false, bookOpen: false, messages: [], tips: [], slip: null, cut: null, mark: null, breath: false, lastLine: null,
+    giftBox: null, dawnRules: 0, handover: false, blamed: [], excluded: false, bookOpen: false, messages: [], tips: [], slip: null, cut: null, mark: null, breath: false, lastLine: null,
   };
 }
 
@@ -22,7 +22,9 @@ export function newState(name: string, seed: number): State {
 export function* story(s: State): Flow {
   yield* day1(s);
   yield* morning(s, TARGET[2]);
-  yield* day2(s);
+  yield* nextDay(s, 2, 'dawn2', STORY.at0444.message2);
+  yield* morning(s, TARGET[3]);
+  yield* nextDay(s, 3, 'dawn3', STORY.at0444.message3);
   yield* morning(s, 0);
   for (;;) yield* ask({ id: 'end', kind: 'end' });
 }
@@ -43,21 +45,25 @@ function* day1(s: State): Flow {
   yield* say(s, STORY.night);
 }
 
-function* day2(s: State): Flow {
+/** 2일차부터의 하루: 문자 영업 → 낮손님(처음 온 손님·다시 온 VIP·물건을 찾으러 온 손님) → 새벽 → 정산 */
+function* nextDay(s: State, n: 2 | 3, page: NotePage, text: string): Flow {
+  const d = `d${n}.`;
   // 다시 부를 VIP가 없으면 문자 영업은 건너뛴다
-  if (textable(s).length > 0) yield* texting(s, 'd2.texting', 'recall');
+  if (textable(s).length > 0) yield* texting(s, `${d}texting`, 'recall');
   yield* open(s);
+  const last = DAY_PEOPLE[n].at(-1) as DayPerson;
   const again = coming(s);
-  const last = DAY_PEOPLE[2].at(-1) as DayPerson;
-  for (const id of DAY_PEOPLE[2]) if (id !== last) yield* dayVisit(s, id);
-  for (const id of again) yield* revisit(s, id);
-  yield* s.handover ? handedOver(s, last) : dayVisit(s, last);
-  yield* closing(s, [], 'd2.note.dawn', 'dawn2');
-  const list = guests(s);
-  for (const [i, g] of list.entries()) yield* (g.again ? nightAgain : nightVisit)(s, g.who, NIGHT_TIMES[i] as string);
-  if (list.length === 0) yield* emptyNight(s);
-  yield* at0444(s, 'd2.reply0444', STORY.at0444.message2);
-  yield* settle(s, 'd2.report');
+  const yesterday = n === 3 ? DAY_PEOPLE[2].filter((id) => dayDef(id).pickup) : [];
+  const visits: { at: string; run: () => Flow }[] = [
+    ...DAY_PEOPLE[n].map((id) => ({ at: dayDef(id).time, run: () => (id === last && s.handover ? handedOver(s, id) : dayVisit(s, id)) })),
+    ...yesterday.map((id) => ({ at: dayDef(id).pickup?.time ?? '', run: () => (again.includes(id) ? revisit(s, id, true) : pickup(s, id)) })),
+    ...again.filter((id) => !yesterday.includes(id)).map((id) => ({ at: dayDef(id).revisit?.time ?? '', run: () => revisit(s, id) })),
+  ];
+  for (const v of visits.sort((x, y) => x.at.localeCompare(y.at))) yield* v.run();
+  yield* closing(s, [], `${d}note.dawn`, page);
+  yield* nightGuests(s);
+  yield* at0444(s, `${d}reply0444`, text);
+  yield* settle(s, `${d}report`);
 }
 
 function* open(s: State): Flow {
@@ -68,13 +74,18 @@ function* open(s: State): Flow {
 function* settle(s: State, id: string): Flow {
   yield* clock(s, '05:00');
   yield* guide(s, 'report');
+  // 넘어간 손님의 물건은 하루가 지나도 찾아오는 이가 없으면 미수령이 된다
+  for (const c of s.cards) if (c.byStaff && c.day < s.day) c.stamp = 'unclaimed';
+  if (reportOf(s).blamed) s.blamed.push(s.day);
+  s.excluded = s.blamed.includes(s.day) && s.blamed.includes(s.day - 1);
   yield* ask({ id, kind: 'report' });
   if (s.day === 1 || s.deals.some((d) => d.day === s.day && (d.kind === 'tell' || d.kind === 'hide'))) yield* say(s, STORY.ledger);
+  if (s.excluded) yield* say(s, STORY.excluded.after);
 }
 
 // ---------------------------------------------------------------- 다음 날 아침
 
-const BOX_CUTS: Partial<Record<KeptId, CutId>> = { gloves: 'box_gloves', necklace: 'box_necklace', tie: 'box_tie' };
+const BOX_CUTS: Partial<Record<KeptId, CutId>> = { gloves: 'box_gloves', necklace: 'box_necklace', tie: 'box_tie', pajama: 'box_pajama', coat: 'box_coat', watch: 'box_watch' };
 const boxCut = (item?: KeptId): Record<number, CutId> => { const c = item && BOX_CUTS[item]; return c ? { 0: c } : {}; };
 
 /** 어젯밤에 고른 것이 돌아온다: 반품 상자 → 인계 안내 → 문자 → 장면 하나 (docs/SCRIPT_V2_REVISIT.md §4) */
@@ -91,6 +102,7 @@ function* morning(s: State, target: number): Flow {
   s.contacts.push(...s.vips.filter((v) => !s.contacts.includes(v)));
   yield { type: 'day' };
   const m = STORY.morning;
+  const phone = !s.excluded; // 업무폰을 돌려준 아침에는 문자가 오지 않는다
   const p = s.day === 2 ? '' : `d${s.day}.`;
   const back = night.filter((d) => d.kind === 'hide');
   if (back.length > 0) {
@@ -108,24 +120,42 @@ function* morning(s: State, target: number): Flow {
   if (handover) yield* say(s, [`> ${m.handover}`]);
 
   const h = closed('gloves');
-  if (h === 'tell' || h === 'back') {
+  if (phone && (h === 'tell' || h === 'back')) {
     const t = m.hanyeoreum[h];
     yield* message(s, { with: 'hanyeoreum', dir: 'in', text: t.text, photo: h === 'back' ? 'glove_hand' : `gift_${s.giftBox ?? 'red'}`, alt: t.photo });
     yield* photo(p ? `${p}photo.gloves` : 'photo');
   }
   const k = closed('tie');
-  if (k === 'tell' || k === 'back') {
+  if ((k === 'tell' || k === 'back') && s.returned.some((x) => x.item === 'tie')) {
+    // 매듭을 푼 채로 돌아왔던 넥타이: 찾는 사람이 없다
+    if (k === 'back') yield* say(s, m.kang.untied, { 0: 'tie_bare' });
+  } else if (phone && (k === 'tell' || k === 'back')) {
     const t = m.kang[k];
     if (k === 'tell') yield* say(s, m.kang.tell.counter, { 0: 'tie_new' });
     yield* message(s, { with: 'kang', dir: 'in', text: t.text, photo: k === 'back' ? 'frame_tie' : 'frame_bare', alt: t.photo });
     yield* photo(`${p}photo.tie`);
   }
+  for (const [item, who] of [['coat', 'yoon'], ['watch', 'park']] as const) {
+    const c = closed(item);
+    if (!phone || (c !== 'tell' && c !== 'back')) continue;
+    const t = m[who][c];
+    yield* message(s, { with: who, dir: 'in', text: t.text, photo: `${item}_${c}`, alt: t.photo });
+    yield* photo(`${p}photo.${item}`);
+  }
+
+  // 직접 찾아오는 손님은 하루 아침에 한 분이다. 앞 순서의 손님이 먼저다
   const j = closed('necklace');
+  const o = closed('pajama');
   if (j === 'tell' || j === 'hide' || j === 'back') {
     yield* enter(s, 'jin', j === 'back' ? 'jin_bare' : 'jin_black', { passing: true });
     yield* say(s, m.jin[j], j === 'back' ? { 0: 'jin_pearl', 1: 'jin_wrap' } : {});
     yield* leave(s, []);
+  } else if (o === 'tell' || o === 'back') {
+    yield* enter(s, 'oh', dayDef('oh').sprite, { passing: true });
+    yield* say(s, m.oh[o]);
+    yield* leave(s, []);
   }
+  if (s.day === 3) yield* say(s, STORY.packLedger, { 0: 'pack_ledger', 1: 'pack_ledger' });
 }
 const photo = (id: string): Flow<string> => choose(id, 'photo', opts('close'));
 

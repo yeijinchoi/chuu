@@ -152,6 +152,14 @@
     "price": 420000
   },
   {
+    "id": "coin_purse_night",
+    "name": "코인 퍼스 '밤'",
+    "category": "bag",
+    "kind": "동전지갑",
+    "color": "black",
+    "price": 420000
+  },
+  {
     "id": "weekender_dune",
     "name": "위켄더 '모래언덕'",
     "category": "bag",

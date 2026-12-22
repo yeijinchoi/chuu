@@ -5,6 +5,8 @@ import { button, el, t } from './dom';
 
 const CATS: Category[] = ['bag', 'apparel', 'jewelry'];
 const SLOTS = 7;
+/** 서랍이 이만큼 차면 접수 카드를 나란히 둘 자리가 없다: 물건 칸과 펼친 카드 한 장으로 바꾼다 */
+const TRAY = 3;
 
 export const shortWon = (n: number): string => `₩${(Math.round(n / 10000) / 100).toString()}M`;
 const fullWon = (n: number): string => `₩${n.toLocaleString('en-US')}`;
@@ -41,7 +43,7 @@ export class DisplayPanel {
     this.cards[0]?.focus({ preventScroll: true });
   }
   get proposing(): boolean { return this.offers !== null || this.drawer.onPick !== null; }
-  /** 키 1~4 */
+  /** 숫자 키 */
   pick(n: number): boolean {
     const b = this.cards[n - 1];
     if (!b) return false;
@@ -109,6 +111,7 @@ export class DisplayPanel {
     const { cards, items, gone, onPick } = this.drawer;
     side.append(el('div', 'display__label', t('display.drawer')), el('div', 'display__hint', t(onPick ? 'display.drawerHint' : 'display.drawerView')));
     body.classList.add('drawer');
+    if (items.length + gone.length >= TRAY && document.documentElement.dataset.layout !== 'mobile') { this.renderTray(body); return; }
     if (items.length + gone.length === 0) body.append(el('div', 'empty drawer__empty', t('display.drawerEmpty')));
     for (const id of items) {
       const card = cards.find((c) => c.item === id);
@@ -135,5 +138,41 @@ export class DisplayPanel {
       n.append(el('span', 'card__name', t('display.drawerNone')), el('span', 'card__key', `[${this.cards.length}]`));
       body.append(n);
     }
+  }
+
+  /** 물건이 많은 서랍: 왼쪽에 물건 칸, 오른쪽에 짚은 물건의 접수 카드. 손으로 누를 때는 한 번에 카드를 보고 한 번 더 눌러 고른다 */
+  private renderTray(body: HTMLElement): void {
+    const { cards, items, gone, onPick } = this.drawer;
+    body.classList.add('drawer--tray');
+    const open = el('div', 'drawer__open');
+    open.setAttribute('aria-live', 'polite');
+    let now = -1;
+    const show = (i: number): void => {
+      const card = cards.find((c) => c.item === items[i]);
+      if (i === now || !card) return;
+      now = i;
+      this.cards.forEach((c, k) => { c.dataset.on = String(k === i); });
+      open.replaceChildren(keptCardEl(card));
+    };
+    items.forEach((id, i) => {
+      const b = button('card drawer__cell', '', () => {
+        if (b.dataset.peek === '1') { b.dataset.peek = ''; return; }
+        if (onPick) onPick(id); else show(i);
+      });
+      b.setAttribute('aria-label', keptDef(id).name);
+      b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(i); });
+      b.addEventListener('pointerdown', (e) => { b.dataset.peek = e.pointerType !== 'mouse' && now !== i ? '1' : ''; show(i); });
+      b.addEventListener('focus', () => show(i));
+      b.append(itemImg(`kept_${id}`), ...(onPick ? [el('span', 'card__key', `[${i + 1}]`)] : []));
+      this.cards.push(b);
+      body.append(b);
+    });
+    if (gone.length > 0) {
+      const b = el('div', 'drawer__gone');
+      b.append(el('span', 'drawer__hole', t('display.drawerGone')), ...gone.map((id) => el('span', 'drawer__gone-name', keptDef(id).name)));
+      body.append(b);
+    }
+    body.append(open);
+    show(0);
   }
 }

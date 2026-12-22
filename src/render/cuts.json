@@ -132,5 +132,123 @@
   "box_tie": {
     "n": 21,
     "fps": 10
+  },
+  "pajama_show": {
+    "n": 30,
+    "fps": 10
+  },
+  "coat_show": {
+    "n": 40,
+    "fps": 10
+  },
+  "watch_show": {
+    "n": 40,
+    "fps": 10
+  },
+  "ring_case": {
+    "n": 22,
+    "fps": 10
+  },
+  "pack_ledger": {
+    "n": 40,
+    "fps": 10
+  },
+  "sleeper_hug": {
+    "n": 40,
+    "fps": 10,
+    "loop": "sway"
+  },
+  "corner_sniff": {
+    "n": 40,
+    "fps": 10
+  },
+  "corner_take": {
+    "n": 40,
+    "fps": 10,
+    "still": 20
+  },
+  "corner_fold": {
+    "n": 40,
+    "fps": 10
+  },
+  "faceless_box": {
+    "n": 40,
+    "fps": 10
+  },
+  "faceless_hair": {
+    "n": 40,
+    "fps": 10
+  },
+  "oh_shoe": {
+    "n": 1,
+    "fps": 10
+  },
+  "yoon_album": {
+    "n": 1,
+    "fps": 10
+  },
+  "park_wrist": {
+    "n": 1,
+    "fps": 10
+  },
+  "sleeper_feel": {
+    "n": 1,
+    "fps": 10
+  },
+  "sleeper_sit": {
+    "n": 1,
+    "fps": 10
+  },
+  "sugar_lump": {
+    "n": 1,
+    "fps": 10
+  },
+  "faceless_list": {
+    "n": 1,
+    "fps": 10
+  },
+  "faceless_paper": {
+    "n": 1,
+    "fps": 10
+  },
+  "gold_coins": {
+    "n": 1,
+    "fps": 10
+  },
+  "corner_sit": {
+    "n": 1,
+    "fps": 10
+  },
+  "hourglass": {
+    "n": 1,
+    "fps": 10
+  },
+  "door_sleeper": {
+    "n": 1,
+    "fps": 10
+  },
+  "door_heosu": {
+    "n": 1,
+    "fps": 10
+  },
+  "box_pajama": {
+    "n": 1,
+    "fps": 10
+  },
+  "box_watch": {
+    "n": 1,
+    "fps": 10
+  },
+  "faceless_air": {
+    "n": 1,
+    "fps": 10
+  },
+  "door_faceless": {
+    "n": 1,
+    "fps": 10
+  },
+  "box_coat": {
+    "n": 1,
+    "fps": 10
   }
 }

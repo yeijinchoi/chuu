@@ -2,7 +2,7 @@
 
 입력: docs/concept/v2-cuts/<id>.mp4 (힉스필드에서 생성한 영상), docs/concept/v2-cuts/cuts.json (쓸 구간)
 출력: public/art/cuts/<id>.png (208×117 장면을 세로로 이어 붙인 시트, 팔레트 색), src/render/cuts.json (장 수·빠르기)
-cuts.json 한 칸: src(영상) from·to(초) fps lift(밝기) loop('again' 처음부터 다시 / 'sway' 앞뒤로 오감, 없으면 끝 장에서 멈춤)
+cuts.json 한 칸: src(영상) from·to(초) fps lift(밝기) rose(장미색 천이 나옴. 값만큼 어둡게 고른다) mute(푸른 회색을 회색으로) loop('again' 처음부터 다시 / 'sway' 앞뒤로 오감, 없으면 끝 장에서 멈춤) still(움직임 줄이기에서 보일 장)
 새벽 톤은 게임이 틀 때 맞춘다(palette.ts의 cutKey). 여기서 어둡게 하지 않는다.
 그림과 움직임은 전부 힉스필드 결과다. 여기서는 줄이고 팔레트 색에 맞추기만 한다. 새로 그리지 않는다.
 필요한 것: ffmpeg, Pillow, numpy
@@ -39,10 +39,18 @@ def shrink(im):
 
 SHARP = ImageFilter.UnsharpMask(radius=1, percent=60, threshold=2)
 
-def index(rgb, prev=None, lift=1.0):
+ROSY = np.array([k in ('rose-dark', 'rose', 'rose-light') for k, _ in pal])
+
+def index(rgb, prev=None, lift=1.0, rose=None, mute=False):
     """팔레트 번호와, 그 번호를 정할 때의 원본 색을 돌려준다"""
     l = lab(np.clip(rgb * lift, 0, 255))
+    if mute: l = np.where(l[..., 2:] < -2, l * [1, 0.3, 0.3], l)  # 푸르스름한 회색 손과 자줏빛 검은 머리는 스탠딩처럼 회색으로
     d = np.sqrt(((l[:, :, None, :] - LAB[None, None]) ** 2 * [1.15, 1, 1]).sum(-1))
+    if rose is not None:  # 장미색 천(코트·넥타이): 살색보다 붉고 벽보다 밝은 점은 장미 계열에서만 고른다
+        a, b = l[..., 1], l[..., 2]
+        cloth = (l[..., 0] > 38) & (a > 12) & (a < 36) & (b < a * 0.8)
+        by_light = np.abs(l[:, :, None, 0] - rose - LAB[None, None, :, 0]) + 1000 * ~ROSY
+        d = np.where(cloth[..., None], by_light, d)
     best = d.argmin(-1)
     if prev is None: return best, l
     was, seen = prev
@@ -67,11 +75,11 @@ def make(job):
     a, b = round(c.get('from', 0) * fps), round(c['to'] * fps) if 'to' in c else len(fs)
     prev, idx = None, []
     for f in fs[a:b]:
-        prev = index(shrink(f), prev, c.get('lift', 1.0))
+        prev = index(shrink(f), prev, c.get('lift', 1.0), c.get('rose'), c.get('mute', False))
         idx.append(prev[0])
     path = os.path.join(OUT, f'{cid}.png')
     save(idx, path)
-    return cid, {'n': len(idx), 'fps': fps, **({'loop': c['loop']} if 'loop' in c else {})}, os.path.getsize(path) // 1024
+    return cid, {'n': len(idx), 'fps': fps, **{k: c[k] for k in ('loop', 'still') if k in c}}, os.path.getsize(path) // 1024
 
 def main(only):
     os.makedirs(OUT, exist_ok=True)

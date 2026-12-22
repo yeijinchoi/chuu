@@ -264,13 +264,122 @@ describe('2일차 밤', () => {
   });
 });
 
+describe('3일차', () => {
+  const MET = { 'jin.addon': 'case' }; // 1일차 목표를 채운다
+  const TIE2 = { 'd2.texting': ['kang:arrival', 'finish'], 'kang.small': 'case' }; // 2일차 목표까지 채운다
+  const ALL3 = { ...MET, ...TIE2, 'd3.texting': ['oh:arrival', 'yoon:private', 'park:greeting', 'finish'] };
+  const s3 = (pick: Record<string, string | string[]>): State => play(pick, 'd3.report').g.state;
+  const ids = (pick: Record<string, string | string[]>): string[] => play(pick, 3).g.log.map(([id]) => id);
+  const clocks = (pick: Record<string, string | string[]>, until: string): string[] => {
+    const { g } = play(pick, until);
+    const r = new Session('정연', 1);
+    const out: string[] = [];
+    const see = (): void => { for (let e = r.next(); e; e = r.next()) if (e.type === 'clock' && r.state.day === 3) out.push(r.state.clock); };
+    see();
+    for (const [, a] of g.log) { r.feed(a); see(); }
+    return out;
+  };
+  it('2일차에 VIP가 된 셋을 부를 수 있고, 낮은 시각 순서대로 흐른다', () => {
+    expect(textable(play(ALL3, 'd3.texting').g.state)).toEqual(['oh', 'yoon', 'park']);
+    const c = clocks(ALL3, 'd3.note.dawn');
+    expect(c).toEqual([...c].sort());
+    expect(s3(ALL3).cards.filter((x) => x.day === 3).map((x) => x.item)).toEqual(['watch', 'pajama', 'coat']);
+  });
+  it('싫어하는 문자를 받은 손님은 오지 않는다', () => {
+    expect(s3({ ...ALL3, 'd3.texting': ['oh:private', 'yoon:greeting', 'park:arrival', 'finish'] }).cards.filter((x) => x.day === 3)).toEqual([]);
+  });
+  it('박정호: 반지를 찾으러 온 날 문자까지 받았으면 한 번만 온다', () => {
+    const count = (pick: Record<string, string | string[]>): number => play(pick, 'd3.note.dawn').events.filter((e) => e.type === 'enter' && e.id === 'park').length;
+    expect(count({ ...MET, ...TIE2 })).toBe(2); // 2일차 첫 방문, 3일차 수령
+    expect(count(ALL3)).toBe(2);
+    const lines = (pick: Record<string, string | string[]>): string => play(pick, 'd3.note.dawn').events.flatMap((e) => (e.type === 'line' ? [e.line.text] : [])).join('\n');
+    const p = dayDef('park').pickup!;
+    expect(lines({})).toContain(p.handed[0]!.slice(2)); // 2일차에 다른 직원이 응대했다
+    expect(lines({})).not.toContain(p.enter[2]!.slice(2));
+    expect(lines(ALL3)).toContain(p.enter[2]!.slice(2));
+    expect(lines(ALL3)).not.toContain(p.leave[0]!.slice(2));
+  });
+  it('금액: 셋이 802만, 목표는 832만. 소품을 30만 원어치 더 팔면 채운다', () => {
+    const base = { ...MET, ...TIE2 };
+    expect(reportOf(s3(base))).toMatchObject({ daySum: 8_020_000, target: 8_320_000, missed: true, handover: true });
+    expect(reportOf(s3({ ...base, 'd3.texting': ['oh:arrival', 'finish'], 'oh.small': 'case' }))).toMatchObject({ daySum: 8_320_000, missed: false });
+  });
+  it('2일차 목표를 못 채우면 도민혁이 넘어가고 목표가 42만 내려간다. 우산을 찾아오는 이는 없다', () => {
+    const s = s3(MET);
+    expect(s.target).toBe(7_900_000);
+    expect(s.cards.at(-1)).toMatchObject({ item: 'umbrella', who: 'do', byStaff: true, stamp: 'kept' });
+    expect(guests(s)).toEqual([]);
+    expect(ids(MET)).not.toContain('do.greet');
+  });
+  it('차은호와 도민혁은 예산을 먼저 말했고, 송하람에게 예산을 물으면 실수다', () => {
+    expect(rude(s3({ ...ALL3, 'cha.probe1': 'budget', 'do.probe1': 'budget', 'song.probe1': 'budget' }))).toEqual(['song']);
+  });
+  it('수칙 13·4·11: 재촉하거나 상자를 잘못 꺼내면 위반이다', () => {
+    expect(rules(s3({ ...ALL3, 'sleeper.greet': 'direct', 'faceless.pack': 'gold', 'corner.pack': 'red', 'd3.reply0444': 'send' }))).toEqual([11, 13, 4, 3]);
+    expect(rules(s3({ ...ALL3, 'faceless.pack': 'none', 'corner.pack': 'gold' }))).toEqual([11, 4]);
+    expect(rules(s3({ ...ALL3, 'faceless.pack': 'red', 'corner.pack': 'none' }))).toEqual([]);
+  });
+  it('사연을 들었을 때만 아이에게 카드를 읽어 줄 수 있고 결과는 같다', () => {
+    expect(ids({ ...ALL3, 'oh.keep': 'just' })).not.toContain('sleeper.talk');
+    expect(ids({ ...ALL3, 'oh.keep': 'ask' })).toContain('sleeper.talk');
+    const end = (talk: string): State['outcomes'] => play({ ...ALL3, 'oh.keep': 'ask', 'sleeper.talk': talk }, 3).g.state.outcomes;
+    expect(end('read')).toEqual(end('none'));
+  });
+  it('미룬 짝은 다음 밤에 먼저 오고, 두 번째 둔다가 마지막이다', () => {
+    const held = { ...ALL3, 'heosu.deal': 'hold', 'd3.heosu.deal': 'hold' };
+    const { g } = play(held, 3);
+    expect(play(held, 'd3.heosu.greet').g.state.clock).toBe('02:50');
+    expect(g.state.tips.map((x) => x.id)).toContain('lastHold');
+    expect(g.state.deals.filter((d) => d.item === 'tie').map((d) => d.kind)).toEqual(['hold', 'hold']);
+    expect(g.log.map(([id]) => id).filter((id) => id.startsWith('d3.heosu'))).toContain('d3.heosu.deal1');
+  });
+  it('숨겨 팔았던 짝은 미룬 밤에도 걸치고 온 모습이고, 또 숨길 수 없다', () => {
+    const pick = { 'baek.deal': 'hide', 'baek.again': 'hold' };
+    expect(ids(pick)).toContain('d3.baek.again');
+    expect(() => play({ ...pick, 'd3.baek.again': 'hide' }, 3)).toThrow();
+    expect(play(pick, 'd3.baek.again').g.state.visitor?.look).toBe('baek_gloves');
+  });
+  it('다섯 번째부터는 문밖에서 만나고, 말하고 팔거나 돌려보내는 것만 된다', () => {
+    const FULL = { ...ALL3, 'baek.deal': 'hide', 'marsh.deal': 'hide', 'baek.again': 'hold', 'marsh.again': 'hold', 'heosu.deal': 'hide' };
+    const log = ids(FULL);
+    expect(log.filter((id) => id.endsWith('.door'))).toEqual(['sleeper.door', 'faceless.door']);
+    expect(play(FULL, 'faceless.door').g.state).toMatchObject({ clock: '04:38', visitor: { outside: true } });
+    expect(() => play({ ...FULL, 'sleeper.door': 'hold' }, 3)).toThrow();
+    expect(() => play({ ...FULL, 'sleeper.door': 'hide' }, 3)).toThrow();
+  });
+  it('반품 때문에 이틀 이어 못 채우면 새벽 근무에서 빠지고, 다음 날 아침에 문자가 오지 않는다', () => {
+    const pick = { ...MET, ...TIE2, 'marsh.deal': 'hide', 'heosu.deal': 'hide', 'd3.texting': ['oh:arrival', 'yoon:private', 'finish'], 'oh.small': 'case', 'yoon.small': 'cloth' };
+    const s = s3(pick);
+    expect(s.blamed).toEqual([2, 3]);
+    expect(s.excluded).toBe(true);
+    expect(play(pick, 3).g.state.messages.filter((m) => m.day === 4)).toEqual([]);
+    expect(s3({ ...pick, 'marsh.deal': 'back' }).excluded).toBe(false);
+  });
+  it('넘어간 손님의 시계는 하루가 지나면 미수령이 된다', () => {
+    expect(play({}, 'd2.report').g.state.cards.find((c) => c.item === 'watch')?.stamp).toBe('kept');
+    expect(s3({}).cards.find((c) => c.item === 'watch')?.stamp).toBe('unclaimed');
+  });
+  it('4일차 아침: 문자는 저마다 오고, 직접 오는 손님은 한 분이다', () => {
+    const { g, events } = play(ALL3, 3);
+    expect(g.state.messages.filter((m) => m.day === 4).map((m) => m.photo)).toEqual(['coat_back', 'watch_back']);
+    const came = (e: typeof events): string[] => e.slice(e.findIndex((x) => x.type === 'day' && e.filter((y) => y.type === 'day').indexOf(x) === 2)).flatMap((x) => (x.type === 'enter' ? [x.id] : []));
+    expect(came(events)).toEqual(['oh']);
+    const both = play({ ...ALL3, 'marsh.deal': 'hide', 'marsh.again': 'hold', 'd3.marsh.again': 'tell' }, 3);
+    expect(came(both.events)).toEqual(['jin']);
+  });
+  it('매듭을 푼 채 돌아온 넥타이는 돌려보내도 문자가 없다', () => {
+    const s = play({ ...MET, ...TIE2, 'heosu.deal': 'hide', 'heosu.again': 'back' }, 3).g.state;
+    expect(s.messages.filter((m) => m.day === 4)).toEqual([]);
+  });
+});
+
 describe('저장', () => {
   const mem = (): { getItem(k: string): string | null; setItem(k: string, v: string): void } => {
     const m = new Map<string, string>();
     return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); } };
   };
   it('아무 데서나 저장하고 이어하면 같은 상태다', () => {
-    const { log } = play({ 'baek.deal': 'hide', reply0444: 'send', 'd2.texting': 'kang:arrival', 'heosu.deal': 'hold' }, 2).g;
+    const { log } = play({ 'baek.deal': 'hide', reply0444: 'send', 'd2.texting': 'kang:arrival', 'heosu.deal': 'hold', 'd3.heosu.deal': 'tell' }, 3).g;
     for (let n = 0; n <= log.length; n++) {
       const a = new Session('정연', 1);
       a.begin();
@@ -284,6 +393,13 @@ describe('저장', () => {
       expect(b.ask).toEqual(a.ask);
     }
   });
+  it('예전에 끝 화면이던 3일차 아침에서 멈춘 저장은 3일차로 이어진다', () => {
+    const { log } = play({ 'jin.addon': 'case' }, 3).g;
+    const at = log.findIndex(([id]) => id === 'd3.texting');
+    const g = Session.resume({ ...play({}).g.save(), log: log.slice(0, at) });
+    expect(g.state.day).toBe(3);
+    expect(g.ask?.id).toBe('d3.texting');
+  });
   it('이야기와 어긋난 기록은 그 자리에서 끊고 이어 간다', () => {
     const save = play({}).g.save();
     save.log[3] = ['없는.물음', 'x'];
@@ -293,9 +409,10 @@ describe('저장', () => {
   });
   it('한여름에게 문자를 보냈던 옛 저장도 이어진다', () => {
     const save = play({}, 2).g.save();
+    const last = play({}, 2).g.ask?.id;
     save.log.splice(save.log.findIndex(([id]) => id === 'texting'), 0, ['texting', 'hanyeoreum:greeting']);
     const g = Session.resume(save);
-    expect(g.ask?.kind).toBe('end');
+    expect(g.ask?.id).toBe(last);
     expect(g.log).toHaveLength(save.log.length - 1);
   });
   it('망가진 저장은 corrupt', () => {
@@ -325,12 +442,16 @@ describe('아무렇게나 해도 끝까지 간다', () => {
         const pick = all[rnd(all.length)] as string;
         expect(valid(g.state, g.ask, pick)).toBe(true);
         g.answer(pick);
-        if (++n > 500) throw new Error('끝나지 않는다');
+        if (++n > 700) throw new Error('끝나지 않는다');
       }
       expect(g.ask?.kind).toBe('end');
-      expect(g.state.day).toBe(3);
-      expect(Object.keys(g.state.outcomes).length).toBe(2 + Number(g.state.cards.some((c) => c.item === 'tie')));
-      expect(g.state.drawer.every((x) => x === 'watch' || g.state.outcomes[x] === 'hold')).toBe(true);
+      const s = g.state;
+      expect(s.day).toBe(4);
+      // 접수한 물건에는 모두 밤손님이 찾아왔고, 다른 직원이 받은 물건만 찾는 이가 없다
+      expect(Object.keys(s.outcomes).sort()).toEqual(s.cards.filter((c) => !c.byStaff).map((c) => c.item).sort());
+      expect(s.drawer.every((x) => s.cards.find((c) => c.item === x)?.byStaff || s.outcomes[x] === 'hold')).toBe(true);
+      expect(s.cards.length).toBe(new Set(s.cards.map((c) => c.item)).size);
+      for (const item of Object.keys(s.outcomes)) expect(s.deals.filter((d) => d.item === item && d.kind === 'hold').length).toBeLessThanOrEqual(2);
     }
   });
 });

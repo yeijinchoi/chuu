@@ -1,5 +1,5 @@
 import { DAY_PEOPLE, TEMPLATES, dayDef, productById } from './data';
-import { ask, choose, clock, enter, guide, leave, like, look, message, opts, probing, say, scene, shuffled, step, tip } from './parts';
+import { ask, choose, clock, enter, guide, leave, like, look, message, opts, probing, say, scene, shuffled, step, tip, type Cues } from './parts';
 import { SCORE, SMALL, VIP_START } from './rules';
 import type { CutId, DayPerson, Flow, KeptCard, KeptId, Probe, State, TemplateId } from './types';
 
@@ -89,7 +89,7 @@ function* offering(s: State, id: DayPerson): Flow {
   const p = dayDef(id);
   const role = (pid: string): 'perfect' | 'near' | 'over' | 'wrong' =>
     pid === p.offers.perfect ? 'perfect' : pid === p.offers.near ? 'near' : pid === p.offers.over ? 'over' : 'wrong';
-  let products = shuffled(Object.values(p.offers), s.seed + (s.day - 1) * 104729 + DAY_PEOPLE[s.day as 1 | 2].indexOf(id) * 7919);
+  let products = shuffled(Object.values(p.offers), s.seed + (s.day - 1) * 104729 + DAY_PEOPLE[s.day as 1 | 2 | 3].indexOf(id) * 7919);
   for (let n = 1; ; n++) {
     const pick = yield* ask({ id: `${id}.offer${n}`, kind: 'offer', products });
     const r = role(pick);
@@ -143,6 +143,7 @@ function* checkout(s: State, id: DayPerson): Flow<boolean> {
   const main = productById(p.offers.perfect);
   yield* sell(s, id, [{ label: main.id, amount: main.price }, ...(extra ? [extra] : [])]);
   yield* say(s, p.paid);
+  if (p.overnight) { yield* say(s, p.overnight); yield { type: 'toast', key: 'overnight' }; }
   return added;
 }
 function* sell(s: State, who: DayPerson, items: { label: string; amount: number }[]): Flow {
@@ -158,6 +159,9 @@ const KEEP_CUTS: Partial<Record<KeptId, { first?: CutId; next?: CutId; after: Cu
   gloves: { next: 'glove_show', after: 'glove_leave' },
   necklace: { next: 'jin_necklace', after: 'jin_nape' },
   tie: { first: 'tie_show', after: 'tie_watch' },
+  pajama: { first: 'pajama_show', after: 'oh_shoe' },
+  coat: { next: 'coat_show', after: 'yoon_album' },
+  watch: { first: 'watch_show', after: 'park_wrist' },
 };
 const at0 = (id?: CutId): Record<number, CutId> => (id ? { 0: id } : {});
 
@@ -173,7 +177,7 @@ function* keeping(s: State, id: DayPerson, closed: boolean): Flow {
   const a = yield* choose(`${id}.keep`, 'keep', [{ id: 'just' }, closed ? { id: 'ask', why: 'closed' } : { id: 'ask' }]);
   const heard = [...(s.asked[id] ?? []), a];
   const card: KeptCard = {
-    item: k.item, who: id, what: k.card.what,
+    item: k.item, day: s.day, who: id, what: k.card.what,
     whom: heard.includes(k.card.whomOn) ? k.card.whom : null,
     why: a === 'ask' && k.card.why ? k.card.why : null,
     clue: k.card.clue && heard.includes(k.card.clueOn) ? k.card.clue : null,
@@ -195,14 +199,15 @@ function* store(s: State, card: KeptCard): Flow {
 // ---------------------------------------------------------------- 다시 온 손님과 넘어간 손님
 
 /** 문자를 받고 다시 온 VIP: 작은 소품 하나를 사고 물건을 맡긴다 */
-export function* revisit(s: State, id: DayPerson): Flow {
+export function* revisit(s: State, id: DayPerson, picking = false): Flow {
   const p = dayDef(id);
   const r = p.revisit;
   if (!r) return;
-  yield* clock(s, r.time);
+  yield* clock(s, picking && p.pickup ? p.pickup.time : r.time);
   yield { type: 'sfx', id: 'door_chime' };
   yield* enter(s, id, p.sprite, { affinity: VIP_START, step: 'propose' });
-  yield* say(s, r.enter);
+  // 어제 산 반지를 찾으러 오는 길이면 한 번의 방문이다: 수령을 마치고 바로 소품 이야기로 이어진다
+  if (picking && p.pickup) yield* say(s, p.pickup.enter, PICKUP_CUTS); else yield* say(s, r.enter);
   yield* say(s, r.small);
   const a = yield* choose(`${id}.small`, 'small', opts('cloth', 'case'));
   yield* step(s, 'close');
@@ -210,6 +215,20 @@ export function* revisit(s: State, id: DayPerson): Flow {
   yield* say(s, r.paid);
   yield* keeping(s, id, false);
   yield* leave(s, p.leave);
+}
+
+/** 반지 케이스를 여는 줄 */
+const PICKUP_CUTS: Cues = { 2: 'ring_case' };
+/** 어제 산 물건을 찾으러 온 손님. 다른 직원이 응대했던 손님이면 그 직원이 건넨다 */
+export function* pickup(s: State, id: DayPerson): Flow {
+  const p = dayDef(id);
+  if (!p.pickup) return;
+  yield* clock(s, p.pickup.time);
+  yield { type: 'sfx', id: 'door_chime' };
+  yield* enter(s, id, p.sprite, { passing: true });
+  const mine = s.sales.some((x) => x.who === id);
+  yield* say(s, mine ? p.pickup.enter : p.pickup.handed, mine ? PICKUP_CUTS : {});
+  yield* leave(s, mine ? p.pickup.leave : []);
 }
 
 /** 어제 목표를 못 채운 날의 마지막 손님: 다른 직원이 응대하고, 내게는 카드만 남는다 */
@@ -224,7 +243,7 @@ export function* handedOver(s: State, id: DayPerson): Flow {
   s.visitor = null;
   yield { type: 'leave' };
   s.target -= productById(p.offers.perfect).price;
-  yield* store(s, { item: h.item, who: id, what: h.what, whom: null, why: null, clue: null, stamp: 'kept', byStaff: true });
+  yield* store(s, { item: h.item, day: s.day, who: id, what: h.what, whom: null, why: null, clue: null, stamp: 'kept', byStaff: true });
   yield { type: 'clock' };
   yield* say(s, h.after);
   yield* scene(s, { slip: null });

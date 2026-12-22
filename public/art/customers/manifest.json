@@ -71,6 +71,14 @@
   "breathSplit": 147,
   "blink": false
  },
+ "faceless_dress": {
+  "x": 272,
+  "y": 98,
+  "w": 96,
+  "h": 168,
+  "breathSplit": 148,
+  "blink": false
+ },
  "actor": {
   "x": 272,
   "y": 95,
@@ -88,11 +96,11 @@
   "blink": true
  },
  "do": {
-  "x": 272,
-  "y": 104,
-  "w": 97,
-  "h": 162,
-  "breathSplit": 142,
+  "x": 271,
+  "y": 103,
+  "w": 99,
+  "h": 163,
+  "breathSplit": 143,
   "blink": true
  },
  "hwangbo": {
@@ -199,6 +207,14 @@
   "breathSplit": 146,
   "blink": false
  },
+ "heosu_tie": {
+  "x": 274,
+  "y": 99,
+  "w": 93,
+  "h": 167,
+  "breathSplit": 147,
+  "blink": false
+ },
  "sleeper": {
   "x": 279,
   "y": 84,
@@ -253,6 +269,14 @@
   "w": 92,
   "h": 172,
   "breathSplit": 152,
+  "blink": false
+ },
+ "corner": {
+  "x": 277,
+  "y": 103,
+  "w": 87,
+  "h": 163,
+  "breathSplit": 143,
   "blink": false
  }
 }

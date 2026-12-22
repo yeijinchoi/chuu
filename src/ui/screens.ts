@@ -270,9 +270,9 @@ function kvRow(box: HTMLElement, k: string, v: string, cls = ''): HTMLElement {
 /** 쪽지의 줄: 접객 매너, 새벽 근무 수칙, 다음 날 더해진 수칙 */
 export function noteLines(page: NotePage, name: string): string[] {
   const rules = (list: readonly { n: number; text: string }[]): string[] => list.map((r) => `${r.n}. ${r.text}`);
-  const n = STORY.note, d = STORY.dawnNote, e = STORY.dawnNote2;
+  const n = STORY.note, d = STORY.dawnNote, e = page === 'dawn3' ? STORY.dawnNote3 : STORY.dawnNote2;
   const lines = page === 'manner' ? [n.to, ...n.body, n.title, ...rules(n.rules), n.from]
-    : page === 'dawn2' ? [e.title, ...e.body, ...rules(e.rules)] : [d.title, ...d.body, ...rules(d.rules), d.foot];
+    : page !== 'dawn' ? [e.title, ...e.body, ...rules(e.rules)] : [d.title, ...d.body, ...rules(d.rules), d.foot];
   return lines.map((l) => l.replace(/\{name\}/g, name));
 }
 
@@ -281,6 +281,7 @@ export function resultsScreen(host: HTMLElement, s: Readonly<State>, onNext: () 
   const r = reportOf(s);
   const root = el('div', 'screen screen--results');
   const sheet = el('div', 'panel ledger');
+  sheet.dataset.many = String(r.night.length > 3); // 밤손님이 많은 날은 줄을 낮춰 한 화면에 담는다
   sheet.append(el('h2', 'ledger__title', t('results.title')));
   const cols = el('div', 'ledger__cols');
   const left = el('div', 'ledger__col');
@@ -313,6 +314,7 @@ export function resultsScreen(host: HTMLElement, s: Readonly<State>, onNext: () 
   foot.append(el('div', 'ledger__line', `${t('results.manner')} ${r.manner} · ${t('results.violations')} ${r.violations} · ${t('results.calm')} ${r.calm}`));
   sheet.append(cols, foot);
   if (r.handover) sheet.append(el('p', 'ledger__comment', STORY.missed));
+  if (s.excluded) for (const x of STORY.excluded.notice) sheet.append(el('p', 'ledger__comment', x));
   const next = keyBtn(t('title.keyEnter'), t('results.next'), onNext);
   const menu = el('div', 'screen-menu');
   menu.append(next);
@@ -325,7 +327,9 @@ export function resultsScreen(host: HTMLElement, s: Readonly<State>, onNext: () 
 }
 
 /** 돌아온 물건의 모습 */
-const RETURNED_ICON: Partial<Record<KeptId, string>> = { gloves: 'kept_gloves_frost', necklace: 'kept_necklace_wet', tie: 'kept_tie_crumpled' };
+const RETURNED_ICON: Partial<Record<KeptId, string>> = { gloves: 'kept_gloves_frost', necklace: 'kept_necklace_wet', tie: 'kept_tie_crumpled', pajama: 'kept_pajama_marks', coat: 'kept_coat_ice', watch: 'kept_watch_peel' };
+/** 떼는 것이 아닌 물건은 안내 문장이 다르다 */
+const ACT_HINT: Partial<Record<KeptId, string>> = { tie: 'act.hintTie', coat: 'act.hintCoat', watch: 'act.hintWatch' };
 
 /** 이튿날 아침의 반품 영수증: 크림색 종이. 비고 칸에는 접수 카드에 적힌 만큼만 있다 */
 export function returnedScreen(host: HTMLElement, o: { item: KeptId; amount: number; remark: string; first: boolean; onDone: () => void }): Overlay {
@@ -361,7 +365,7 @@ export function actScreen(host: HTMLElement, o: { item: KeptId; reduced: boolean
   bar.append(...cells);
   const cancel = button('btn', '', () => finish(false));
   cancel.append(el('span', 'btn__key', '[Esc]'), document.createTextNode(` ${t('act.cancel')}`));
-  box.append(el('div', 'act__title', t(`act.${o.item}`)), grip, bar, el('div', 'hint', t(o.item === 'tie' ? 'act.hintTie' : 'act.hint')), cancel);
+  box.append(el('div', 'act__title', t(`act.${o.item}`)), grip, bar, el('div', 'hint', t(ACT_HINT[o.item] ?? 'act.hint')), cancel);
   root.append(box);
   const ov = mount(host, root);
   let since = 0;

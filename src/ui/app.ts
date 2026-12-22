@@ -1,4 +1,5 @@
 import { STORY, keptDef, personName } from '../core/data';
+import { worn } from '../core/dawn';
 import { Session, readSave, writeSave } from '../core/session';
 import type { Ask, GameEvent, Line, Message, Step } from '../core/types';
 import type { Mood } from '../render/palette';
@@ -293,8 +294,8 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
 
   function showVisitor(fresh = true): void {
     const v = session?.state.visitor;
-    renderer.setCustomer(v ? { id: v.look, form: 'humanoid', sprite: {} } : null);
-    hud.hidden = !v || v.passing; // 응대하지 않고 지나가는 손님
+    renderer.setCustomer(v && !v.outside ? { id: v.look, form: 'humanoid', sprite: {} } : null);
+    hud.hidden = !v || v.passing || !!v.outside; // 응대하지 않고 지나가는 손님, 문밖에 선 손님
     if (!v || !fresh) return;
     setStepper(v.step);
     setHearts(v.affinity, 0);
@@ -324,7 +325,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     });
   }
 
-  const syncDrawer = (): void => { const s = session?.state; if (s) display.setDrawer(s.cards, s.drawer, s.returned.filter((x) => x.day === s.day).map((x) => x.item)); };
+  const syncDrawer = (): void => { const s = session?.state; if (s) display.setDrawer(s.cards, s.drawer, worn(s)); };
 
   // ------------------------------------------------------------ 오버레이
   const showOverlay = (o: Overlay): void => { overlay?.close(); overlay = o; };
@@ -490,7 +491,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     const target = ev.target as HTMLElement | null;
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
     if ((ev.key === ' ' || ev.key === 'Enter') && dialogue.waiting && bridge?.busy) { ev.preventDefault(); dialogue.advance(); return; }
-    if (/^[1-4]$/.test(ev.key)) {
+    if (/^[1-6]$/.test(ev.key)) {
       const n = Number(ev.key);
       if (phone.closingKey(n) || (display.proposing ? display.pick(n) : choices.pick(n))) ev.preventDefault();
       return;

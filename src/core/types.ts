@@ -4,10 +4,10 @@
 export type Shift = 'afternoon' | 'dawn';
 export type Category = 'bag' | 'apparel' | 'jewelry';
 export type Color = 'beige' | 'pink' | 'black' | 'white';
-export type DayPerson = 'hanyeoreum' | 'kang' | 'jin' | 'oh' | 'yoon' | 'park';
-export type NightPerson = 'baek' | 'marsh' | 'heosu';
+export type DayPerson = 'hanyeoreum' | 'kang' | 'jin' | 'oh' | 'yoon' | 'park' | 'cha' | 'song' | 'do';
+export type NightPerson = 'baek' | 'marsh' | 'heosu' | 'sleeper' | 'faceless' | 'corner';
 export type PersonId = DayPerson | NightPerson;
-export type KeptId = 'gloves' | 'necklace' | 'tie' | 'watch';
+export type KeptId = 'gloves' | 'necklace' | 'tie' | 'pajama' | 'coat' | 'watch' | 'umbrella';
 export type Step = 'greet' | 'probe' | 'propose' | 'close';
 export type Probe = 'item' | 'use' | 'budget' | 'watch';
 export type TemplateId = 'arrival' | 'private' | 'greeting';
@@ -19,12 +19,15 @@ export interface Product { id: string; name: string; category: Category; kind: s
 /** 접수 카드: 물어본 만큼만 채워진다 */
 export interface KeptCard {
   item: KeptId;
+  /** 접수한 날 */
+  day: number;
   who: DayPerson;
   what: string;
   whom: string | null;
   why: string | null;
   clue: string | null;
-  stamp: 'kept' | 'sold' | 'back' | 'returned';
+  /** unclaimed: 찾아오는 이가 없거나 두 번 미룬 물건 */
+  stamp: 'kept' | 'sold' | 'back' | 'returned' | 'unclaimed';
   /** 다른 직원이 쓴 카드 (인계된 손님) */
   byStaff?: boolean;
 }
@@ -42,7 +45,7 @@ export interface State {
   shift: Shift;
   target: number;
   calm: number;
-  visitor: { id: PersonId; look: string; step: Step; affinity: number; night: boolean; /** 응대하지 않고 지나가는 손님 */ passing: boolean } | null;
+  visitor: { id: PersonId; look: string; step: Step; affinity: number; night: boolean; /** 응대하지 않고 지나가는 손님 */ passing: boolean; /** 문밖에 서 있는 손님 */ outside?: boolean } | null;
   /** 낮 판매. label은 상품 id나 덧붙인 물건 */
   sales: { day: number; who: DayPerson; label: string; amount: number }[];
   deals: Deal[];
@@ -68,6 +71,10 @@ export interface State {
   dawnRules: number;
   /** 어제 목표를 못 채워 오늘 마지막 손님이 다른 직원에게 간다 */
   handover: boolean;
+  /** 반품 때문에 목표를 못 채운 날 */
+  blamed: number[];
+  /** 이틀 이어 그러면 새벽 근무에서 빠지고 업무폰을 돌려준다 */
+  excluded: boolean;
   bookOpen: boolean;
   messages: Message[];
   /** 받은 팁 (업무폰 메모에 남는다) */
@@ -89,6 +96,11 @@ export const CUTS = [
   'box_gloves', 'box_necklace', 'jin_pearl', 'jin_wrap',
   'tie_show', 'tie_watch', 'tie_touch', 'tie_sleeve', 'tie_wear', 'tie_new', 'tie_bare', 'tie_tilt', 'box_tie',
   'baek_unglove', 'baek_melt', 'baek_spread',
+  'pack_ledger', 'ring_case', 'pajama_show', 'oh_shoe', 'coat_show', 'yoon_album', 'watch_show', 'park_wrist',
+  'sleeper_hug', 'sleeper_feel', 'sleeper_sit', 'sugar_lump',
+  'faceless_list', 'faceless_hair', 'faceless_box', 'faceless_air', 'faceless_paper', 'gold_coins',
+  'corner_sniff', 'corner_fold', 'corner_take', 'corner_sit', 'hourglass',
+  'door_sleeper', 'door_faceless', 'door_heosu', 'box_pajama', 'box_coat', 'box_watch',
 ] as const;
 export type CutId = (typeof CUTS)[number];
 
@@ -118,7 +130,7 @@ export type GameEvent =
 
 export interface Option { id: string; /** 고를 수 없는 이유 (strings choices.why.<키>) */ why?: string }
 
-export type NotePage = 'manner' | 'dawn' | 'dawn2';
+export type NotePage = 'manner' | 'dawn' | 'dawn2' | 'dawn3';
 
 export type Ask =
   | { id: string; kind: 'note'; page: NotePage }

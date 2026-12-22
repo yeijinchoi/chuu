@@ -74,7 +74,8 @@ SHEET_IDS = {
     'b': ['cha', 'park', 'yoon', 'seojin'],
     'c': ['marsh', 'faceless', None, 'actor'],
     # 확장(docs/EXPANSION.md): 오후 7명 + 새벽 사람형 6명. 같은 배율·같은 톤 맞춤(시트 a 기준)으로 들어간다
-    'd': ['ma', 'do', 'hwangbo', 'jamie'],
+    'd': ['ma', None, 'hwangbo', 'jamie'],
+    'rain': [None, None, 'do', None],  # 도민혁: 시트 d에 접이식 우산과 젖은 어깨를 더하고, 젖은 쪽이 본인의 왼쪽이 되게 좌우를 뒤집었다
     'e': ['song', 'lee', 'jung', None],
     'f': ['mirror', None, None, None],
     # 1일차 이야기로 바뀐 진영숙(docs/concept/v2-kept, 힉스필드에서 시트 a를 고친 것): 목걸이를 맡긴 뒤 / 검은 진주 귀걸이
@@ -87,13 +88,17 @@ SHEET_IDS = {
     'night-c': [None, None, 'baek', None],  # 마시는 원래 스탠딩(시트 c)을 그대로 쓴다(사용자 지시) / 백설: 눈으로 깎은 얼굴. 옷과 손은 컷씬과 같다
     'night-e': [None, None, None, 'heosu'],  # 허수: 강도윤의 얼굴을 실로 떠 놓은 허수아비
     'night-f': [None, 'sleeper', 'cats', 'rain'],  # 달 머리 아이 / 고양이 아홉 마리에 파묻힌 노파 / 빗물로 된 손님
+    # 3일차: 회색 원피스의 얼굴 없는 여자(시트 c에서 코트만 바꿈) / 벽 모서리에서 나온 개 / 매듭 없는 넥타이를 목에 건 허수(시트 night-e에 넥타이만 더함)
+    'dress': [None, 'faceless_dress', None, None],
+    'corner': [None, None, None, 'corner'],
+    'tie': [None, None, None, 'heosu_tie'],
     'night-g': ['nametag', 'nametag_2', 'nametag_3', 'nametag_4'],  # 명찰을 단 손님: 이음매가 드러난 마네킹. 방문마다 다른 어드바이저
 }
 BLINK_FROM = {'jin_bare': 'jin', 'jin_black': 'jin'}  # 같은 자리·같은 크기의 변형: 눈 감은 덧그림을 원래 그림에서 가져온다
-NO_BLINK = {'marsh', 'marsh_necklace', 'faceless', 'actor', 'sleeper'}  # 마시: 눈꺼풀이 없다. 얼굴 없는 여자·가면 배우: 눈이 안 보인다. 잠든 아이: 늘 감고 있다. 크리처 시트에는 눈 감은 그림이 없어 모두 깜빡이지 않는다
-TAUPE_OK = {'heosu'}  # 피부가 없는 삼베 머리만 베이지를 쓴다
+NO_BLINK = {'faceless_dress', 'corner', 'heosu_tie', 'marsh', 'marsh_necklace', 'faceless', 'actor', 'sleeper'}  # 마시: 눈꺼풀이 없다. 얼굴 없는 여자·가면 배우: 눈이 안 보인다. 잠든 아이: 늘 감고 있다. 크리처 시트에는 눈 감은 그림이 없어 모두 깜빡이지 않는다
+TAUPE_OK = {'heosu', 'heosu_tie'}  # 피부가 없는 삼베 머리만 베이지를 쓴다
 # 사람 피부색을 쓰지 않는 크리처: 위에서부터 이 비율까지. 마시는 얼굴만이다(손은 컷씬과 같은 색)
-NO_SKIN = {'heosu': 1, 'nametag': 1, 'nametag_2': 1, 'nametag_3': 1, 'nametag_4': 1}
+NO_SKIN = {'heosu': 1, 'heosu_tie': 1, 'corner': 1, 'nametag': 1, 'nametag_2': 1, 'nametag_3': 1, 'nametag_4': 1}
 SKIN_KEYS = {'skin-a', 'skin-b', 'skin-c'}
 
 
@@ -221,8 +226,8 @@ def match_to(img, src_stats, ref_stats):
 
 # 확장 시트는 시트마다 피부가 한 톤 어둡게 나와서(옷 색이 달라 전체 톤 맞춤만으로는 피부가 밀린다),
 # 피부처럼 보이는 픽셀만 시트 a의 피부 평균색으로 옮긴다. 기존 시트(a·b·c)는 건드리지 않는다.
-SKIN_FIX = {'d', 'e', 'f'}
-TONE_FROM = {'back-baek': 'c', 'back-marsh': 'c', 'night-c': 'c', 'night-e': 'e', 'night-f': 'f', 'night-g': 'g'}
+SKIN_FIX = {'d', 'rain', 'e', 'f'}
+TONE_FROM = {'rain': 'd', 'dress': 'c', 'corner': 'c', 'tie': 'e', 'back-baek': 'c', 'back-marsh': 'c', 'night-c': 'c', 'night-e': 'e', 'night-f': 'f', 'night-g': 'g'}
 # 옆 칸으로 조금 넘어간 인물의 가로 범위(시트 폭 비율)
 SPAN = {'cats': (0.476, 0.744)}
 _REF_SKIN = None

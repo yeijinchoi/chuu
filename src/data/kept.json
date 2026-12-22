@@ -20,9 +20,30 @@
     "comp": 100000,
     "returned": "매듭이 풀린 채 구겨져 있다."
   },
+  "pajama": {
+    "name": "별 무늬 아동 잠옷",
+    "owner": "oh",
+    "price": 90000,
+    "comp": 40000,
+    "returned": "라벨이 뜯긴 실밥만 남아 있다. 소매 끝 별 무늬마다 작은 손톱자국이 눌려 있다."
+  },
+  "coat": {
+    "name": "로즈색 코트",
+    "owner": "yoon",
+    "price": 1350000,
+    "comp": 500000,
+    "returned": "주머니가 비어 있다. 안감에 서리 같은 물기가 얇게 얼어 있다."
+  },
   "watch": {
     "name": "멈춘 손목시계",
     "owner": "park",
+    "price": 1800000,
+    "comp": 700000,
+    "returned": "보증 스티커가 한쪽 귀퉁이부터 들려 있다. 바늘은 2시 17분이다."
+  },
+  "umbrella": {
+    "name": "접이식 우산",
+    "owner": "do",
     "price": 0,
     "comp": 0,
     "returned": ""

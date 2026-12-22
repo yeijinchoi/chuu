@@ -1,4 +1,4 @@
-"""게임 대사와 대본(docs/SCRIPT_V2_DAY1.md, DAY2.md, REVISIT.md)을 양쪽으로 견준다.
+"""게임 대사와 대본(docs/SCRIPT_V2_DAY1~3.md, REVISIT.md)을 양쪽으로 견준다.
   python3 tools/check_script.py
 - 게임에만 있는 글: 대본에 없는 대사·지문 (편집기로 고쳤거나 새로 쓴 글)
 - 대본에만 있는 글: 대본의 대사·지문 중 게임 데이터에 없는 것 (아직 안 옮긴 갈래)
@@ -19,7 +19,7 @@ def texts(node, path=''):
 
 script = read('docs/SCRIPT_V2_DAY1.md')
 game = [t for f in ('people', 'story', 'kept') for t in texts(json.loads(read(f'src/data/{f}.json')), f)]
-clean = norm(re.sub(r'\{[^}]*\}', '', script + read('docs/SCRIPT_V2_DAY2.md') + read('docs/SCRIPT_V2_REVISIT.md')))
+clean = norm(re.sub(r'\{[^}]*\}', '', script + read('docs/SCRIPT_V2_DAY2.md') + read('docs/SCRIPT_V2_DAY3.md') + read('docs/SCRIPT_V2_REVISIT.md')))
 flat = re.sub(r'\n', '', clean)
 only_game = [(p, t) for p, t in game if len(norm(t)) > 3 and norm(re.sub(r'\{[^}]*\}', '', t)) not in flat]
 body = norm(' '.join(re.sub(r'\{[^}]*\}', '', t) for _, t in game))

@@ -40,13 +40,22 @@ describe('컷씬', () => {
   it('2일차: 다시 온 밤손님과 넥타이의 컷씬', () => {
     const TIE = { 'd2.texting': ['kang:arrival', 'finish'] };
     const HID = { 'baek.deal': 'hide', 'marsh.deal': 'hide' };
-    const from = (pick: Record<string, string | string[]>, first: CutId): CutId[] => { const all = cutsOf(pick, 2); return all.slice(all.lastIndexOf(first)); };
+    const from = (pick: Record<string, string | string[]>, first: CutId): CutId[] => { const all = cutsOf(pick, 2); expect(all.at(-1)).toBe('pack_ledger'); return all.slice(all.lastIndexOf(first), -1); };
     expect(from({ ...HID, 'baek.again': 'tell', 'marsh.again': 'tell' }, 'box_necklace')).toEqual(['box_necklace', 'baek_melt', 'marsh_fit', 'bangle']);
     expect(from({ ...HID, 'baek.again': 'back', 'marsh.again': 'back' }, 'box_necklace')).toEqual(['box_necklace', 'baek_unglove', 'marsh_card', 'jin_pearl', 'jin_wrap']);
     expect(from({ ...HID, 'baek.again': 'hold', 'marsh.again': 'hold' }, 'box_necklace')).toEqual(['box_necklace', 'baek_spread']);
     expect(from({ ...TIE, 'kang.keep': 'ask', 'heosu.deal': 'tell' }, 'tie_show')).toEqual(['tie_show', 'tie_watch', 'tie_touch', 'tie_wear', 'tie_new', 'tie_new', 'tie_new']);
     expect(from({ ...TIE, 'heosu.fit': 'hand', 'heosu.deal': 'hide' }, 'tie_show')).toEqual(['tie_show', 'tie_watch', 'tie_touch', 'tie_sleeve', 'tie_bare', 'box_tie']);
     expect(from({ ...TIE, 'heosu.deal': 'back' }, 'tie_show')).toEqual(['tie_show', 'tie_watch', 'tie_touch', 'tie_tilt']);
+  });
+  it('3일차: 접수와 새 밤손님의 컷씬', () => {
+    const ALL = { 'jin.addon': 'case', 'd2.texting': ['kang:arrival', 'finish'], 'kang.small': 'case', 'd3.texting': ['oh:arrival', 'yoon:private', 'park:greeting', 'finish'] };
+    const from = (pick: Record<string, string | string[]>): CutId[] => { const all = cutsOf({ ...ALL, ...pick }, 3); return all.slice(all.indexOf('pack_ledger') + 1); };
+    const day = ['ring_case', 'watch_show', 'park_wrist', 'pajama_show', 'oh_shoe', 'coat_show', 'yoon_album', 'corner_sniff'];
+    expect(from({ 'corner.deal': 'tell', 'sleeper.deal': 'tell', 'faceless.deal': 'tell' })).toEqual([...day, 'corner_take', 'hourglass', 'sleeper_hug', 'sleeper_hug', 'sugar_lump', 'faceless_list', 'faceless_box', 'gold_coins']);
+    expect(from({ 'corner.pack': 'red', 'corner.deal': 'hide', 'sleeper.deal': 'hide', 'faceless.pack': 'gold', 'faceless.deal': 'hide' }))
+      .toEqual([...day, 'corner_fold', 'corner_take', 'sleeper_hug', 'sleeper_feel', 'faceless_list', 'faceless_hair', 'faceless_air', 'faceless_box', 'box_watch', 'box_pajama']); // 상자는 두 개까지 열어 보이고 나머지는 영수증으로
+    expect(from({ 'sleeper.deal': 'hold' })).toEqual([...day, 'corner_sit', 'sleeper_hug', 'sleeper_sit', 'faceless_list', 'faceless_paper']);
   });
   it('컷씬 속 사람은 그 순간의 스탠딩과 같은 단계로 어두워지고 물건 색은 남는다', () => {
     for (const k of ['paper', 'bone', 'ash', 'skin-c', 'skin-a'] as const) for (const m of ['calm', 'uneasy', 'dread'] as const) expect(cutKey(k, m), `${k} ${m}`).toBe(k === 'ash' && m === 'dread' ? 'stone' : resolveKey(k, m));

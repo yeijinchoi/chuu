@@ -382,6 +382,15 @@ div.drawer__item:active { transform: none; }
 .drawer__gone ~ .drawer__none { flex-basis: 112px; }
 .drawer__none { position: relative; flex: 0 1 180px; justify-content: center; text-align: center; }
 .drawer__none .card__name { font-weight: 400; padding-right: 0; }
+/* 물건이 세 칸 이상이면: 물건 칸은 그림만, 짚은 물건의 접수 카드 한 장을 오른쪽에 펼친다 */
+.drawer__cell { position: relative; flex: 0 1 80px; min-width: 52px; justify-content: center; padding: 0; }
+.drawer__cell .icon { max-width: 100%; }
+.drawer__cell[data-on='true'] { border-image-source: var(--fr-tiny-hover); }
+.drawer__cell .card__key { position: absolute; left: 4px; top: 2px; }
+.drawer--tray .drawer__gone { width: 76px; gap: 2px; }
+.drawer--tray .drawer__hole { width: 48px; height: 32px; margin-bottom: 2px; }
+.drawer__open { flex: 1 0 168px; min-width: 0; display: flex; align-items: flex-start; }
+.drawer__open .kept-card { flex: 1; }
 .drawer__empty { align-self: center; margin: 0 auto; }
 
 /* 태그 떼기: 물건을 누르고 있는 동안 칸이 찬다 */
@@ -397,6 +406,8 @@ div.drawer__item:active { transform: none; }
 .act__cell.is-on { background: var(--color-trim); }
 
 /* 정산: 밤 정산 줄. 정가로 판 건은 줄이 빨갛게 칠해진다(설명은 없다) */
+.ledger[data-many='true'] .night-row { padding: 0 6px; margin-bottom: 2px; }
+.ledger[data-many='true'] .night-row__icon { width: 36px; height: 36px; }
 .night-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; margin-bottom: 4px; border-bottom: 1px dotted var(--stone); }
 .night-row__icon { flex: none; width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; }
 .night-row__text { flex: 1; min-width: 0; }

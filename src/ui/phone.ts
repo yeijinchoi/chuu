@@ -764,14 +764,15 @@ export class Phone {
     if (folder === 'rules') {
       const out: NoteItem[] = [];
       const fresh = this.dawnNew;
-      if (s.dawnRules >= 2) out.push({ id: 'dawn2', title: t('phone.rulesDawn2'), lines: STORY.dawnNote2.rules, day: 2, shift: 'dawn', at: '18:00', fresh });
+      if (s.dawnRules >= 3) out.push({ id: 'dawn3', title: t('phone.rulesDawn2'), lines: STORY.dawnNote3.rules, day: 3, shift: 'dawn', at: '18:00', fresh });
+      if (s.dawnRules >= 2) out.push({ id: 'dawn2', title: t('phone.rulesDawn2'), lines: STORY.dawnNote2.rules, day: 2, shift: 'dawn', at: '18:00', fresh: fresh && s.dawnRules === 2 });
       if (s.dawnRules) out.push({ id: 'dawn', title: t('phone.rulesDawn'), lines: STORY.dawnNote.rules, day: 1, shift: 'dawn', at: '18:00', fresh: fresh && s.dawnRules === 1 });
       out.push({ id: 'afternoon', title: t('phone.rulesAfternoon'), lines: STORY.note.rules, day: 1, shift: 'afternoon', at: '12:30' });
       return out;
     }
     return [...s.tips].reverse().map((n) => {
       const text = t(`tips.${n.id}`);
-      return { id: n.id, title: t(`tipNames.${n.id}`), lines: text.split(/(?<=[.?!]) /).map((x) => ({ n: 0, text: x })), day: n.day, shift: ['night', 'drawer', 'deal', 'report', 'pack', 'hold'].includes(n.id) ? 'dawn' : 'afternoon', at: n.at };
+      return { id: n.id, title: t(`tipNames.${n.id}`), lines: text.split(/(?<=[.?!]) /).map((x) => ({ n: 0, text: x })), day: n.day, shift: ['night', 'drawer', 'deal', 'report', 'pack', 'hold', 'lastHold', 'door'].includes(n.id) ? 'dawn' : 'afternoon', at: n.at };
     });
   }
 

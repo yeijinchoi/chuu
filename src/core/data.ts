@@ -29,6 +29,10 @@ export interface DayDef extends PersonDef {
   gift?: { ask: Lines; yes: Lines };
   addon?: Record<'cloth' | 'case', { price: number; ask: Lines; yes: Lines; no: Lines }>;
   paid: Lines;
+  /** 산 물건을 하루 맡기고 간다. 접수가 아니라서 카드도 서랍 칸도 없다 */
+  overnight?: Lines;
+  /** 어제 산 물건을 찾으러 온 날. handed: 다른 직원이 응대했던 손님이면 그 직원이 건넨다 */
+  pickup?: { time: string; enter: Lines; leave: Lines; handed: Lines };
   keep?: { item: KeptId; ask: Lines; why: Lines; after: Lines; lookAfter: string; card: CardText };
   regular?: { yes: Lines; no: Lines };
   /** VIP가 되어 문자를 받고 다시 온 날 (docs/SCRIPT_V2_REVISIT.md §6). 접수(keep)는 이날 열린다 */
@@ -46,10 +50,18 @@ export interface NightDef extends PersonDef {
   /** 숨기고 팔기 전에 한 번 더 묻는다 */
   confirm?: boolean;
   sfx: string;
+  greetRule?: Partial<Record<string, number>>;
   probeRule: Partial<Record<string, number>>;
   drawer: { right: Lines; wrong: Partial<Record<KeptId, Lines>>; none: Lines };
   fit: { offer: Lines; hand: Lines };
   fitRule: Partial<Record<string, number>>;
+  /** 사연을 들었을 때만: 카드의 이야기를 읽어 준다. 결과는 바뀌지 않는다 */
+  talk?: Lines;
+  /** 상자를 미리 폈을 때의 반응과 수칙 */
+  pack?: Partial<Record<string, Lines>>;
+  packRule?: Partial<Record<string, number>>;
+  /** 밤손님이 많아 문밖에서 만나는 밤 */
+  door?: { enter: Lines; tell: Lines; back: Lines };
   tell: Lines; tellEmpty: Lines; tellAfter: Lines; hide: Lines; back: Lines;
   /** 말하고 판 손님이 나간 뒤 */
   gone?: Lines;
@@ -73,9 +85,9 @@ export const productById = (id: string): Product => {
 export const STORY = story;
 export const TEMPLATES = templates as { id: TemplateId; name: string; text: string }[];
 /** 날마다 처음 오는 손님 */
-export const DAY_PEOPLE: Record<1 | 2, DayPerson[]> = { 1: ['hanyeoreum', 'kang', 'jin'], 2: ['oh', 'yoon', 'park'] };
+export const DAY_PEOPLE: Record<1 | 2 | 3, DayPerson[]> = { 1: ['hanyeoreum', 'kang', 'jin'], 2: ['oh', 'yoon', 'park'], 3: ['cha', 'song', 'do'] };
 export const NIGHT_PEOPLE: NightPerson[] = ['baek', 'marsh'];
 /** 맡은 물건을 찾아오는 밤손님 */
-export const SEEKER: Partial<Record<KeptId, NightPerson>> = { gloves: 'baek', necklace: 'marsh', tie: 'heosu' };
+export const SEEKER: Partial<Record<KeptId, NightPerson>> = { gloves: 'baek', necklace: 'marsh', tie: 'heosu', pajama: 'sleeper', coat: 'faceless', watch: 'corner' };
 /** 업무폰 명부에 처음부터 있는 손님. 한여름은 매장이 처음이라 응대가 끝난 뒤에 오른다 */
 export const FIRST_CONTACTS: DayPerson[] = ['jin'];
