@@ -283,7 +283,26 @@ describe('3일차', () => {
     expect(textable(play(ALL3, 'd3.texting').g.state)).toEqual(['oh', 'yoon', 'park']);
     const c = clocks(ALL3, 'd3.note.dawn');
     expect(c).toEqual([...c].sort());
-    expect(s3(ALL3).cards.filter((x) => x.day === 3).map((x) => x.item)).toEqual(['watch', 'pajama', 'coat']);
+    expect(s3(ALL3).cards.filter((x) => x.day === 3).map((x) => x.item)).toEqual(['pajama', 'coat', 'watch']);
+  });
+  it('낮에는 다시 온 손님이 처음 만난 차례대로 먼저, 새 손님이 그다음이고, 밤도 맡긴 차례를 따른다', () => {
+    // 새 날이 시작된 뒤 들어온 손님. 아침에 잠깐 들르는 진영숙은 뺀다
+    const order = (pick: Record<string, string | string[]>, until: string): string[] => {
+      const { events } = play(pick, until);
+      return events.slice(events.map((e) => e.type).lastIndexOf('day')).flatMap((e) => (e.type === 'enter' && e.id !== 'jin' ? [e.id] : []));
+    };
+    expect(order(ALL3, 'd2.note.dawn')).toEqual(['kang', 'oh', 'yoon', 'park']);
+    expect(order(ALL3, 'd3.note.dawn')).toEqual(['oh', 'yoon', 'park', 'cha', 'song', 'do']);
+    expect(s3(ALL3).deals.filter((d) => d.day === 3).map((d) => d.who)).toEqual(['sleeper', 'faceless', 'corner']);
+  });
+  it('손님이 오는 순서가 달랐던 옛 기록도 끝까지 이어진다', () => {
+    const save = play(ALL3, 3).g.save();
+    const at = (id: string): number => save.log.findIndex(([x]) => x === id);
+    const visits = save.log.slice(at('oh.small'), at('d3.note.dawn'));
+    const split = visits.findIndex(([x]) => x.startsWith('cha.'));
+    const old = [...save.log.slice(0, at('oh.small')), ...visits.slice(split), ...visits.slice(0, split), ...save.log.slice(at('d3.note.dawn'))];
+    expect(Session.resume({ ...save, log: old }).state.sales).toEqual(play(ALL3, 3).g.state.sales);
+    expect(Session.resume({ ...save, log: old }).log.length).toBe(save.log.length);
   });
   it('싫어하는 문자를 받은 손님은 오지 않는다', () => {
     expect(s3({ ...ALL3, 'd3.texting': ['oh:private', 'yoon:greeting', 'park:arrival', 'finish'] }).cards.filter((x) => x.day === 3)).toEqual([]);
@@ -315,8 +334,8 @@ describe('3일차', () => {
     expect(rude(s3({ ...ALL3, 'cha.probe1': 'budget', 'do.probe1': 'budget', 'song.probe1': 'budget' }))).toEqual(['song']);
   });
   it('수칙 13·4·11: 재촉하거나 상자를 잘못 꺼내면 위반이다', () => {
-    expect(rules(s3({ ...ALL3, 'sleeper.greet': 'direct', 'faceless.pack': 'gold', 'corner.pack': 'red', 'd3.reply0444': 'send' }))).toEqual([11, 13, 4, 3]);
-    expect(rules(s3({ ...ALL3, 'faceless.pack': 'none', 'corner.pack': 'gold' }))).toEqual([11, 4]);
+    expect(rules(s3({ ...ALL3, 'sleeper.greet': 'direct', 'faceless.pack': 'gold', 'corner.pack': 'red', 'd3.reply0444': 'send' }))).toEqual([13, 4, 11, 3]);
+    expect(rules(s3({ ...ALL3, 'faceless.pack': 'none', 'corner.pack': 'gold' }))).toEqual([4, 11]);
     expect(rules(s3({ ...ALL3, 'faceless.pack': 'red', 'corner.pack': 'none' }))).toEqual([]);
   });
   it('사연을 들었을 때만 아이에게 카드를 읽어 줄 수 있고 결과는 같다', () => {
@@ -342,10 +361,10 @@ describe('3일차', () => {
   it('다섯 번째부터는 문밖에서 만나고, 말하고 팔거나 돌려보내는 것만 된다', () => {
     const FULL = { ...ALL3, 'baek.deal': 'hide', 'marsh.deal': 'hide', 'baek.again': 'hold', 'marsh.again': 'hold', 'heosu.deal': 'hide' };
     const log = ids(FULL);
-    expect(log.filter((id) => id.endsWith('.door'))).toEqual(['sleeper.door', 'faceless.door']);
-    expect(play(FULL, 'faceless.door').g.state).toMatchObject({ clock: '04:38', visitor: { outside: true } });
-    expect(() => play({ ...FULL, 'sleeper.door': 'hold' }, 3)).toThrow();
-    expect(() => play({ ...FULL, 'sleeper.door': 'hide' }, 3)).toThrow();
+    expect(log.filter((id) => id.endsWith('.door'))).toEqual(['faceless.door', 'corner.door']);
+    expect(play(FULL, 'corner.door').g.state).toMatchObject({ clock: '04:38', visitor: { outside: true } });
+    expect(() => play({ ...FULL, 'corner.door': 'hold' }, 3)).toThrow();
+    expect(() => play({ ...FULL, 'corner.door': 'hide' }, 3)).toThrow();
   });
   it('반품 때문에 이틀 이어 못 채우면 새벽 근무에서 빠지고, 다음 날 아침에 문자가 오지 않는다', () => {
     const pick = { ...MET, ...TIE2, 'marsh.deal': 'hide', 'heosu.deal': 'hide', 'd3.texting': ['oh:arrival', 'yoon:private', 'finish'], 'oh.small': 'case', 'yoon.small': 'cloth' };

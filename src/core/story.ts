@@ -45,7 +45,7 @@ function* day1(s: State): Flow {
   yield* say(s, STORY.night);
 }
 
-/** 2일차부터의 하루: 문자 영업 → 낮손님(처음 온 손님·다시 온 VIP·물건을 찾으러 온 손님) → 새벽 → 정산 */
+/** 2일차부터의 하루: 문자 영업 → 다시 온 손님(처음 만난 차례) → 새 손님 → 새벽(맡긴 차례) → 정산. 차례는 people.json의 시각이 정한다 */
 function* nextDay(s: State, n: 2 | 3, page: NotePage, text: string): Flow {
   const d = `d${n}.`;
   // 다시 부를 VIP가 없으면 문자 영업은 건너뛴다

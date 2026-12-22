@@ -231,6 +231,10 @@
     "n": 1,
     "fps": 10
   },
+  "door_corner": {
+    "n": 1,
+    "fps": 10
+  },
   "box_pajama": {
     "n": 1,
     "fps": 10

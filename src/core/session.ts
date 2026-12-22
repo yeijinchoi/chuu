@@ -75,12 +75,14 @@ export class Session {
   static resume(save: SaveV2): Session {
     const g = new Session(save.name, save.seed);
     g.begin();
-    for (let i = 0; i < save.log.length && g.ask; i++) {
+    // 손님이 오는 순서가 바뀌어도 기록이 이어지게, 자리가 아니라 물음 id로 찾는다. 한 번 쓴 답은 다시 쓰지 않는다
+    const used = new Set<number>();
+    while (g.ask) {
       const ask = g.ask;
-      const j = save.log.findIndex(([id, a], k) => k >= i && id === ask.id && valid(g.state, ask, a));
+      const j = save.log.findIndex(([id, a], k) => !used.has(k) && id === ask.id && valid(g.state, ask, a));
       if (j < 0) break;
+      used.add(j);
       g.answer((save.log[j] as [string, string])[1]);
-      i = j;
     }
     return g;
   }

@@ -37,7 +37,7 @@ const NIGHT_CUTS: Record<NightPerson, NightCues & { again?: NightCues }> = {
 };
 const DEAL_MENU: Partial<Record<KeptId, string>> = { gloves: 'dealGloves', necklace: 'dealNecklace', tie: 'dealTie', pajama: 'dealPajama', coat: 'dealCoat', watch: 'dealWatch' };
 /** 문밖에 서 있는 손님 */
-const DOOR_CUTS: Partial<Record<NightPerson, CutId>> = { sleeper: 'door_sleeper', faceless: 'door_faceless', heosu: 'door_heosu' };
+const DOOR_CUTS: Partial<Record<NightPerson, CutId>> = { sleeper: 'door_sleeper', faceless: 'door_faceless', heosu: 'door_heosu', corner: 'door_corner' };
 
 // ---------------------------------------------------------------- 마감
 

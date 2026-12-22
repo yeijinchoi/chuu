@@ -51,11 +51,11 @@ describe('컷씬', () => {
   it('3일차: 접수와 새 밤손님의 컷씬', () => {
     const ALL = { 'jin.addon': 'case', 'd2.texting': ['kang:arrival', 'finish'], 'kang.small': 'case', 'd3.texting': ['oh:arrival', 'yoon:private', 'park:greeting', 'finish'] };
     const from = (pick: Record<string, string | string[]>): CutId[] => { const all = cutsOf({ ...ALL, ...pick }, 3); return all.slice(all.indexOf('pack_ledger') + 1); };
-    const day = ['ring_case', 'watch_show', 'park_wrist', 'pajama_show', 'oh_shoe', 'coat_show', 'yoon_album', 'corner_sniff'];
-    expect(from({ 'corner.deal': 'tell', 'sleeper.deal': 'tell', 'faceless.deal': 'tell' })).toEqual([...day, 'corner_take', 'hourglass', 'sleeper_hug', 'sleeper_hug', 'sugar_lump', 'faceless_list', 'faceless_box', 'gold_coins']);
+    const day = ['pajama_show', 'oh_shoe', 'coat_show', 'yoon_album', 'ring_case', 'watch_show', 'park_wrist', 'sleeper_hug'];
+    expect(from({ 'corner.deal': 'tell', 'sleeper.deal': 'tell', 'faceless.deal': 'tell' })).toEqual([...day, 'sleeper_hug', 'sugar_lump', 'faceless_list', 'faceless_box', 'gold_coins', 'corner_sniff', 'corner_take', 'hourglass']);
     expect(from({ 'corner.pack': 'red', 'corner.deal': 'hide', 'sleeper.deal': 'hide', 'faceless.pack': 'gold', 'faceless.deal': 'hide' }))
-      .toEqual([...day, 'corner_fold', 'corner_take', 'sleeper_hug', 'sleeper_feel', 'faceless_list', 'faceless_hair', 'faceless_air', 'faceless_box', 'box_watch', 'box_pajama']); // 상자는 두 개까지 열어 보이고 나머지는 영수증으로
-    expect(from({ 'sleeper.deal': 'hold' })).toEqual([...day, 'corner_sit', 'sleeper_hug', 'sleeper_sit', 'faceless_list', 'faceless_paper']);
+      .toEqual([...day, 'sleeper_feel', 'faceless_list', 'faceless_hair', 'faceless_air', 'faceless_box', 'corner_sniff', 'corner_fold', 'corner_take', 'box_pajama', 'box_coat']); // 상자는 두 개까지 열어 보이고 나머지는 영수증으로
+    expect(from({ 'sleeper.deal': 'hold' })).toEqual([...day, 'sleeper_sit', 'faceless_list', 'faceless_paper', 'corner_sniff', 'corner_sit']);
   });
   it('컷씬 속 사람은 그 순간의 스탠딩과 같은 단계로 어두워지고 물건 색은 남는다', () => {
     for (const k of ['paper', 'bone', 'ash', 'skin-c', 'skin-a'] as const) for (const m of ['calm', 'uneasy', 'dread'] as const) expect(cutKey(k, m), `${k} ${m}`).toBe(k === 'ash' && m === 'dread' ? 'stone' : resolveKey(k, m));

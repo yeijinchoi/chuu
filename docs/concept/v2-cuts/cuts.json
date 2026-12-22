@@ -55,6 +55,7 @@
   "hourglass": {"src": "hourglass", "to": 0.1},
   "door_sleeper": {"src": "door_sleeper", "to": 0.1},
   "door_heosu": {"src": "door_heosu", "to": 0.1},
+  "door_corner": {"src": "door_corner", "to": 0.1},
   "box_pajama": {"src": "box_pajama", "to": 0.1},
   "box_watch": {"src": "box_watch", "to": 0.1},
   "faceless_air": {"src": "faceless_air", "to": 0.1, "rose": 8, "mute": true},

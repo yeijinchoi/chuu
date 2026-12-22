@@ -100,7 +100,7 @@ export const CUTS = [
   'sleeper_hug', 'sleeper_feel', 'sleeper_sit', 'sugar_lump',
   'faceless_list', 'faceless_hair', 'faceless_box', 'faceless_air', 'faceless_paper', 'gold_coins',
   'corner_sniff', 'corner_fold', 'corner_take', 'corner_sit', 'hourglass',
-  'door_sleeper', 'door_faceless', 'door_heosu', 'box_pajama', 'box_coat', 'box_watch',
+  'door_sleeper', 'door_faceless', 'door_heosu', 'door_corner', 'box_pajama', 'box_coat', 'box_watch',
 ] as const;
 export type CutId = (typeof CUTS)[number];
 

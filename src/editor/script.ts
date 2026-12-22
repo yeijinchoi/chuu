@@ -54,7 +54,7 @@ export function buildScript(data: DataSet, leaves: readonly Leaf[]): { chapters:
         ...morning('box', 'boxThought', 'firstReturn', 'handover', 'hanyeoreum', 'jin'), ...returned('gloves', 'necklace'),
       ] },
       { key: 'texting2', title: '문자 영업', sub: 'VIP가 된 손님을 다시 부른다', lines: take('people', ['kang', 'contact'], '', 'text') },
-      person('oh'), person('yoon'), later('kang', '문자를 받고 다시 온 날'), person('park'),
+      later('kang', '문자를 받고 다시 온 날'), person('oh'), person('yoon'), person('park'),
       { key: 'dawn2', title: '18:00 영업 종료 · 새벽 근무 수칙 (추가)', lines: take('story', ['dawnNote2'], '쪽지(로즈)', 'note') },
       later('baek', '장갑을 숨겨 판 다음 밤'), later('marsh', '목걸이를 숨겨 판 다음 밤'),
       { ...person('heosu'), sub: '강도윤이 넥타이를 맡긴 밤에만 온다' },
@@ -64,7 +64,8 @@ export function buildScript(data: DataSet, leaves: readonly Leaf[]): { chapters:
     { key: 'day3', title: '3일차', scenes: [
       { key: 'morning3', title: '사흘째 아침', sub: '어젯밤에 고른 것에 따라 갈린다. 포장 장부는 늘 나온다', lines: [...morning('kang'), ...returned('tie'), ...take('story', ['packLedger'])] },
       { key: 'texting3', title: '문자 영업', sub: 'VIP가 된 손님을 다시 부른다', lines: ['oh', 'yoon', 'park'].flatMap((id) => take('people', [id, 'contact'], '', 'text')) },
-      later('park', '반지를 찾으러 온 날 · 문자를 받고 다시 온 날'), person('cha'), later('oh', '문자를 받고 다시 온 날'), person('song'), later('yoon', '문자를 받고 다시 온 날'), person('do'),
+      later('oh', '문자를 받고 다시 온 날'), later('yoon', '문자를 받고 다시 온 날'), later('park', '반지를 찾으러 온 날 · 문자를 받고 다시 온 날'),
+      person('cha'), person('song'), person('do'),
       { key: 'dawn3', title: '18:00 영업 종료 · 새벽 근무 수칙 (추가)', lines: take('story', ['dawnNote3'], '쪽지(로즈)', 'note') },
       later('heosu', '넥타이를 숨겨 판 다음 밤 · 문밖에서 만난 밤'),
       { ...person('sleeper'), sub: '오미란이 잠옷을 맡긴 밤에만 온다' }, { ...person('faceless'), sub: '윤재희가 코트를 맡긴 밤에만 온다' }, { ...person('corner'), sub: '박정호가 시계를 맡긴 밤에만 온다' },
