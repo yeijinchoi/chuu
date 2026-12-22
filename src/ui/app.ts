@@ -107,7 +107,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     const id = session?.state.cut ?? null;
     if (id) serveNotif.hide();
     stage.stage.classList.toggle('has-cut', id !== null);
-    cutscene.show(id);
+    cutscene.show(id, baseMood());
   };
 
   /** 토스트는 한 번에 하나: 새것이 옛것을 바꾼다 */

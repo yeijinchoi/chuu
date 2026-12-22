@@ -123,6 +123,19 @@ export function resolveKey(key: PaletteKey, mood: Mood = 'calm', drained?: Reado
   }
 }
 
+/**
+ * 컷씬 속 사람을 그 순간의 스탠딩과 같은 톤으로 맞춘다. 밝은 회색과 살색만 낮추고,
+ * 이미 새벽 밝기로 만든 벽·카운터와 물건의 색(황동·장미·물빛)은 그대로 둔다.
+ */
+const CUT_DIM: readonly Partial<Record<PaletteKey, PaletteKey>>[] = [
+  { paper: 'bone', bone: 'ash', ash: 'mist', mist: 'stone', 'skin-c': 'skin-a', 'skin-a': 'skin-b' },
+  { paper: 'ash', bone: 'mist', ash: 'stone', mist: 'stone', 'skin-c': 'skin-b', 'skin-a': 'mist', 'skin-b': 'stone' },
+];
+export function cutKey(key: PaletteKey, mood: Mood): PaletteKey {
+  if (mood === 'calm') return key;
+  return CUT_DIM[mood === 'uneasy' ? 0 : 1]?.[key] ?? key;
+}
+
 export function resolve(key: PaletteKey, mood: Mood = 'calm'): string {
   return PALETTE[resolveKey(key, mood)];
 }

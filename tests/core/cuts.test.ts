@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Session } from '../../src/core/session';
 import { CUTS, type CutId } from '../../src/core/types';
 import META from '../../src/render/cuts.json';
+import { cutKey, resolveKey } from '../../src/render/palette';
 import { CUT_H, CUT_W, frameAt } from '../../src/ui/cutscene';
 import { play } from './helpers';
 
@@ -35,6 +36,11 @@ describe('컷씬', () => {
     expect(cutsOf({ 'baek.fit': 'offer', 'baek.deal': 'hide', 'marsh.deal': 'hide' })).toEqual([...day, 'baek_tag', 'baek_frost', 'baek_pause', 'frost_vial', 'marsh_pearl', 'marsh_feel', 'bangle', 'box_gloves', 'box_necklace']);
     expect(cutsOf({ 'baek.deal': 'back', 'marsh.deal': 'back' })).toEqual([...day, 'baek_tag', 'baek_sweep', 'marsh_pearl', 'marsh_card', 'jin_pearl', 'jin_wrap']);
     expect(cutsOf({ 'baek.deal': 'back', 'marsh.deal': 'hide' }).slice(-1)).toEqual(['box_necklace']);
+  });
+  it('컷씬 속 사람은 그 순간의 스탠딩과 같은 단계로 어두워지고 물건 색은 남는다', () => {
+    for (const k of ['paper', 'bone', 'ash', 'skin-c', 'skin-a'] as const) for (const m of ['calm', 'uneasy', 'dread'] as const) expect(cutKey(k, m), `${k} ${m}`).toBe(k === 'ash' && m === 'dread' ? 'stone' : resolveKey(k, m));
+    expect(cutKey('brass', 'dread')).toBe('brass');
+    expect(cutKey('oxm', 'dread')).toBe('oxm');
   });
   it('되풀이하지 않는 컷씬은 끝 장에서 멈춘다', () => {
     expect([0, 3, 9].map((k) => frameAt({ n: 4, fps: 10 }, k))).toEqual([0, 3, 3]);

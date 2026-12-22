@@ -1,5 +1,6 @@
 import type { CutId } from '../core/types';
 import META from '../render/cuts.json';
+import { type Mood, PALETTE, type PaletteKey, cutKey } from '../render/palette';
 import { el } from './dom';
 
 /** 컷씬 한 장의 크기(도트). 데스크톱에서는 장면과 같은 2배로 보인다 */
@@ -16,6 +17,30 @@ export function frameAt(c: Cut, k: number): number {
   if (c.loop === 'again') return k % c.n;
   if (c.loop === 'sway') { const p = Math.max(1, c.n * 2 - 2); const i = k % p; return i < c.n ? i : p - i; }
   return c.n - 1;
+}
+
+const rgb = (k: PaletteKey): number => parseInt(PALETTE[k].slice(1), 16);
+
+/** 시트를 그 순간의 스탠딩과 같은 톤으로 바꾼다. 시트에는 팔레트 색만 있다 */
+function tint(img: HTMLImageElement, mood: Mood): CanvasImageSource {
+  const swap = new Map<number, number>();
+  for (const k of Object.keys(PALETTE) as PaletteKey[]) { const to = cutKey(k, mood); if (to !== k) swap.set(rgb(k), rgb(to)); }
+  if (!swap.size) return img;
+  const cv = document.createElement('canvas');
+  cv.width = img.naturalWidth;
+  cv.height = img.naturalHeight;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  if (!g) return img;
+  g.drawImage(img, 0, 0);
+  const data = g.getImageData(0, 0, cv.width, cv.height);
+  const px = data.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const to = swap.get(((px[i] ?? 0) << 16) | ((px[i + 1] ?? 0) << 8) | (px[i + 2] ?? 0));
+    if (to === undefined) continue;
+    px[i] = to >> 16; px[i + 1] = (to >> 8) & 255; px[i + 2] = to & 255;
+  }
+  g.putImageData(data, 0, 0);
+  return cv;
 }
 
 /**
@@ -56,13 +81,13 @@ export class Cutscene {
     return img;
   }
 
-  show(id: CutId | null): void {
+  show(id: CutId | null, mood: Mood = 'calm'): void {
     if (id === this.id) return;
     this.id = id;
     window.clearTimeout(this.timer);
     if (!id) { this.close(); return; }
     const img = this.sheet(id);
-    const open = (): void => { if (this.id === id) this.play(id, img); };
+    const open = (): void => { if (this.id === id) this.play(id, tint(img, mood)); };
     if (img.complete && img.naturalWidth > 0) open(); else img.addEventListener('load', open, { once: true });
   }
 
@@ -72,7 +97,7 @@ export class Cutscene {
     this.timer = window.setTimeout(() => { this.root.hidden = true; this.root.classList.remove('is-closing'); }, this.reduced ? 0 : CLOSE_MS);
   }
 
-  private play(id: CutId, img: HTMLImageElement): void {
+  private play(id: CutId, img: CanvasImageSource): void {
     const c = CUTS[id];
     if (!c) return;
     this.fit();
