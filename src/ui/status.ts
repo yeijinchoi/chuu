@@ -21,8 +21,8 @@ export const man = (n: number): string => `${Math.round(n / 10000).toLocaleStrin
 /** 새벽인데 아직 오늘 목표에 모자라다 */
 export const isShort = (s: Readonly<State>): boolean => s.shift === 'dawn' && total(s) < s.target;
 
-/** 폰 배터리에 보일 값: 평소에는 평정심이고, 충전 단자가 문제인 일요일에는 진짜 배터리다 */
-export const charge = (s: Readonly<State>): number => s.power ?? s.calm;
+/** 폰 배터리에 보일 값: 평소에는 평정심이고, 충전 단자가 문제인 일요일에는 진짜 배터리다. 토요일에는 한 칸 덜 찬 것으로 보인다 (평정심은 그대로) */
+export const charge = (s: Readonly<State>): number => s.power ?? (s.day === 6 ? Math.max(0, s.calm - 10) : s.calm);
 /** 업무폰을 돌려준 뒤다 */
 export const phoneGone = (s: Readonly<State>): boolean => s.excludedOn !== null && s.day > s.excludedOn;
 /** 폰 화면에서 볼 것이 없다: 꺼졌거나 돌려줬다 */

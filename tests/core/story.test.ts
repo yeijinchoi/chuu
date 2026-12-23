@@ -4,7 +4,7 @@ import { coming, textable } from '../../src/core/afternoon';
 import { guests } from '../../src/core/dawn';
 import { remark } from '../../src/core/story';
 import { Session, readSave, valid, writeSave } from '../../src/core/session';
-import { STORY, dayDef, nightDef } from '../../src/core/data';
+import { DUSK, EMPTY_THING, STORY, dayDef, nightDef } from '../../src/core/data';
 import type { GameEvent, State } from '../../src/core/types';
 import { OLD, answers, play } from './helpers';
 
@@ -480,8 +480,13 @@ describe('4일차', () => {
     expect(end({})).toMatchObject({ photos: ['cape_back', 'box_empty'], visit: ['do'] });
     const told = end({ 'colour.deal': 'tell', 'actor.deal': 'tell', 'rain.deal': 'tell' });
     expect(told).toMatchObject({ photos: ['cape_tell', 'box_empty'], visit: [] });
-    expect(told.lines).toContain('도민혁의 왼쪽 어깨는 말라 있다');
-    expect(end({ 'colour.deal': 'hold', 'actor.deal': 'hide', 'rain.deal': 'hide' })).toMatchObject({ photos: [], visit: [] });
+    const forget = STORY.morning.do.forget[0]!.slice(2);
+    expect(told.lines).toContain(STORY.morning.do.tell[0]!.slice(2));
+    expect(told.lines).toContain(forget);
+    const hid = end({ 'colour.deal': 'hold', 'actor.deal': 'hide', 'rain.deal': 'hide' });
+    expect(hid).toMatchObject({ photos: [], visit: [] });
+    expect(hid.lines).toContain(forget); // 숨겨 팔아도 도민혁은 우산을 잊는다
+    expect(end({}).lines).not.toContain(forget);
   });
   it('4일차에 새벽 근무에서 빠지면 문자 네 줄이 남아 있고, 남은 날은 낮만 지나간다', () => {
     const pick = { ...TO3, 'heosu.deal': 'hide', 'd3.texting': ['oh:arrival', 'yoon:private', 'finish'], 'oh.small': 'case', 'sleeper.deal': 'hide', 'd4.texting': ['cha:arrival', 'finish'], 'cha.small': 'case' };
@@ -772,6 +777,27 @@ describe('6일차', () => {
     const { g, events } = play(pick, 'end', OLD);
     expect([g.state.blamed.slice(-2), g.state.excluded, g.state.day]).toEqual([[5, 6], true, 7]);
     expect(events.some((e) => e.type === 'line' && e.line.text.includes('04:44 문자 여섯 줄'))).toBe(true);
+  });
+});
+
+describe('밤이 되는 순서', () => {
+  const DUSK_DAYS = [2, 3, 4, 5, 6, 7] as const;
+  const text = (e: GameEvent[]): string => e.flatMap((x) => (x.type === 'line' ? [x.line.text] : [])).join('\n');
+  it('셔터를 내리는 줄은 2일차부터 날마다 다르고, 6일차에는 저녁 문자 다음에 나온다', () => {
+    const { events } = play({}, 'd7.report');
+    const lines = text(events).split('\n');
+    const all = DUSK_DAYS.map((d) => DUSK[d]![0]!.slice(2));
+    expect(new Set(all).size).toBe(6);
+    expect(lines.filter((l) => all.includes(l))).toEqual(all);
+  });
+  it('아무도 오지 않는 밤마다 달라진 것이 하나씩 다르다', () => {
+    const none = play({ 'baek.deal': 'back', 'marsh.deal': 'back', 'd2.texting': 'finish' }, 'd3.report');
+    const lines = text(none.events).split('\n');
+    expect(lines.filter((l) => DUSK_DAYS.some((d) => EMPTY_THING[d]?.[0]?.slice(2) === l))).toEqual([EMPTY_THING[2]![0]!.slice(2), EMPTY_THING[3]![0]!.slice(2)]);
+  });
+  it('걸치고 온 손님을 미룰 때는 서랍이라고 하지 않는다', () => {
+    const a = play({ 'baek.deal': 'hide' }, 'baek.again').g.ask;
+    expect(a?.kind === 'choice' && a.options.find((o) => o.id === 'hold')).toMatchObject({ menu: 'worn' });
   });
 });
 

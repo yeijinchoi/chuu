@@ -1,4 +1,4 @@
-import { SEEKER, STORY, keptDef, nightDef, type NightDef } from './data';
+import { EMPTY_THING, SEEKER, STORY, dawnPage, keptDef, nightDef, type NightDef } from './data';
 import { ask, choose, clock, deepen, enter, guide, leave, look, message, opts, probing, say, scene, step, tip, violate, type Cues } from './parts';
 import { HOLD_MAX, INSIDE, NIGHT_TIMES, SUNDAY } from './rules';
 import type { CutId, Flow, KeptCard, KeptId, NightPerson, NotePage, Option, Outcome, Probe, State } from './types';
@@ -106,7 +106,7 @@ export function* closing(s: State, lines: readonly string[], noteId: string, pag
   s.shift = 'dawn';
   yield page ? { type: 'shutter', down: true } : { type: 'shutter', down: true, quiet: true };
   if (page) {
-    s.dawnRules = page === 'dawn' ? 1 : Number(page.slice(4));
+    s.dawnRules = dawnPage(page);
     yield* ask({ id: noteId, kind: 'note', page });
   }
   s.bookOpen = true;
@@ -355,7 +355,7 @@ export function* nightAgain(s: State, id: NightPerson, at: string, pre = ''): Fl
   yield* arrive(s, id, at, a.sprite, true);
   yield* say(s, a.enter, cuts.enter);
   yield* scene(s, { slip: p.wants });
-  const d = (yield* choose(`${pre}${id}.again`, DEAL_MENU[p.wants] as string, [{ id: 'tell' }, { id: 'hide', why: 'hidden' }, { id: 'back' }, ...(yield* holdOption(s, p.wants))])) as 'tell' | 'back' | 'hold';
+  const d = (yield* choose(`${pre}${id}.again`, DEAL_MENU[p.wants] as string, [{ id: 'tell' }, { id: 'hide', why: 'hidden' }, { id: 'back' }, ...(yield* holdOption(s, p.wants)).map((o) => ({ ...o, menu: 'worn' }))])) as 'tell' | 'back' | 'hold';
   record(s, id, p.wants, d);
   if (d === 'hold') yield* deepen(s);
   if (d === 'tell') s.ledger.push({ who: id, label: a.pay.label });
@@ -383,7 +383,7 @@ function* nightOutside(s: State, id: NightPerson, at: string, pre: string, again
   yield* say(s, a?.enter ?? p.door?.enter ?? p.enter, cut ? { 0: cut, 1: cut } : {});
   yield* tip(s, 'door');
   yield* scene(s, { slip: p.wants });
-  const d = (yield* choose(`${pre}${id}.door`, DEAL_MENU[p.wants] as string, [{ id: 'tell' }, { id: 'hide', why: 'door' }, { id: 'back' }, { id: 'hold', why: s.day === 7 ? 'lastDay' : 'door' }])) as 'tell' | 'back';
+  const d = (yield* choose(`${pre}${id}.door`, DEAL_MENU[p.wants] as string, [{ id: 'tell' }, { id: 'hide', why: 'door' }, { id: 'back' }, { id: 'hold', why: s.day === 7 ? 'lastDay' : 'door', ...(a ? { menu: 'worn' } : {}) }])) as 'tell' | 'back';
   record(s, id, p.wants, d);
   if (d === 'tell' && p.pay) s.ledger.push({ who: id, label: p.pay.label });
   yield* say(s, door?.[d] ?? p[d]);
@@ -398,6 +398,7 @@ export function* emptyNight(s: State): Flow {
   yield* say(s, STORY.emptyNight.slice(s.drawer.length === 0 ? 0 : 1, 2));
   yield* scene(s, { breath: false });
   yield* say(s, STORY.emptyNight.slice(2));
+  yield* say(s, EMPTY_THING[s.day] ?? []); // 밤마다 달라진 것이 하나 있다
 }
 
 export function* at0444(s: State, id: string, text: string): Flow {

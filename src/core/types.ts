@@ -170,7 +170,7 @@ export type GameEvent =
   | { type: 'stage' } // 매장을 떠나 검은 화면으로
   | { type: 'sfx'; id: string };
 
-export interface Option { id: string; /** 고를 수 없는 이유 (strings choices.why.<키>) */ why?: string }
+export interface Option { id: string; /** 고를 수 없는 이유 (strings choices.why.<키>) */ why?: string; /** 이름을 다른 묶음에서 가져온다 (strings choices.<menu>.<id>) */ menu?: string }
 
 export type NotePage = 'manner' | 'dawn' | 'dawn2' | 'dawn3' | 'dawn4' | 'dawn5' | 'dawn6';
 

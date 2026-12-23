@@ -1,5 +1,5 @@
 import { textable, textedToday } from '../core/afternoon';
-import { DAY_PEOPLE, STORY, TEMPLATES, dayDef, personName, productById } from '../core/data';
+import { DAY_PEOPLE, STORY, TEMPLATES, dawnNote, dayDef, personName, productById } from '../core/data';
 import { total } from '../core/results';
 import type { Session } from '../core/session';
 import type { DayPerson, Message, PersonId, Shift, TemplateId } from '../core/types';
@@ -839,10 +839,9 @@ export class Phone {
     if (folder === 'rules') {
       const out: NoteItem[] = [];
       const fresh = this.dawnNew;
-      for (const [day, note] of [[6, STORY.dawnNote6], [5, STORY.dawnNote5], [4, STORY.dawnNote4], [3, STORY.dawnNote3], [2, STORY.dawnNote2]] as const) {
-        if (s.dawnRules >= day) out.push({ id: `dawn${day}`, title: t('phone.rulesDawn2'), lines: note.rules, day, shift: 'dawn', at: '18:00', fresh: fresh && s.dawnRules === day });
+      for (let n = s.dawnRules; n > 0; n--) {
+        out.push({ id: n > 1 ? `dawn${n}` : 'dawn', title: t(n > 1 ? 'phone.rulesDawn2' : 'phone.rulesDawn'), lines: dawnNote(n).rules, day: n, shift: 'dawn', at: '18:00', fresh: fresh && s.dawnRules === n });
       }
-      if (s.dawnRules) out.push({ id: 'dawn', title: t('phone.rulesDawn'), lines: STORY.dawnNote.rules, day: 1, shift: 'dawn', at: '18:00', fresh: fresh && s.dawnRules === 1 });
       out.push({ id: 'afternoon', title: t('phone.rulesAfternoon'), lines: STORY.note.rules, day: 1, shift: 'afternoon', at: '12:30' });
       return out;
     }

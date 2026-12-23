@@ -1,4 +1,4 @@
-import { DAY_PEOPLE, FIRST_CONTACTS, NIGHT_PEOPLE, STORY, dayDef, keptDef, nightDef } from './data';
+import { DAY_PEOPLE, DUSK, FIRST_CONTACTS, NIGHT_PEOPLE, STORY, dayDef, keptDef, nightDef } from './data';
 import { coming, dayVisit, handedOver, pickup, revisit, textable, texting } from './afternoon';
 import { at0444, closing, nightGuests, nightVisit } from './dawn';
 import { ask, choose, clock, enter, guide, leave, message, opts, power, say, scene, type Cues } from './parts';
@@ -61,6 +61,8 @@ function* day1(s: State): Flow {
  * 새벽 근무에서 빠진 뒤에는 업무폰도 새벽도 없이 낮만 지나간다 */
 function* nextDay(s: State, n: 2 | 3 | 4 | 5 | 6 | 7, page: NotePage | null, text: string): Flow {
   const d = `d${n}.`;
+  // 토요일: 다시 온 손님을 부를 수 있는 마지막 날이다. 폰 배터리도 한 칸 줄어 보인다 (ui/status.ts)
+  if (n === 6 && !s.excluded) yield* say(s, textable(s).length > 0 ? STORY.lastCall : STORY.lastCall.slice(0, 1));
   // 다시 부를 VIP가 없으면 문자 영업은 건너뛴다
   if (!s.excluded && textable(s).length > 0) yield* texting(s, `${d}texting`, n === 7 ? 'texting' : 'recall');
   if (s.power !== null) { yield* power(s, 0); yield* say(s, STORY.power.off); }
@@ -81,7 +83,7 @@ function* nextDay(s: State, n: 2 | 3 | 4 | 5 | 6 | 7, page: NotePage | null, tex
     yield* settle(s, `${d}report`);
     return;
   }
-  yield* closing(s, [], `${d}note.dawn`, page, evening(s));
+  yield* closing(s, [], `${d}note.dawn`, page, dusk(s));
   yield* nightGuests(s);
   yield* at0444(s, `${d}reply0444`, text);
   yield* settle(s, `${d}report`);
@@ -114,7 +116,7 @@ const BOX_CUTS: Partial<Record<KeptId, CutId>> = { gloves: 'box_gloves', necklac
 const RESULT_PHOTO: Partial<Record<KeptId, Record<'tell' | 'back', string>>> = { suitcase: { tell: 'jamie_one', back: 'jamie_two' }, key: { tell: 'ma_plan', back: 'ma_hand' }, glasses: { tell: 'yeom_tell', back: 'yeom_back' }, pot: { tell: 'bang_tell', back: '' }, earphone: { tell: 'noh_tell', back: 'noh_back' } };
 const boxCut = (item?: KeptId): Record<number, CutId> => { const c = item && BOX_CUTS[item]; return c ? { 0: c } : {}; };
 
-/** 어젯밤에 고른 것이 돌아온다: 반품 상자 → 인계 안내 → 문자 → 장면 하나 (docs/SCRIPT_V2_REVISIT.md §4) */
+/** 어젯밤에 고른 것이 돌아온다: 반품 상자 → 문자 → 장면 하나. 인계 안내는 반품이 있으면 상자 바로 뒤, 없으면 맨 뒤다 (docs/SCRIPT_V2_REVISIT.md §4) */
 function* morning(s: State, day: Day): Flow {
   const handover = reportOf(s).handover;
   const night = s.deals.filter((d) => d.day === s.day);
@@ -144,7 +146,7 @@ function* morning(s: State, day: Day): Flow {
       yield { type: 'clock' };
     }
   }
-  if (handover) yield* say(s, [`> ${m.handover}`]);
+  if (handover && back.length > 0) yield* say(s, [`> ${m.handover}`]);
 
   const h = closed('gloves');
   if (phone && (h === 'tell' || h === 'back')) {
@@ -174,10 +176,14 @@ function* morning(s: State, day: Day): Flow {
     yield* photo(`${p}photo.box`);
   }
 
+  const u = closed('umbrella');
+  if (u === 'tell') yield* say(s, m.do.tell);
+  // 우산을 팔면 도민혁은 우산을 잊는다. 어느 쪽으로 팔았든 처음 판 다음 아침에 꼭 한 번 보인다
+  if (u === 'hide' ? s.returned.filter((x) => x.item === 'umbrella').length === 1 : u === 'tell' && !s.returned.some((x) => x.item === 'umbrella')) yield* say(s, m.do.forget);
+
   // 직접 찾아오는 손님은 하루 아침에 한 분이다. 앞 순서의 손님이 먼저다
   const j = closed('necklace');
   const o = closed('pajama');
-  const u = closed('umbrella');
   const f = closed('shoes');
   if (j === 'tell' || j === 'hide' || j === 'back') {
     yield* enter(s, 'jin', j === 'back' ? 'jin_bare' : 'jin_black', { passing: true });
@@ -191,8 +197,7 @@ function* morning(s: State, day: Day): Flow {
     yield* enter(s, 'do', dayDef('do').sprite, { passing: true });
     yield* say(s, m.do.back);
     yield* leave(s, []);
-  } else if (u === 'tell') yield* say(s, m.do.tell);
-  else if (f === 'back') {
+  } else if (f === 'back') {
     yield* enter(s, 'lee', dayDef('lee').sprite, { passing: true });
     yield* say(s, m.lee.back);
     yield* leave(s, []);
@@ -202,6 +207,7 @@ function* morning(s: State, day: Day): Flow {
     yield* say(s, m.bang.back, { 0: 'bang_phone', 1: 'bang_phone' });
     yield* leave(s, []);
   }
+  if (handover && back.length === 0) yield* say(s, [`> ${m.handover}`]);
   if (s.day === 3) yield* say(s, STORY.packLedger, { 0: 'pack_ledger', 1: 'pack_ledger' });
   if (s.day === 7 && !s.excluded) { yield* power(s, 1); yield* say(s, STORY.power.low); }
 }
@@ -252,6 +258,8 @@ function* evening(s: State): Flow {
   if (due.length > 0) yield* clock(s, '20:00');
   for (const d of due) yield* result(s, d.item === 'key' ? 'ma' : 'jamie', d.item, d.kind as 'tell' | 'back');
 }
+/** 마감: 저녁 문자를 읽고 셔터를 내린다 */
+function* dusk(s: State): Flow { yield* evening(s); yield* say(s, DUSK[s.day] ?? []); }
 const photo = (id: string): Flow<string> => choose(id, 'photo', opts('close'));
 
 /** 반품 영수증 비고: 접수 카드에 적힌 만큼 */

@@ -1,4 +1,4 @@
-import { SEEKER, STORY, keptDef, personName } from '../core/data';
+import { SEEKER, STORY, dawnNote, dawnPage, keptDef, personName } from '../core/data';
 import { codaOf, reportOf, total } from '../core/results';
 import type { KeptCard, KeptId, NotePage, State } from '../core/types';
 import { itemImg, stampEl } from './card';
@@ -260,9 +260,8 @@ function kvRow(box: HTMLElement, k: string, v: string, cls = ''): HTMLElement {
 /** 쪽지의 줄: 접객 매너, 새벽 근무 수칙, 다음 날 더해진 수칙 */
 export function noteLines(page: NotePage, name: string): string[] {
   const rules = (list: readonly { n: number; text: string }[]): string[] => list.map((r) => `${r.n}. ${r.text}`);
-  const n = STORY.note, d = STORY.dawnNote, e = { dawn2: STORY.dawnNote2, dawn3: STORY.dawnNote3, dawn4: STORY.dawnNote4, dawn5: STORY.dawnNote5, dawn6: STORY.dawnNote6 }[page === 'manner' || page === 'dawn' ? 'dawn2' : page];
-  const lines = page === 'manner' ? [n.to, ...n.body, ...rules(n.rules), n.from]
-    : page !== 'dawn' ? [...e.body, ...rules(e.rules)] : [...d.body, ...rules(d.rules), d.foot];
+  const n = STORY.note, d = page === 'manner' ? null : dawnNote(dawnPage(page));
+  const lines = !d ? [n.to, ...n.body, ...rules(n.rules), n.from] : [...d.body, ...rules(d.rules), ...(d.foot ? [d.foot] : [])];
   return lines.map((l) => l.replace(/\{name\}/g, name));
 }
 

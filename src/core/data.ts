@@ -3,7 +3,7 @@ import people from '../data/people.json';
 import products from '../data/products.json';
 import story from '../data/story.json';
 import templates from '../data/templates.json';
-import type { DayPerson, KeptId, NightPerson, Outcome, PersonId, Probe, Product, TemplateId } from './types';
+import type { DayPerson, KeptId, NightPerson, NotePage, Outcome, PersonId, Probe, Product, TemplateId } from './types';
 
 type Lines = string[];
 export interface PersonDef { name: string; sprite: string; enter: Lines; greet: Record<string, Lines>; probe: Record<string, Lines>; leave: Lines }
@@ -43,7 +43,7 @@ export interface DayDef extends PersonDef {
   keep?: { item: KeptId; ask: Lines; why: Lines; after: Lines; lookAfter: string; card: CardText; /** 서랍에 넣기 전에 업무폰에 꽂아 본다 */ plug?: { in: Lines; out: Lines } };
   regular?: { yes: Lines; no: Lines };
   /** VIP가 되어 문자를 받고 다시 온 날 (docs/SCRIPT_V2_REVISIT.md §6). 접수(keep)는 이날 열린다 */
-  revisit?: { time: string; enter: Lines; small: Lines; paid: Lines; /** 물건을 맡기고 나가는 모습이 첫 방문과 다를 때 */ leave?: Lines; /** 그날만 다른 모습과 첫마디 */ on?: Partial<Record<string, { sprite: string; enter: Lines }>> };
+  revisit?: { time: string; enter: Lines; small: Lines; paid: Lines; /** 물건을 맡기고 나가는 모습이 첫 방문과 다를 때 */ leave?: Lines; /** 그날만 다른 모습과 첫마디 */ on?: Partial<Record<string, { sprite?: string; enter: Lines }>> };
   /** 다른 직원에게 넘어간 날 */
   handover?: { enter: Lines; after: Lines; /** 맡기는 물건이 없는 손님이면 카드도 없다 */ item?: KeptId; what?: string };
 }
@@ -125,6 +125,20 @@ export const productById = (id: string): Product => {
   return p;
 };
 export const STORY = story;
+/** 마감할 때 날마다 하나씩 달라지는 것 */
+export const DUSK: Partial<Record<number, Lines>> = story.dusk;
+/** 아무도 오지 않는 밤에 날마다 하나씩 달라지는 것 */
+export const EMPTY_THING: Partial<Record<number, Lines>> = story.emptyThing;
+
+/** 새벽 근무 수칙 쪽지의 장 번호 (dawn = 1, dawn2 = 2 …) */
+export const dawnPage = (page: NotePage): number => (page === 'manner' ? 0 : page === 'dawn' ? 1 : Number(page.slice(4)));
+type DawnRule = { n: number; text: string; torn?: boolean };
+/** 수칙은 story.json의 dawnNote.rules 한 곳에만 적는다. from장부터 until장까지 실린다 */
+export function dawnNote(n: number): { body: Lines; rules: DawnRule[]; foot?: string; once?: string } {
+  const page: { body: Lines; foot?: string; once?: string } = story.dawnNote.pages[n - 1] ?? { body: [] };
+  const rules = (story.dawnNote.rules as (DawnRule & { from: number; until?: number })[]).filter((r) => r.from <= n && n <= (r.until ?? n));
+  return { ...page, rules };
+}
 export const TEMPLATES = templates as { id: TemplateId; name: string; text: string }[];
 /** 날마다 처음 오는 손님 */
 export const DAY_PEOPLE: Record<1 | 2 | 3 | 4 | 5 | 6 | 7, DayPerson[]> = { 1: ['hanyeoreum', 'kang', 'jin'], 2: ['oh', 'yoon', 'park'], 3: ['cha', 'song', 'do'], 4: ['lee', 'jamie', 'ma'], 5: ['yeom', 'bang', 'noh'], 6: ['gitae', 'jang', 'shin'], 7: ['hwangbo', 'seojin', 'jung'] };

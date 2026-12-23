@@ -1,4 +1,4 @@
-import { STORY, keptDef, personName } from '../core/data';
+import { STORY, dawnNote, dawnPage, keptDef, personName } from '../core/data';
 import { worn } from '../core/dawn';
 import { rosterRow } from '../core/results';
 import { Session, readSave, writeSave } from '../core/session';
@@ -495,7 +495,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
         sfx.play('paper_turn');
         showOverlay(noteScreen(mobile() ? stage.stage : stage.viewport, {
           lines: noteLines(a.page, s.name), action: t(a.page === 'manner' ? 'note.afternoon' : 'note.dawn'),
-          ...(a.page === 'dawn2' ? { once: STORY.dawnNote2.once } : {}), onDone: () => answer('ok'),
+          ...(dawnNote(dawnPage(a.page)).once ? { once: dawnNote(dawnPage(a.page)).once } : {}), onDone: () => answer('ok'),
         }));
         break;
       case 'texting':
@@ -511,7 +511,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
         }
         if (a.prompt) dialogue.show(null, t(`choices.prompt.${a.prompt}`), 'narration', () => {});
         pickChoices(a.options.map((o) => ({
-          label: t(`choices.${a.menu}.${o.id}`), disabled: o.why !== undefined, reason: o.why && t(`choices.why.${o.why}`), pick: () => answer(o.id),
+          label: t(`choices.${o.menu ?? a.menu}.${o.id}`), disabled: o.why !== undefined, reason: o.why && t(`choices.why.${o.why}`), pick: () => answer(o.id),
         })));
         break;
       case 'offer':
