@@ -135,13 +135,13 @@ export function guideScreen(host: HTMLElement, o: { title: string; text: string;
   const root = el('div', 'guide');
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', `${t('guide.from')} · ${o.title}`);
-  const paper = el('div', 'guide__paper');
+  const paper = el('div', 'letter guide__paper');
   // 제목은 쓰지 않는다(사용자 지시). 읽어 주기용 이름과 업무폰 메모 목록에만 남는다
   // 한 문장이 한 줄이다. 길게 붙어 있으면 읽지 않고 넘기게 된다
   const list = el('ul', 'guide__list');
   list.append(...o.text.split(/(?<=[.?!]) /).map((x) => el('li', 'guide__line', x)));
   // 확인은 체크가 찍힌 봉랍 하나. 글자는 읽어 주기용 이름으로만 남긴다
-  const ok = button('guide__ok', '', o.onDone);
+  const ok = button('letter__seal guide__ok', '', o.onDone);
   ok.setAttribute('aria-label', t('guide.ok'));
   ok.title = t('title.keyEnter');
   const row = el('div', 'guide__row');
@@ -159,84 +159,66 @@ export function guideScreen(host: HTMLElement, o: { title: string; text: string;
 }
 
 /**
- * RulesNote: 크림색 종이 쪽지(−2°). 새벽 쪽지는 한 단계 어두운 종이.
- * 종이는 스크롤하지 않는다: 줄을 채우다 넘치면 다음 장으로 넘긴다(장 수는 화면 크기에 맞춰 잰다).
+ * RulesNote: 로즈의 쪽지와 같은 덩굴장미 편지지. 제목 없이 글만 쓰고, 체크가 찍힌 봉랍으로 넘긴다.
+ * 편지지는 스크롤하지 않는다: 줄을 채우다 넘치면 다음 장으로 넘긴다(장 수는 화면 크기에 맞춰 잰다).
  */
-export function noteScreen(host: HTMLElement, o: { lines: string[]; dawn: boolean; action: string; /** 쪽지 아래에 한 번만 뜨는 안내 */ once?: string; onDone: () => void }): Overlay {
+export function noteScreen(host: HTMLElement, o: { lines: string[]; action: string; /** 쪽지 아래에 한 번만 뜨는 안내 */ once?: string; onDone: () => void }): Overlay {
   const root = el('div', 'screen screen--note');
-  const paper = el('div', `note${o.dawn ? ' note--dawn' : ''}`);
-  const [head, ...rest] = o.lines;
-  // 받는 사람("신입 씨에게")처럼 짧은 첫 줄만 큰 머리말로. 긴 안내 문장은 본문 크기로 쓴다
-  const heading = el('div', (head ?? '').length <= 14 ? 'note__head' : 'note__line note__lead', head ?? '');
-  const rows = rest.map((l) => {
-    const bold = /^메종 뤼미에르/.test(l);
-    const row = el('p', bold ? 'note__title' : /^\d+\./.test(l) ? 'note__rule' : l.startsWith('—') ? 'note__sign' : 'note__line', l);
-    if (/^6\./.test(l)) row.classList.add('torn');
+  const paper = el('div', 'letter note');
+  const body = el('div', 'note__body');
+  body.tabIndex = -1; // 초점은 글에 둔다. Enter는 화면이 받는다
+  const rows = o.lines.map((l) => {
+    const rule = /^(\d+\.) (.*)$/.exec(l);
+    if (!rule) return el('p', l.startsWith('—') ? 'note__sign' : 'note__line', l);
+    const row = el('p', 'note__rule');
+    row.append(el('span', 'note__n', rule[1]), el('span', '', rule[2]));
+    if (rule[1] === '6.') row.classList.add('torn');
     return row;
   });
-  const btnLabel = el('span');
-  const done = button('btn note__btn', '', () => next());
-  done.append(el('span', 'btn__key', `[${t('title.keyEnter')}]`), btnLabel);
-  const pageNo = el('span', 'note__page');
+  const done = button('letter__seal', '', () => next());
+  done.title = t('title.keyEnter');
+  const pageNo = el('span');
   const hint = el('div', 'note__hint');
   hint.append(el('span', '', `[R] ${t('note.rereadHint')}`), pageNo);
-  root.append(paper, ...(o.once ? [el('div', 'note__once', o.once)] : []), hint, done);
+  paper.append(body, done);
+  root.append(paper, ...(o.once ? [el('div', 'note__once', o.once)] : []), hint);
   const ov = mount(host, root);
 
-  let pages: HTMLElement[][] = [[heading, ...rows]];
+  let pages: HTMLElement[][] = [rows];
   let page = 0;
-  /** 넘치기 직전까지 한 장에 담는다. 첫 장만 머리말(받는 사람)이 있다. */
-  const overflows = (): boolean => paper.scrollHeight > paper.clientHeight + 1;
-  /** 줄 묶음: 수칙 제목은 그 아래 수칙·서명과 한 묶음, 나머지 줄은 한 줄씩 */
-  const blocks: HTMLElement[][] = [];
-  for (const r of rows) {
-    const joins = r.classList.contains('note__rule') || r.classList.contains('note__sign');
-    const last = blocks[blocks.length - 1];
-    if (joins && last && last[0]?.classList.contains('note__title')) last.push(r);
-    else blocks.push([r]);
-  }
-  /** 넘치기 직전까지 한 장에 담는다. 묶음이 안 들어가면 통째로 다음 장, 묶음이 한 장보다 길면 줄 단위로 나눈다. */
+  /** 넘치기 직전까지 한 장에 담는다. 서명은 바로 앞 줄과 붙여서 혼자 넘어가지 않게 한다 */
   const paginate = (): void => {
-    const out: HTMLElement[][] = [];
-    let cur: HTMLElement[] = [heading];
-    const newPage = (): void => { out.push(cur); cur = []; paper.replaceChildren(); };
-    paper.replaceChildren(heading);
-    for (const block of blocks) {
-      paper.append(...block);
-      if (!overflows()) { cur.push(...block); continue; }
-      block.forEach((r) => r.remove());
-      const hasBody = cur.some((x) => x !== heading);
-      if (hasBody) {
-        newPage();
-        paper.append(...block);
-        if (!overflows()) { cur.push(...block); continue; }
-        block.forEach((r) => r.remove());
-      }
-      // 한 장에도 안 들어가는 묶음: 줄 단위로. 서명은 바로 앞 줄과 붙여서 혼자 넘어가지 않게 한다
-      const units: HTMLElement[][] = [];
-      for (const r of block) {
-        const prev = units[units.length - 1];
-        if (r.classList.contains('note__sign') && prev) prev.push(r);
-        else units.push([r]);
-      }
-      for (const u of units) {
-        paper.append(...u);
-        if (overflows() && cur.some((x) => x !== heading)) { u.forEach((r) => r.remove()); newPage(); paper.append(...u); }
-        cur.push(...u);
-      }
+    const blocks: HTMLElement[][] = [];
+    for (const r of rows) {
+      const last = blocks[blocks.length - 1];
+      if (r.classList.contains('note__sign') && last) last.push(r); else blocks.push([r]);
     }
-    out.push(cur);
-    pages = out.filter((pg) => pg.length > 0);
+    pages = [];
+    let cur: HTMLElement[] = [];
+    body.style.minHeight = '';
+    body.replaceChildren();
+    for (const block of blocks) {
+      body.append(...block);
+      if (cur.length > 0 && body.scrollHeight > body.clientHeight + 1) { pages.push(cur); cur = []; body.replaceChildren(...block); }
+      cur.push(...block);
+    }
+    pages.push(cur);
+    // 두 장으로 나뉠 때 번호 붙은 줄이 한 장에 다 들어가면 인사말과 나눠 놓는다
+    const first = rows.findIndex((r) => r.classList.contains('note__rule'));
+    if (pages.length === 2 && first > 0) {
+      body.replaceChildren(...rows.slice(first));
+      if (body.scrollHeight <= body.clientHeight + 1) pages = [rows.slice(0, first), rows.slice(first)];
+    }
+    // 장마다 편지지 크기가 같아야 봉랍이 제자리에 있다
+    if (pages.length > 1) body.style.minHeight = `${Math.max(...pages.map((p) => { body.replaceChildren(...p); return body.offsetHeight; }))}px`;
     page = Math.min(page, pages.length - 1);
     show();
   };
   const show = (): void => {
-    paper.replaceChildren(...(pages[page] ?? []));
-    paper.classList.toggle('note--cont', page > 0);
-    const last = page === pages.length - 1;
-    btnLabel.textContent = ` ${last ? o.action : t('note.nextPage')}`;
+    body.replaceChildren(...(pages[page] ?? []));
+    done.setAttribute('aria-label', page === pages.length - 1 ? o.action : t('note.nextPage'));
     pageNo.textContent = pages.length > 1 ? ` · ${page + 1} / ${pages.length}` : '';
-    done.focus();
+    body.focus({ preventScroll: true });
   };
   const next = (): void => {
     if (page < pages.length - 1) { page++; sfx.play('paper_turn'); show(); return; }
@@ -244,9 +226,9 @@ export function noteScreen(host: HTMLElement, o: { lines: string[]; dawn: boolea
   };
   const prev = (): void => { if (page > 0) { page--; show(); } };
   paginate();
-  // 손글씨 글꼴이 늦게 오면 줄 높이가 바뀌므로 다시 잰다
+  // 글꼴이 늦게 오면 줄 높이가 바뀌므로 다시 잰다
   const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
-  if (fonts && !fonts.check('16px GameHand')) void fonts.load('16px GameHand').then(() => { if (root.isConnected) paginate(); });
+  if (fonts && fonts.status !== 'loaded') void fonts.ready.then(() => { if (root.isConnected) paginate(); });
   ov.key = (e) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); return true; }
     if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); prev(); return true; }
@@ -276,8 +258,8 @@ function kvRow(box: HTMLElement, k: string, v: string, cls = ''): HTMLElement {
 export function noteLines(page: NotePage, name: string): string[] {
   const rules = (list: readonly { n: number; text: string }[]): string[] => list.map((r) => `${r.n}. ${r.text}`);
   const n = STORY.note, d = STORY.dawnNote, e = page === 'dawn4' ? STORY.dawnNote4 : page === 'dawn3' ? STORY.dawnNote3 : STORY.dawnNote2;
-  const lines = page === 'manner' ? [n.to, ...n.body, n.title, ...rules(n.rules), n.from]
-    : page !== 'dawn' ? [e.title, ...e.body, ...rules(e.rules)] : [d.title, ...d.body, ...rules(d.rules), d.foot];
+  const lines = page === 'manner' ? [n.to, ...n.body, ...rules(n.rules), n.from]
+    : page !== 'dawn' ? [...e.body, ...rules(e.rules)] : [...d.body, ...rules(d.rules), d.foot];
   return lines.map((l) => l.replace(/\{name\}/g, name));
 }
 

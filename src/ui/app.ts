@@ -419,7 +419,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
       case 'note':
         sfx.play('paper_turn');
         showOverlay(noteScreen(mobile() ? stage.stage : stage.viewport, {
-          lines: noteLines(a.page, s.name), dawn: a.page !== 'manner', action: t(a.page === 'manner' ? 'note.afternoon' : 'note.dawn'),
+          lines: noteLines(a.page, s.name), action: t(a.page === 'manner' ? 'note.afternoon' : 'note.dawn'),
           ...(a.page === 'dawn2' ? { once: STORY.dawnNote2.once } : {}), onDone: () => answer('ok'),
         }));
         break;

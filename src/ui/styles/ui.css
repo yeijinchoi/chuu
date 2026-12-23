@@ -188,25 +188,26 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .name__input { height: 28px; padding: 0 8px; font: inherit; color: var(--color-text); background: var(--ink); border: 2px solid var(--stone); border-radius: 0; }
 .name__input:focus { border-color: var(--color-trim); }
 
-.note { position: relative; width: 340px; max-height: 290px; overflow: hidden; padding: 14px 18px; background: var(--color-paper); color: var(--color-paper-ink); transform: rotate(-2deg); box-shadow: var(--shadow-hard); }
-.note--dawn { background: var(--bone); width: 380px; }
-.note__head { font-weight: 700; margin-bottom: 4px; }
-.note__line, .note__rule, .note__title, .note__sign { margin: 0 0 4px; line-height: 16px; }
-.note__title { font-weight: 700; margin-top: 8px; }
-.note__rule { padding-left: 4px; }
-.note__sign { text-align: right; }
-.note .torn { color: var(--mist); border-right: 4px dotted var(--mist); }
-.note { font-family: var(--font-hand); width: 420px; max-height: 350px; overflow: hidden; padding: 12px 20px; } /* 손글씨는 쪽지에만 쓴다. 16px 격자. 스크롤 대신 장을 나눈다 */
-.note--cont { padding-top: 20px; } /* 둘째 장부터는 머리말이 없다 */
-.note__page { color: var(--bone); }
-.note--dawn { width: 460px; }
-.note__line, .note__rule, .note__title, .note__sign { font-size: 16px; line-height: 20px; font-weight: 400; margin-bottom: 2px; }
-.note__head, .note__title { font-weight: 400; }
-.note__head { font-size: 32px; line-height: 34px; margin-bottom: 4px; }
-.note__title { font-size: 16px; }
+/* 덩굴장미 편지지(tools/make_guide_art.py). 로즈의 쪽지와 근무 수칙이 같이 쓴다. 모서리 58px은 그대로 두고 사이의 두 줄만 늘린다 */
+.letter { position: relative; isolation: isolate; background: var(--color-paper); color: var(--color-paper-ink); box-shadow: var(--shadow-hard); }
+.letter::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 58px solid transparent; border-image: url('../art/guide-card.png') 58 / 58px / 0 stretch; image-rendering: pixelated; pointer-events: none; }
+/* 체크가 찍힌 봉랍이 확인 버튼이다. 편지지 오른쪽 아래 모서리에 걸쳐 찍는다 */
+.letter__seal { position: absolute; right: -8px; bottom: -12px; width: 56px; height: 62px; background: url('../art/guide-seal.png') center 2px / 56px 58px no-repeat; image-rendering: pixelated; }
+.letter__seal:hover { background-position: center 0; } /* 단추째 옮기면 가장자리에서 포인터가 벗어나 떨린다 */
+.letter__seal:active { background-position: center 4px; }
+.letter__seal:focus-visible { outline: 2px solid var(--steel-dark); outline-offset: 1px; }
+
+.note { width: 520px; padding: 32px 44px 28px; }
+.note__body { max-height: 236px; overflow: hidden; font-size: 14px; line-height: 20px; word-break: keep-all; }
+.note__body:focus { outline: none; }
+.note__line, .note__rule, .note__sign { margin: 0 0 4px; }
+.note__rule { display: flex; margin-bottom: 2px; }
+.note__n { flex: none; width: 26px; color: var(--brass-dark); }
+.note__line + .note__rule, .note__rule + .note__line { margin-top: 8px; }
+.note__sign { padding-right: 20px; text-align: right; }
+.note .torn { color: var(--mist); }
 .note__once { max-width: 420px; padding: 4px 12px; border: 1px solid var(--stone); background: var(--ink); color: var(--paper); font-size: 11px; line-height: 16px; text-align: center; }
-.note__hint { font-family: var(--font-small); font-size: 9px; color: var(--ash); }
-.note__btn { min-width: 180px; }
+.note__hint { font-size: 11px; line-height: 16px; color: var(--ash); }
 
 .screen--results { z-index: 55; background-color: var(--ink); }
 .ledger { position: relative; width: 760px; padding: 20px 28px; display: flex; flex-direction: column; gap: 8px; background: var(--color-surface); border: 16px solid transparent; border-image: var(--fr-main) 16 / 16px / 0 stretch; image-rendering: pixelated; }
@@ -277,7 +278,6 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .shutter__plate { position: absolute; left: 50%; top: 38%; transform: translateX(-50%); padding: 3px 10px; background: var(--shadow); border: 2px solid var(--brass-dark);
   font-family: var(--font-small); font-size: 9px; line-height: 12px; letter-spacing: 0.12em; color: var(--brass); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .shutter { transition: none; } }
-.note__lead { margin-bottom: 6px; }
 
 /* ---------- 오프닝 (opening.ts): 검은 화면 위 자막 · 문자 대화 · 지문 ---------- */
 .screen--opening { background: var(--ink); cursor: pointer; }
@@ -312,7 +312,7 @@ html[data-layout='mobile'] .opening__input { flex: 1 1 auto; }
 html[data-layout='mobile'] .opening__compose .opening__send { min-width: 88px; } /* 모바일 공용 .btn(min-width 220px)보다 우선 */
 
 /* ---------- 줄바꿈: 마지막 줄에 단어 하나만 떨어지지 않게 (지원하지 않는 브라우저는 그냥 보통 줄바꿈) ---------- */
-.dialogue__text, .bubble, .note p, .note__head, .choice__label, .toast, .card__desc { text-wrap: pretty; }
+.dialogue__text, .bubble, .note p, .choice__label, .toast, .card__desc { text-wrap: pretty; }
 .dialogue__rest { visibility: hidden; } /* 타이핑 중 아직 안 나온 글자: 자리만 차지한다 */
 .opening__text, .opening__scene { text-wrap: balance; } /* 가운데 정렬 지문은 줄 길이를 고르게 */
 
@@ -434,20 +434,14 @@ div.drawer__item:active { transform: none; }
 /* ---------- 1일차 튜토리얼: 로즈의 쪽지 ---------- */
 .guide { position: absolute; left: 50%; top: 32px; z-index: var(--z-overlay); width: 432px; transform: translateX(-50%); animation: guide-in var(--dur-base) var(--ease-pixel) both; }
 @keyframes guide-in { from { opacity: 0; } }
-/* 덩굴장미 편지지(tools/make_guide_art.py). 모서리 58px은 그대로 두고 사이의 두 줄만 늘린다 */
-.guide__paper { position: relative; isolation: isolate; padding: 32px 32px 16px; background: var(--color-paper); color: var(--color-paper-ink); box-shadow: var(--shadow-hard); }
-.guide__paper::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 58px solid transparent; border-image: url('../art/guide-card.png') 58 / 58px / 0 stretch; image-rendering: pixelated; pointer-events: none; }
+.guide__paper { padding: 32px 32px 16px; }
 .guide__list { margin: 0; padding: 0; list-style: none; }
 .guide__line { margin: 0 0 4px; font-size: 14px; line-height: 20px; word-break: keep-all; text-align: center; text-wrap: balance; }
 .guide__row { display: flex; justify-content: center; align-items: center; margin-top: 4px; }
 .guide__skip { height: 32px; padding: 0 8px; color: var(--mist); font-size: 11px; }
 .guide__skip:hover { color: var(--color-paper-ink); text-decoration: underline; }
-/* 체크가 찍힌 봉랍이 확인 버튼이다. 편지지 오른쪽 아래 모서리에 걸쳐 찍는다 */
-.guide__ok { position: absolute; right: -8px; bottom: -12px; width: 56px; height: 62px; background: url('../art/guide-seal.png') center 2px / 56px 58px no-repeat; image-rendering: pixelated; }
-.guide__ok:hover { background-position: center 0; } /* 단추째 옮기면 가장자리에서 포인터가 벗어나 떨린다 */
-.guide__ok:active { background-position: center 4px; }
-.guide__skip:focus-visible, .guide__ok:focus-visible { outline: 2px solid var(--steel-dark); outline-offset: 1px; }
+.guide__skip:focus-visible { outline: 2px solid var(--steel-dark); outline-offset: 1px; }
 .is-guided { outline: 2px solid var(--brass-light); outline-offset: 2px; animation: guided 1s steps(2, jump-none) infinite; }
 @keyframes guided { from { outline-color: var(--brass-light); } to { outline-color: var(--brass-dark); } }
 @media (prefers-reduced-motion: reduce) { .is-guided { animation: none; } }
-html[data-text='pad'] .guide__line { font-size: var(--pad-fs); line-height: var(--pad-lh); }
+html[data-text='pad'] :is(.guide__line, .note__body) { font-size: var(--pad-fs); line-height: var(--pad-lh); }
