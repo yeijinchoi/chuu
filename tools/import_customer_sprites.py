@@ -98,6 +98,7 @@ SHEET_IDS = {
     'corner-watch': [None, None, None, 'corner_watch'],
     'night-g': ['nametag', 'nametag_2', 'nametag_3', 'nametag_4'],  # 명찰을 단 손님: 이음매가 드러난 마네킹. 방문마다 다른 어드바이저
 }
+BLINK_KEEP = {'jin', 'yeom', 'bang', 'noh'}  # 눈 상자 안에 머리카락이나 눈썹이 걸리는 손님: 달라지지 않은 곳은 건드리지 않는다
 BLINK_FROM = {'jin_bare': 'jin', 'jin_black': 'jin'}  # 같은 자리·같은 크기의 변형: 눈 감은 덧그림을 원래 그림에서 가져온다
 NO_BLINK = {'faceless_dress', 'corner', 'heosu_tie', 'marsh', 'marsh_necklace', 'faceless', 'actor', 'sleeper', 'sleeper_pajama', 'corner_watch'}  # 마시: 눈꺼풀이 없다. 얼굴 없는 여자·가면 배우: 눈이 안 보인다. 잠든 아이: 늘 감고 있다. 크리처 시트에는 눈 감은 그림이 없어 모두 깜빡이지 않는다
 TAUPE_OK = {'heosu', 'heosu_tie'}  # 피부가 없는 삼베 머리만 베이지를 쓴다
@@ -406,6 +407,7 @@ def process_sheet(key, ids, manifest):
                     for x in range(ex0, ex1):
                         if (x, y) not in keys or (x, y) not in ckeys: continue
                         ck = ckeys[(x, y)]
+                        if cid in BLINK_KEEP and ck == keys[(x, y)] and ck not in ('skin-a', 'skin-b'): continue
                         # 피부는 대표 피부색 하나로, 눈꺼풀 선은 뜬 눈 선과 같은 색으로
                         ck = skin if ck in SKIN or ck in LIGHT else line
                         if ck != keys[(x, y)]:
