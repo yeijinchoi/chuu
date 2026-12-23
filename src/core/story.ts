@@ -203,8 +203,8 @@ function* result(s: State, who: 'song' | 'yoon' | 'jamie' | 'park' | 'ma' | 'yeo
   yield* message(s, { with: who, dir: 'in', text: t.text, photo: RESULT_PHOTO[item]?.[c] ?? `${item}_${c}`, alt: t.photo });
   yield* photo(`${s.day === 2 ? '' : `d${s.day}.`}photo.${item}`);
 }
-/** 아침이 아니라 저녁에 오는 문자: 제이미는 탑승하러 가는 길에, 마은재는 예식이 끝난 뒤에 보낸다 */
-const late = (s: State, item: KeptId, c: string): boolean => s.day >= 6 && (item === 'suitcase' || (item === 'key' && c === 'back'));
+/** 6일차에만 저녁 문자가 있다. 다른 날에는 같은 문자가 아침에 온다. 제이미는 탑승하러 가는 길에, 마은재는 예식이 끝난 뒤에 보낸다 */
+const late = (s: State, item: KeptId, c: string): boolean => s.day === 6 && (item === 'suitcase' || (item === 'key' && c === 'back'));
 function* evening(s: State): Flow {
   const due = s.deals.filter((d) => d.day === s.day - 1 && late(s, d.item, d.kind) && (d.kind === 'tell' || d.kind === 'back'));
   if (due.length > 0) yield* clock(s, '20:00');

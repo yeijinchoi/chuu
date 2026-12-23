@@ -689,6 +689,19 @@ describe('6일차', () => {
     expect(at({ 'cylinder.deal': 'tell', 'cats.deal': 'tell' }).slice(-1)).toEqual(['20:00 jamie_one']);
     expect(at({ 'cylinder.deal': 'hide', 'cats.deal': 'hold', 'cylinder.again': 'back', 'd6.cats.deal': 'back' })).toEqual([]);
   });
+  it('7일차에는 저녁 문자가 없어서, 6일차 밤에 끝난 여행 가방과 열쇠의 결과는 아침에 온다', () => {
+    const s = play({ ...ALL6, 'cylinder.deal': 'hide', 'cats.deal': 'hold', 'cylinder.again': 'back', 'd6.cats.deal': 'back' }, 6).g.state;
+    expect(s.messages.filter((m) => m.day === 7 && m.photo).map((m) => m.photo)).toEqual(expect.arrayContaining(['jamie_two', 'ma_hand']));
+  });
+  it('6일차 목표를 못 채워도 정산서와 7일차 아침에 인계 안내가 없다', () => {
+    const { g, events } = play({ ...ALL6, 'd6.texting': 'finish' }, 6);
+    expect(g.state.day).toBe(7);
+    expect(g.state.handover).toBe(false);
+    const said = events.slice(events.map((e) => e.type).lastIndexOf('day')).flatMap((e) => (e.type === 'line' ? [e.line.text] : []));
+    expect(said.filter((x) => x.includes('인계'))).toEqual([]);
+    const r = reportOf(play({ ...ALL6, 'd6.texting': 'finish' }, 'd6.report').g.state);
+    expect(r).toMatchObject({ missed: true, handover: false });
+  });
   it('새 쪽지가 오지 않고, 새벽 근무 수칙은 5일차 그대로다', () => {
     expect(ids(ALL6)).not.toContain('d6.note.dawn');
     const e = today(ALL6, 'd6.reply0444');

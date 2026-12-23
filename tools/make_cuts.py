@@ -3,6 +3,7 @@
 입력: docs/concept/v2-cuts/<id>.mp4 (힉스필드에서 생성한 영상), docs/concept/v2-cuts/cuts.json (쓸 구간)
 출력: public/art/cuts/<id>.png (208×117 장면을 세로로 이어 붙인 시트, 팔레트 색), src/render/cuts.json (장 수·빠르기)
 cuts.json 한 칸: src(영상) from·to(초) fps lift(밝기) rose(장미색 천이 나옴. 값만큼 어둡게 고른다) mute(푸른 회색을 회색으로) loop('again' 처음부터 다시 / 'sway' 앞뒤로 오감, 없으면 끝 장에서 멈춤) still(움직임 줄이기에서 보일 장)
+    skin(노란 조명을 받은 살색을 스탠딩의 살색으로. 금속은 그대로) gray(이 다각형 안의 팔을 스탠딩처럼 회색으로) flower(꽃을 다는 자리)
     reverse(거꾸로 틂) beam(회색 조명. 빛줄기의 살색을 같은 밝기의 회색으로, 노란 옷과 망토는 그대로) neon(팔레트에 없는 '바깥에서 온 색'이 나옴. 형광색 점은 무지갯빛 열두 색으로 둔다. DESIGN_SYSTEM.md의 유일한 예외)
 새벽 톤은 게임이 틀 때 맞춘다(palette.ts의 cutKey). 여기서 어둡게 하지 않는다.
 그림과 움직임은 전부 힉스필드 결과다. 여기서는 줄이고 팔레트 색에 맞추기만 한다. 새로 그리지 않는다.
@@ -11,7 +12,7 @@ cuts.json 한 칸: src(영상) from·to(초) fps lift(밝기) rose(장미색 천
 import colorsys, json, os, re, subprocess, sys
 import numpy as np
 from multiprocessing import Pool
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'docs/concept/v2-cuts')
@@ -61,10 +62,19 @@ def beam(idx):
     for a, b in BEAM.items(): out[(idx == NAMES.index(a)) & ~near] = NAMES.index(b)
     return out
 
-def index(rgb, prev=None, lift=1.0, rose=None, mute=False):
+def inside(poly):
+    im = Image.new('L', (W, H))
+    ImageDraw.Draw(im).polygon([tuple(p) for p in poly], fill=1)
+    return np.asarray(im) > 0
+
+def index(rgb, prev=None, lift=1.0, rose=None, mute=False, skin=False, gray=None):
     """팔레트 번호와, 그 번호를 정할 때의 원본 색을 돌려준다"""
     l = lab(np.clip(rgb * lift, 0, 255))
     if mute: l = np.where(l[..., 2:] < -2, l * [1, 0.3, 0.3], l)  # 푸르스름한 회색 손과 자줏빛 검은 머리는 스탠딩처럼 회색으로
+    if skin:  # 살은 금속보다 붉고 덜 노랗다
+        on = (l[..., 0] > 62) & (l[..., 1] > 8) & (l[..., 1] < 21) & (l[..., 2] > 16) & (l[..., 2] < 32)
+        l = np.where(on[..., None], l * [1, 0.6, 0.4], l)
+    if gray is not None: l = np.where(gray[..., None], l * [1, 0.12, 0.12], l)
     d = np.sqrt(((l[:, :, None, :] - LAB[None, None]) ** 2 * [1.15, 1, 1]).sum(-1))
     if rose is not None:  # 장미색 천(코트·넥타이): 살색보다 붉고 벽보다 밝은 점은 장미 계열에서만 고른다
         a, b = l[..., 1], l[..., 2]
@@ -94,12 +104,13 @@ def make(job):
     fs = frames(os.path.join(SRC, f'{c["src"]}.mp4'), fps)
     a, b = round(c.get('from', 0) * fps), round(c['to'] * fps) if 'to' in c else len(fs)
     prev, idx = None, []
+    arm = inside(c['gray']) if 'gray' in c else None
     for f in fs[a:b][::-1 if c.get('reverse') else 1]:
-        prev = index(shrink(f), prev, c.get('lift', 1.0), c.get('rose'), c.get('mute', False))
+        prev = index(shrink(f), prev, c.get('lift', 1.0), c.get('rose'), c.get('mute', False), c.get('skin', False), arm)
         idx.append(neon(shrink(f), prev[0]) if c.get('neon') else beam(prev[0]) if c.get('beam') else prev[0])
     if 'flower' in c:  # 스탠딩에 단 꽃과 같은 꽃을 장마다 같은 자리에 단다
         from pin_flower import flower
-        f, (x, y) = flower(11), c['flower']
+        f, (x, y) = flower(17), c['flower']
         for (i, j) in ((i, j) for j in range(f.height) for i in range(f.width) if f.getpixel((i, j))[3]):
             for k in idx: k[y - f.height // 2 + j, x - f.width // 2 + i] = [tuple(map(int, v)) for v in RGB].index(f.getpixel((i, j))[:3])
     path = os.path.join(OUT, f'{cid}.png')

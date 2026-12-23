@@ -42,7 +42,7 @@ export function reportOf(s: State): Report {
     night: today(s.deals).map((d) => ({ card: s.cards.find((c) => c.item === d.item) as KeptCard, name: keptDef(d.item).name, kind: d.kind, amount: d.amount, comp: d.comp })),
     sum: t,
     missed,
-    handover: missed && !forgiven,
+    handover: missed && !forgiven && s.day !== 6, // 7일차의 마지막 낮손님은 다른 직원에게 넘어가지 않는다
     blamed,
     manner: today(s.mannerSlips).length,
     violations: today(s.violations).length,
