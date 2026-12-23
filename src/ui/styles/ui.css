@@ -432,16 +432,21 @@ div.drawer__item:active { transform: none; }
 .screen--end .ending__text { margin-bottom: 0; }
 
 /* ---------- 1일차 튜토리얼: 로즈의 쪽지 ---------- */
-.guide { position: absolute; left: 50%; top: 36px; z-index: var(--z-overlay); display: flex; flex-direction: column; align-items: center; gap: 8px; width: 440px; transform: translateX(-50%); }
-.guide__paper { position: relative; width: 100%; padding: 14px 20px 12px; background: var(--color-paper); color: var(--color-paper-ink); box-shadow: var(--shadow-hard); }
-.guide__paper::before { content: ''; position: absolute; left: 50%; top: -7px; width: 64px; height: 14px; margin-left: -32px; background: var(--brass-light); } /* 붙여 둔 테이프 */
-.guide__from, .guide__title { font-family: var(--font-hand); } /* 손글씨는 머리말에만. 설명은 읽기 쉬운 본문 글꼴로 쓴다 */
-.guide__from { font-size: 16px; line-height: 18px; color: var(--dusk); }
-.guide__title { font-size: 32px; line-height: 34px; margin-bottom: 4px; }
-.guide__line { margin: 0 0 4px; font-size: 14px; line-height: 20px; word-break: keep-all; }
-.guide__row { display: flex; justify-content: space-between; align-items: center; width: 100%; }
-.guide__skip { height: 32px; padding: 0 10px; background: var(--ink); color: var(--bone); font-size: 11px; }
-.guide__skip:hover { color: var(--paper); text-decoration: underline; }
+.guide { position: absolute; left: 50%; top: 32px; z-index: var(--z-overlay); width: 432px; transform: translateX(-50%); animation: guide-in var(--dur-base) var(--ease-pixel) both; }
+@keyframes guide-in { from { opacity: 0; } }
+/* 덩굴장미 편지지(tools/make_guide_art.py). 모서리 58px은 그대로 두고 사이의 두 줄만 늘린다 */
+.guide__paper { position: relative; isolation: isolate; padding: 32px 32px 16px; background: var(--color-paper); color: var(--color-paper-ink); box-shadow: var(--shadow-hard); }
+.guide__paper::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 58px solid transparent; border-image: url('../art/guide-card.png') 58 / 58px / 0 stretch; image-rendering: pixelated; pointer-events: none; }
+.guide__list { margin: 0; padding: 0; list-style: none; }
+.guide__line { margin: 0 0 4px; font-size: 14px; line-height: 20px; word-break: keep-all; text-align: center; text-wrap: balance; }
+.guide__row { display: flex; justify-content: center; align-items: center; margin-top: 4px; }
+.guide__skip { height: 32px; padding: 0 8px; color: var(--mist); font-size: 11px; }
+.guide__skip:hover { color: var(--color-paper-ink); text-decoration: underline; }
+/* 체크가 찍힌 봉랍이 확인 버튼이다. 편지지 오른쪽 아래 모서리에 걸쳐 찍는다 */
+.guide__ok { position: absolute; right: -8px; bottom: -12px; width: 56px; height: 62px; background: url('../art/guide-seal.png') center 2px / 56px 58px no-repeat; image-rendering: pixelated; }
+.guide__ok:hover { background-position: center 0; } /* 단추째 옮기면 가장자리에서 포인터가 벗어나 떨린다 */
+.guide__ok:active { background-position: center 4px; }
+.guide__skip:focus-visible, .guide__ok:focus-visible { outline: 2px solid var(--steel-dark); outline-offset: 1px; }
 .is-guided { outline: 2px solid var(--brass-light); outline-offset: 2px; animation: guided 1s steps(2, jump-none) infinite; }
 @keyframes guided { from { outline-color: var(--brass-light); } to { outline-color: var(--brass-dark); } }
 @media (prefers-reduced-motion: reduce) { .is-guided { animation: none; } }

@@ -136,14 +136,19 @@ export function guideScreen(host: HTMLElement, o: { title: string; text: string;
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-label', `${t('guide.from')} · ${o.title}`);
   const paper = el('div', 'guide__paper');
+  // 제목은 쓰지 않는다(사용자 지시). 읽어 주기용 이름과 업무폰 메모 목록에만 남는다
   // 한 문장이 한 줄이다. 길게 붙어 있으면 읽지 않고 넘기게 된다
-  paper.append(el('div', 'guide__from', t('guide.from')), el('div', 'guide__title', o.title), ...o.text.split(/(?<=[.?!]) /).map((x) => el('p', 'guide__line', x)));
-  const ok = button('btn guide__ok', '', o.onDone);
-  ok.append(el('span', 'btn__key', `[${t('title.keyEnter')}]`), document.createTextNode(` ${t('guide.ok')}`));
+  const list = el('ul', 'guide__list');
+  list.append(...o.text.split(/(?<=[.?!]) /).map((x) => el('li', 'guide__line', x)));
+  // 확인은 체크가 찍힌 봉랍 하나. 글자는 읽어 주기용 이름으로만 남긴다
+  const ok = button('guide__ok', '', o.onDone);
+  ok.setAttribute('aria-label', t('guide.ok'));
+  ok.title = t('title.keyEnter');
   const row = el('div', 'guide__row');
   const skip = button('guide__skip', t('guide.skip'), o.onSkip);
   row.append(skip, ok);
-  root.append(paper, row);
+  paper.append(list, row);
+  root.append(paper);
   const ov = mount(host, root);
   o.targets.forEach((x) => x.classList.add('is-guided'));
   const born = performance.now();

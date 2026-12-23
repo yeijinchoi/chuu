@@ -198,7 +198,9 @@ html[data-layout='mobile'] .is-half .phone__bar .avatar { display: none; }
 }
 
 /* 로즈의 쪽지: 엄지가 닿는 아래쪽에 붙인다. 탭은 가리지 않는다 */
-html[data-layout='mobile'] .guide { left: var(--m-gap); right: var(--m-gap); top: auto; bottom: calc(var(--m-tabbar-h) + var(--m-safe-bottom) + 28px); width: auto; transform: none; gap: var(--space-3); }
+html[data-layout='mobile'] .guide { left: var(--m-gap); right: var(--m-gap); top: auto; bottom: calc(var(--m-tabbar-h) + var(--m-safe-bottom) + 28px); width: auto; transform: none; }
+html[data-layout='mobile'] .guide__paper { padding: 30px 24px 12px; }
+html[data-layout='mobile'] .guide__ok { right: -4px; }
 html[data-layout='mobile'] .guide__line { font-family: var(--font-m-body); font-size: var(--text-m-body); line-height: var(--lh-m-body); }
 html[data-layout='mobile'] .guide__skip { min-height: var(--m-touch); font-family: var(--font-m-body); font-size: var(--text-m-body); }
 
