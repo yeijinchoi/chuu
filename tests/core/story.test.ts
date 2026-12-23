@@ -43,6 +43,19 @@ describe('낮', () => {
     expect(play({}).g.state.vips).toEqual(['kang']);
     expect(play({ 'kang.greet': 'bright' }).g.state.vips).toEqual([]);
   });
+  it('명함은 호감이 충분한 손님에게만 드릴 수 있고, 드리지 않으면 VIP가 되지 않는다', () => {
+    const asked = (pick: Record<string, string>): boolean => play(pick).g.log.some(([id]) => id === 'kang.card');
+    expect([asked({}), asked({ 'kang.greet': 'bright' })]).toEqual([true, false]);
+    const no = play({ 'kang.card': 'no' }).g.state;
+    expect([no.vips, no.contacts.includes('kang')]).toEqual([[], false]);
+  });
+  it('명함 물음이 없던 저장은 드린 것으로 잇고, 지금 그 물음 앞에 선 저장은 다시 묻는다', () => {
+    const s = play({}).g.save();
+    const old = Session.resume({ ...s, log: s.log.filter(([id]) => id !== 'kang.card') });
+    expect([old.log, old.state.vips]).toEqual([s.log, ['kang']]);
+    const here = Session.resume({ ...s, log: s.log.slice(0, s.log.findIndex(([id]) => id === 'kang.card')) });
+    expect([here.ask?.id, here.state.vips]).toEqual(['kang.card', []]);
+  });
   it('예산: 강도윤은 품목을 먼저 물으면 실수가 아니다. 한여름·진영숙은 늘 실수다', () => {
     expect(rude(play({ 'kang.probe1': 'item', 'kang.probe2': 'budget' }).g.state)).toEqual([]);
     expect(play({ 'kang.probe1': 'use', 'kang.probe2': 'budget' }).g.state).toMatchObject({ mannerSlips: [{ day: 1, who: 'kang' }], vips: [] });

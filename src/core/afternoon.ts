@@ -1,6 +1,6 @@
-import { DAY_PEOPLE, TEMPLATES, dayDef, productById } from './data';
+import { DAY_PEOPLE, STORY, TEMPLATES, dayDef, productById } from './data';
 import { ask, choose, clock, enter, guide, leave, like, look, message, opts, power, probing, say, scene, shuffled, step, tip, type Cues } from './parts';
-import { SCORE, SMALL, VIP_START } from './rules';
+import { CARD_ASK, SCORE, SMALL, VIP_START } from './rules';
 import type { CutId, DayPerson, Flow, KeptCard, KeptId, Option, Probe, State, TemplateId } from './types';
 
 // ---------------------------------------------------------------- 문자 영업
@@ -79,11 +79,16 @@ export function* dayVisit(s: State, id: DayPerson): Flow {
 
   const v = s.visitor;
   if (p.regular && v && v.affinity >= SCORE.regular) {
-    const r = yield* choose(`${id}.regular`, 'regular', opts('yes', 'no'));
-    if (r === 'yes') { s.regulars.push(id); yield { type: 'toast', key: 'regular', vars: { name: p.name } }; }
+    const r = yield* choose(`${id}.regular`, 'card', opts('yes', 'no'));
+    if (r === 'yes') { s.regulars.push(id); yield { type: 'toast', key: 'vipFixed', vars: { name: p.name } }; }
     yield* say(s, r === 'yes' ? p.regular.yes : p.regular.no);
   }
-  const vip = !p.fixed && !p.once && !!v && v.affinity >= SCORE.vip && !s.mannerSlips.some((x) => x.who === id);
+  // 호감이 충분한 손님에게는 명함을 드릴 수 있다. 명함을 받은 손님이 VIP다. 업무폰을 돌려준 뒤에는 부를 수 없어서 드리지 않는다
+  let vip = !p.fixed && !p.once && !s.excluded && !!v && v.affinity >= SCORE.vip && !s.mannerSlips.some((x) => x.who === id);
+  if (vip) {
+    vip = (yield* choose(`${id}${CARD_ASK}`, 'card', opts('yes', 'no'))) === 'yes';
+    if (vip) yield* say(s, STORY.card);
+  }
   yield* leave(s, p.leave);
   if (p.fixed && !s.contacts.includes(id) && !s.excluded) { s.contacts.push(id); yield { type: 'toast', key: 'contact', vars: { name: p.name } }; }
   if (vip) { s.vips.push(id); yield { type: 'toast', key: 'vip', vars: { name: p.name } }; }

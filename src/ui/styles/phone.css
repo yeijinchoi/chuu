@@ -62,7 +62,7 @@ html[data-layout='desktop'] .phone--home .phone__nav { display: none; }
 [data-shift='dawn'] .battery__delta { color: var(--rose-light); }
 @keyframes delta-rise { 0% { opacity: 1; transform: translateY(0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(6px); } }
 
-/* 대화방 머리 위 줄: 하루 · 매출 · 단골 (목록에서만 보인다) */
+/* 대화방 머리 위 줄: 하루 · 매출 · 목표 (목록에서만 보인다) */
 .phone__money { position: relative; z-index: 2; flex: none; display: flex; align-items: baseline; gap: 6px; padding: 0 16px 4px; font-size: 11px; line-height: 14px; }
 .phone__money .num:nth-child(2) { color: var(--color-money); }
 .phone__day { font-weight: 700; }

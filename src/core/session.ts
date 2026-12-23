@@ -1,4 +1,5 @@
 import { textable } from './afternoon';
+import { CARD_ASK } from './rules';
 import { newState, story } from './story';
 import type { Ask, DayPerson, Flow, GameEvent, SaveV2, State } from './types';
 
@@ -80,7 +81,11 @@ export class Session {
     while (g.ask) {
       const ask = g.ask;
       const j = save.log.findIndex(([id, a], k) => !used.has(k) && id === ask.id && valid(g.state, ask, a));
-      if (j < 0) break;
+      if (j < 0) {
+        // 명함을 드리는 물음이 생기기 전의 저장: 그때는 저절로 VIP가 됐으므로 드린 것으로 잇는다
+        if (ask.id.endsWith(CARD_ASK) && save.log.length > Math.max(-1, ...used) + 1) { g.answer('yes'); continue; }
+        break;
+      }
       used.add(j);
       g.answer((save.log[j] as [string, string])[1]);
     }

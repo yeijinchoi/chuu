@@ -769,7 +769,7 @@ export class Phone {
 
   private memoOf(id: DayPerson): string { return dayDef(id).contact?.memo ?? t('phone.tier.vip'); }
   private tierOf(id: DayPerson): string {
-    return t(this.s?.regulars.includes(id) ? 'phone.tier.regular' : this.s?.vips.includes(id) ? 'phone.tier.vip' : 'phone.tier.fixed');
+    return t(this.s?.regulars.includes(id) || this.s?.vips.includes(id) ? 'phone.tier.vip' : 'phone.tier.fixed');
   }
 
   /** 연락처 상세: 큰 아바타, 이름, 버튼 4개(메시지·통화·구분·메모), 필드 목록 */

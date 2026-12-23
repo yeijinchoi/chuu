@@ -49,6 +49,7 @@ export function buildScript(data: DataSet, leaves: readonly Leaf[]): { chapters:
     { key: 'arrive', title: '12:30 출근', lines: [...take('story', ['arrive']), ...take('story', ['note'], '쪽지(로즈)', 'note'), ...take('story', ['phoneFound']), ...take('story', ['phoneLocked'])] },
     { key: 'texting', title: '문자 영업', lines: [...take('templates', [], '나(문자)', 'text'), ...['hanyeoreum', 'jin'].flatMap((id) => take('people', [id, 'contact'], '', 'text'))] },
     ...DAY.map(person),
+    { key: 'card', title: '명함', sub: '처음 온 손님이 호감 80 이상이면 나가기 전에 드릴 수 있다. 어느 날이나 같은 글이다', lines: take('story', ['card']) },
     { key: 'closing', title: '18:00 영업 종료 · 새벽 근무 수칙', lines: [...take('story', ['closing']), ...rulesOf(1)] },
     ...NIGHT.map(person),
     { key: '0444', title: '04:44 문자', lines: ['message', 'reply', 'rule', 'after'].flatMap((k) => take('story', ['at0444', k], '"나"의 문자', 'text')) },
