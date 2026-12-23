@@ -16,7 +16,7 @@ describe('UI 문구', () => {
   it('이야기가 띄우는 선택지·알림·팁에 모두 문구가 있다', () => {
     const src = ['story', 'afternoon', 'dawn', 'parts'].map((f) => readFileSync(new URL(`../../src/core/${f}.ts`, import.meta.url), 'utf8')).join('\n');
     for (const id of ['texting', 'recall']) expect(typeof at(`tips.${id}`), id).toBe('string');
-    for (const x of ['dealGloves', 'dealNecklace', 'dealTie', 'dealPajama', 'dealCoat', 'dealWatch']) for (const id of ['tell', 'hide', 'back', 'hold']) expect(typeof at(`choices.${x}.${id}`), `${x}.${id}`).toBe('string');
+    for (const x of ['dealGloves', 'dealNecklace', 'dealTie', 'dealPajama', 'dealCoat', 'dealWatch', 'dealBox', 'dealCape', 'dealUmbrella']) for (const id of ['tell', 'hide', 'back', 'hold']) expect(typeof at(`choices.${x}.${id}`), `${x}.${id}`).toBe('string');
     expect(typeof at('choices.prompt.heosu')).toBe('string');
     for (const m of src.matchAll(/(?:tip|guide)\(s, '(\w+)'\)/g)) for (const k of ['tips', 'tipNames']) expect(typeof at(`${k}.${m[1]}`), `${k}.${m[1]}`).toBe('string');
     for (const m of src.matchAll(/type: 'toast', key: '(\w+)'/g)) expect(typeof at(`toast.${m[1]}`), m[1]).toBe('string');
@@ -26,8 +26,8 @@ describe('UI 문구', () => {
   it('손님 그림과 물건 그림이 모두 있다', () => {
     const art = new URL('../../public/art/', import.meta.url);
     const sprites = JSON.parse(readFileSync(new URL('customers/manifest.json', art), 'utf8')) as Record<string, unknown>;
-    for (const id of [...[...DAY_PEOPLE[1], ...DAY_PEOPLE[2], ...DAY_PEOPLE[3]].map((x) => dayDef(x).sprite), ...NIGHT_PEOPLE.map((x) => nightDef(x).sprite), 'jin_bare', 'jin_black', 'heosu', 'heosu_tie', 'sleeper', 'faceless_dress', 'corner', 'baek_gloves', 'marsh_necklace']) expect(sprites, id).toHaveProperty(id);
+    for (const id of [...[...DAY_PEOPLE[1], ...DAY_PEOPLE[2], ...DAY_PEOPLE[3], ...DAY_PEOPLE[4]].map((x) => dayDef(x).sprite), ...NIGHT_PEOPLE.map((x) => nightDef(x).sprite), 'jin_bare', 'jin_black', 'heosu', 'heosu_tie', 'sleeper', 'faceless_dress', 'corner', 'baek_gloves', 'marsh_necklace', 'sleeper_pajama', 'corner_watch']) expect(sprites, id).toHaveProperty(id);
     const files = new Set(readdirSync(new URL('items/', art)));
-    for (const id of ['kept_gloves', 'kept_gloves_bare', 'kept_gloves_frost', 'kept_necklace', 'kept_necklace_bare', 'kept_necklace_wet', 'kept_tie', 'kept_tie_bare', 'kept_tie_crumpled', 'kept_watch', 'kept_pajama', 'kept_pajama_bare', 'kept_pajama_marks', 'kept_coat', 'kept_coat_bare', 'kept_coat_ice', 'kept_watch_bare', 'kept_watch_peel', 'kept_umbrella', ...[...DAY_PEOPLE[1], ...DAY_PEOPLE[2], ...DAY_PEOPLE[3]].flatMap((x) => Object.values(dayDef(x).offers))]) expect(files.has(`${id}.png`), id).toBe(true);
+    for (const id of ['kept_gloves', 'kept_gloves_bare', 'kept_gloves_frost', 'kept_necklace', 'kept_necklace_bare', 'kept_necklace_wet', 'kept_tie', 'kept_tie_bare', 'kept_tie_crumpled', 'kept_watch', 'kept_pajama', 'kept_pajama_bare', 'kept_pajama_marks', 'kept_coat', 'kept_coat_bare', 'kept_coat_ice', 'kept_watch_bare', 'kept_watch_peel', 'kept_umbrella', 'kept_umbrella_bare', 'kept_umbrella_open', 'kept_box', 'kept_cape', 'kept_cape_bare', 'kept_cape_patch', 'kept_key', ...[...DAY_PEOPLE[1], ...DAY_PEOPLE[2], ...DAY_PEOPLE[3], ...DAY_PEOPLE[4]].flatMap((x) => Object.values(dayDef(x).offers).filter((id): id is string => !!id))]) expect(files.has(`${id}.png`), id).toBe(true);
   });
 });

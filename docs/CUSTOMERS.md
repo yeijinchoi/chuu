@@ -235,6 +235,6 @@
 ## 7. 크리처 렌더링 메모
 
 - 사람형(H1~H8, D1~D4)은 공통 `humanoid` 스프라이트 생성기(머리·피부·옷·소품 파라미터)를 쓴다. 카운터 뒤라 **상체와 카운터 위 손만 보인다.** 특징은 이 범위 안에 그린다.
-- 크리처(D5~D8)는 손님별 전용 그리기 함수를 둔다: `drawCornerHound`, `drawDoorTentacle`, `drawCylinderBearer`, `drawOutsideColour`.
+- 크리처(D5~D8)는 손님별 전용 그리기 함수를 둔다: `drawCornerHound`, `drawDoorTentacle`, `drawCylinderBearer`, `neonFrame`(src/render/sprites.ts).
 - D5는 카운터 앞이 아니라 **왼쪽 벽 모서리**에, D6은 **출입문 쪽**에 위치한다. 대화창과 선택지 배치는 같다.
 - D8은 스프라이트 대신 장면 위에 덧그리는 효과 레이어다. 머무는 동안 매 초 주변 팔레트 키 하나를 무채색으로 바꾼다.

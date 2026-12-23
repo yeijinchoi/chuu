@@ -1,4 +1,4 @@
-import { KEYS, PALETTE, resolveKey, type Mood, type PaletteKey } from './palette';
+import { KEYS, PALETTE, cutKey, resolveKey, type Mood, type PaletteKey } from './palette';
 
 /**
  * 컨셉 아트에서 오린 손님 스프라이트(public/art/customers).
@@ -96,6 +96,38 @@ const cache = new Map<string, HTMLCanvasElement>();
 /** 사파리가 화면 밖 캔버스를 비웠을 수 있을 때(탭이 다시 보일 때) 부른다 */
 export function clearSpriteCache(): void { cache.clear(); }
 
+/** "바깥에서 온 색"의 형광색 열두 가지. 팔레트 밖 색을 쓰는 유일한 그림이다 (DESIGN_SYSTEM.md, tools/make_cuts.py NEON) */
+const HUES = 12;
+/** 그림의 형광색을 k칸씩 돌린다: 색이 몸을 따라 흐르는 것처럼 보인다 */
+export function neonFrame(s: CustomerSprite, k: number): CanvasImageSource {
+  const turn = k % HUES;
+  if (turn === 0) return s.img;
+  const key = `neon|${turn}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const cv = document.createElement('canvas');
+  cv.width = s.w;
+  cv.height = s.h;
+  const cx = cv.getContext('2d');
+  if (!cx) return s.img;
+  cx.drawImage(s.img, 0, 0);
+  const data = cx.getImageData(0, 0, s.w, s.h);
+  const px = data.data;
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i + 3] === 0) continue;
+    const r = px[i] ?? 0, g = px[i + 1] ?? 0, b = px[i + 2] ?? 0;
+    const hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo;
+    if (d === 0) continue;
+    const h = ((hi === r ? (g - b) / d : hi === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 2 + turn + 24) % HUES;
+    const at = (n: number): number => { const q = (n + h) % HUES; return Math.round(lo + d * Math.min(1, Math.max(0, Math.min(q - 2, 10 - q) / 2))); };
+    // 색상환에서 h(0~12)칸의 색: 빨강은 0, 초록은 8, 파랑은 4만큼 어긋난 같은 곡선이다
+    px[i] = hi + lo - at(0); px[i + 1] = hi + lo - at(8); px[i + 2] = hi + lo - at(4);
+  }
+  cx.putImageData(data, 0, 0);
+  cache.set(key, cv);
+  return cv;
+}
+
 /** mood가 적용된 스프라이트 캔버스. calm이면 원본 그대로. */
 export function spriteFor(id: string, s: CustomerSprite, mood: Mood, blink = false): CanvasImageSource {
   const src = blink && s.blinkImg ? s.blinkImg : s.img;
@@ -118,7 +150,9 @@ export function spriteFor(id: string, s: CustomerSprite, mood: Mood, blink = fal
     const packed = (r << 16) | (g << 8) | b;
     let rgb = memo.get(packed);
     if (!rgb) {
-      const k = resolveKey(nearestKey(r, g, b), mood);
+      // 노란 옷은 회색 조명 아래에서도 노랗다. 컷씬 속 배우와 같은 규칙으로 어두워진다
+      const near = nearestKey(r, g, b);
+      const k = id === 'actor' ? cutKey(near, mood) : resolveKey(near, mood);
       const n = parseInt(PALETTE[k].slice(1), 16);
       rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
       memo.set(packed, rgb);

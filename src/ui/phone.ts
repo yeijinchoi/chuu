@@ -764,7 +764,8 @@ export class Phone {
     if (folder === 'rules') {
       const out: NoteItem[] = [];
       const fresh = this.dawnNew;
-      if (s.dawnRules >= 3) out.push({ id: 'dawn3', title: t('phone.rulesDawn2'), lines: STORY.dawnNote3.rules, day: 3, shift: 'dawn', at: '18:00', fresh });
+      if (s.dawnRules >= 4) out.push({ id: 'dawn4', title: t('phone.rulesDawn2'), lines: STORY.dawnNote4.rules, day: 4, shift: 'dawn', at: '18:00', fresh });
+      if (s.dawnRules >= 3) out.push({ id: 'dawn3', title: t('phone.rulesDawn2'), lines: STORY.dawnNote3.rules, day: 3, shift: 'dawn', at: '18:00', fresh: fresh && s.dawnRules === 3 });
       if (s.dawnRules >= 2) out.push({ id: 'dawn2', title: t('phone.rulesDawn2'), lines: STORY.dawnNote2.rules, day: 2, shift: 'dawn', at: '18:00', fresh: fresh && s.dawnRules === 2 });
       if (s.dawnRules) out.push({ id: 'dawn', title: t('phone.rulesDawn'), lines: STORY.dawnNote.rules, day: 1, shift: 'dawn', at: '18:00', fresh: fresh && s.dawnRules === 1 });
       out.push({ id: 'afternoon', title: t('phone.rulesAfternoon'), lines: STORY.note.rules, day: 1, shift: 'afternoon', at: '12:30' });

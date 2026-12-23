@@ -1,15 +1,16 @@
-import { DRAIN_ORDER, PALETTE, buildLut, type Mood, type PaletteKey } from './palette';
+import { DRAIN_LIGHT, DRAIN_RIBBON, PALETTE, buildLut, type Mood, type PaletteKey } from './palette';
 import { Layer, toImageData } from './pixel';
 import {
-  W, H, APPARITION_ART, APPARITION_SPOTS, DEFAULT_LAYOUT, DOOR_GLASS, apparitionAnim, apparitionDuration, apparitionSpots, bakeScene, drawApparition, drawChandelier, drawMannequinHeadOverlay, drawSceneCue, drawSilhouette, mannequinSlots,
+  W, H, APPARITION_ART, APPARITION_SPOTS, DEFAULT_LAYOUT, DOOR_GLASS, DOOR_GLASS_LEFT, apparitionAnim, apparitionDuration, apparitionSpots, bakeScene, drawApparition, drawChandelier, drawMannequinHeadOverlay, drawSceneCue, drawSilhouette, mannequinSlots,
   type Apparition, type SceneBake, type SceneCueView, type SceneLayout, type Shift,
 } from './scene';
-import { drawCustomer, drawOutsideColour, type SpriteDef } from './customerSprite';
+import { drawCustomer, type SpriteDef } from './customerSprite';
 import { createFlicker, scanlines, type Flicker } from './effects';
 import { createLoop, type Loop } from './loop';
-import { clearSpriteCache, loadArt, spriteFor, type CustomerSprite } from './sprites';
+import { clearSpriteCache, loadArt, neonFrame, spriteFor, type CustomerSprite } from './sprites';
 
 export interface CounterView { mark: { kind: 'frost' | 'wet'; level: number } | null; breath: boolean }
+const NONE: ReadonlySet<PaletteKey> = new Set();
 /** 카운터 위 자리 (화면 캔버스 640×360 기준): 물건은 손님 오른쪽, 자국은 카운터 앞 모서리를 따라 */
 const MARK_Y = 268;
 
@@ -94,6 +95,9 @@ export class Renderer {
     else s.rate = Math.abs(target - s.level) / seconds;
     this.acc = 1;
   }
+  /** 4일차부터 04:44에 비치는 것은 단발 실루엣이 아니라 다른 얼굴이다 */
+  private otherFace = false;
+  setOtherFace(on: boolean): void { this.otherFace = on; }
   get silhouetteLevel(): number { return this.sil.level; }
 
   setShift(s: Shift): void { this.shift = s; }
@@ -229,6 +233,18 @@ export class Renderer {
     else place(app.a.x);
   }
 
+  /** 문 왼쪽 유리에 스미는 다른 얼굴. 유리 밖으로는 나오지 않는다 */
+  private drawOtherFace(g: CanvasRenderingContext2D): void {
+    const sp = this.otherFace ? this.art.get('mirrorFace') : undefined;
+    const step = Math.round(this.sil.level * 4);
+    if (!sp || step <= 0) return;
+    const d = DOOR_GLASS_LEFT;
+    g.save();
+    g.beginPath(); g.rect(d.x * 2, d.y * 2, d.w * 2, d.h * 2); g.clip();
+    g.drawImage(this.dithered(`app:mirrorFace|${this.mood}`, spriteFor('app:mirrorFace', sp, this.mood), sp.w, sp.h, step), Math.round(d.x * 2 + d.w - sp.w / 2), (d.y + d.h) * 2 - sp.h);
+    g.restore();
+  }
+
   // ───── 카운터 위의 자국
   private counter: CounterView = { mark: null, breath: false };
   private counterArt = new Map<string, CustomerSprite | null>();
@@ -275,7 +291,8 @@ export class Renderer {
   }
   private drawImageSprite(b: CanvasRenderingContext2D, sp: CustomerSprite, id: string): void {
     const { blink, breath } = this.idle();
-    const body = spriteFor(id, sp, this.mood, false);
+    // 바깥에서 온 색은 분위기를 따르지 않고 제 색으로 흐른다
+    const body = id === 'colour' ? neonFrame(sp, this.reduced ? 0 : Math.floor(this.t * 3)) : spriteFor(id, sp, this.mood, false);
     // 카운터 위 손(아래쪽)은 고정, 그 위 상체만 숨쉰다
     b.drawImage(body, 0, sp.breathSplit, sp.w, sp.h - sp.breathSplit, sp.x, sp.y + sp.breathSplit, sp.w, sp.h - sp.breathSplit);
     b.drawImage(body, 0, 0, sp.w, sp.breathSplit, sp.x, sp.y + breath, sp.w, sp.breathSplit);
@@ -291,11 +308,14 @@ export class Renderer {
     return this.customer ? this.sprites.get(this.customer.id) : undefined;
   }
 
-  /** 바깥에서 온 색이 머무는 동안, 1초마다 팔레트 키 계열 하나가 회색이 된다. */
-  private drained(): ReadonlySet<PaletteKey> {
-    if (this.customer?.id !== 'colour') return new Set();
-    return new Set(DRAIN_ORDER.slice(0, Math.floor(this.t)));
+  private gray = { ribbon: false, light: false };
+  /** 바깥에서 온 색이 가져간 색. 손님과 물건 그림은 제 색을 지킨다 */
+  setGray(g: { ribbon: boolean; light: boolean }): void {
+    if (g.ribbon === this.gray.ribbon && g.light === this.gray.light) return;
+    this.gray = { ribbon: g.ribbon, light: g.light };
+    this.acc = 1;
   }
+  private drained(): ReadonlySet<PaletteKey> { return this.gray.light ? DRAIN_LIGHT : this.gray.ribbon ? DRAIN_RIBBON : NONE; }
 
   private lut(drained: ReadonlySet<PaletteKey>): { lut: Uint8Array; sig: string } {
     const sig = `${this.mood}|${[...drained].join(',')}`;
@@ -341,8 +361,8 @@ export class Renderer {
     const twitch = this.app?.a.kind === 'mannequinTwitch' && (this.reduced || Math.floor((this.clock - this.app.start) * 12) % 3 !== 2);
     if (this.cue) drawSceneCue(this.mid, this.cue, this.layout, this.shift);
     else drawMannequinHeadOverlay(this.mid, this.mood, left?.cx ?? 66, this.finaleTurn || twitch, left?.dy ?? 0);
-    drawSilhouette(this.mid, this.sil.level, this.sil.palm);
-    if (this.customer && Object.keys(this.customer.sprite).length > 0 && this.customer.sprite.draw !== 'drawOutsideColour' && !this.imageSprite()) {
+    if (!this.otherFace || !this.art.has('mirrorFace')) drawSilhouette(this.mid, this.sil.level, this.sil.palm);
+    if (this.customer && Object.keys(this.customer.sprite).length > 0 && !this.imageSprite()) {
       drawCustomer(this.customer, { mid: this.mid, top: this.top }, { t: this.t, reduced: this.reduced, shift: this.shift });
     }
     toImageData(this.mid, lut, this.midImg);
@@ -364,7 +384,6 @@ export class Renderer {
     const b = this.bctx;
     b.putImageData(this.bakedImage('back', lut, sig), 0, 0); // 맨 아래 층: 버퍼를 통째로 덮어쓴다
     b.drawImage(this.midCv, 0, 0);
-    if (this.customer?.sprite.draw === 'drawOutsideColour') drawOutsideColour(b, this.t, this.reduced);
     if (this.scan || this.mood === 'collapse') scanlines(b, W, H);
     // 화면 캔버스는 장면의 2배(640×360). 장면은 2배로 키워 깔고,
     // 사람 모습 손님은 2배 촘촘한 도트로 그 위에 그린 뒤 카운터(앞 레이어)를 덮는다.
@@ -372,6 +391,7 @@ export class Renderer {
     target.imageSmoothingEnabled = false;
     target.drawImage(this.buffer, 0, 0, W * k, H * k);
     this.drawApparitionArt(target, k);
+    this.drawOtherFace(target);
     this.drawBreath(target);
     const sp = this.imageSprite();
     if (sp && this.customer) this.drawImageSprite(target, sp, this.customer.id);

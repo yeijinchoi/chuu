@@ -3,11 +3,12 @@
 입력: docs/concept/v2-cuts/<id>.mp4 (힉스필드에서 생성한 영상), docs/concept/v2-cuts/cuts.json (쓸 구간)
 출력: public/art/cuts/<id>.png (208×117 장면을 세로로 이어 붙인 시트, 팔레트 색), src/render/cuts.json (장 수·빠르기)
 cuts.json 한 칸: src(영상) from·to(초) fps lift(밝기) rose(장미색 천이 나옴. 값만큼 어둡게 고른다) mute(푸른 회색을 회색으로) loop('again' 처음부터 다시 / 'sway' 앞뒤로 오감, 없으면 끝 장에서 멈춤) still(움직임 줄이기에서 보일 장)
+    reverse(거꾸로 틂) neon(팔레트에 없는 '바깥에서 온 색'이 나옴. 형광색 점은 무지갯빛 열두 색으로 둔다. DESIGN_SYSTEM.md의 유일한 예외)
 새벽 톤은 게임이 틀 때 맞춘다(palette.ts의 cutKey). 여기서 어둡게 하지 않는다.
 그림과 움직임은 전부 힉스필드 결과다. 여기서는 줄이고 팔레트 색에 맞추기만 한다. 새로 그리지 않는다.
 필요한 것: ffmpeg, Pillow, numpy
 """
-import json, os, re, subprocess, sys
+import colorsys, json, os, re, subprocess, sys
 import numpy as np
 from multiprocessing import Pool
 from PIL import Image, ImageFilter
@@ -41,6 +42,15 @@ SHARP = ImageFilter.UnsharpMask(radius=1, percent=60, threshold=2)
 
 ROSY = np.array([k in ('rose-dark', 'rose', 'rose-light') for k, _ in pal])
 
+# '바깥에서 온 색'만 쓰는 형광색. 팔레트 뒤에 이어 붙인다
+NEON = np.array([[round(255 * v) for v in colorsys.hls_to_rgb(h / 12, 0.55, 1)] for h in range(12)], float)
+
+def neon(rgb, idx):
+    hi, lo = rgb.max(-1), rgb.min(-1)
+    on = (hi - lo > 110) & ((rgb[..., 2] > 120) | (rgb[..., 1] > 150))  # 벽의 와인색과 상자의 크림색은 채도가 낮거나 붉기만 하다
+    best = ((rgb[:, :, None, :] - NEON[None, None]) ** 2).sum(-1).argmin(-1)
+    return np.where(on, len(RGB) + best, idx)
+
 def index(rgb, prev=None, lift=1.0, rose=None, mute=False):
     """팔레트 번호와, 그 번호를 정할 때의 원본 색을 돌려준다"""
     l = lab(np.clip(rgb * lift, 0, 255))
@@ -65,7 +75,7 @@ def frames(path, fps):
 
 def save(idx, path):
     im = Image.fromarray(np.concatenate(idx).astype('uint8'), 'P')
-    im.putpalette([int(v) for c in RGB for v in c])
+    im.putpalette([int(v) for c in (*RGB, *NEON) for v in c])
     im.save(path, optimize=True)
 
 def make(job):
@@ -74,9 +84,9 @@ def make(job):
     fs = frames(os.path.join(SRC, f'{c["src"]}.mp4'), fps)
     a, b = round(c.get('from', 0) * fps), round(c['to'] * fps) if 'to' in c else len(fs)
     prev, idx = None, []
-    for f in fs[a:b]:
+    for f in fs[a:b][::-1 if c.get('reverse') else 1]:
         prev = index(shrink(f), prev, c.get('lift', 1.0), c.get('rose'), c.get('mute', False))
-        idx.append(prev[0])
+        idx.append(neon(shrink(f), prev[0]) if c.get('neon') else prev[0])
     path = os.path.join(OUT, f'{cid}.png')
     save(idx, path)
     return cid, {'n': len(idx), 'fps': fps, **{k: c[k] for k in ('loop', 'still') if k in c}}, os.path.getsize(path) // 1024

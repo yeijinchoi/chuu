@@ -86,8 +86,9 @@ export function grayOf(key: PaletteKey): PaletteKey {
   return NEUTRALS[TONE[key]] as PaletteKey;
 }
 
-/** "바깥에서 온 색"이 빨아들이는 순서 */
-export const DRAIN_ORDER: readonly PaletteKey[] = ['brass', 'rose', 'steel', 'taupe', 'wine', 'skin-b'];
+/** "바깥에서 온 색"이 가져가는 색. 머무는 동안은 리본의 장밋빛, 그다음 장면은 조명 전부(벽의 와인색까지) */
+export const DRAIN_RIBBON: ReadonlySet<PaletteKey> = new Set(['rose']);
+export const DRAIN_LIGHT: ReadonlySet<PaletteKey> = new Set(['brass', 'rose', 'steel', 'taupe', 'wine', 'skin-a', 'skin-b', 'skin-c', 'hair', 'oxm']);
 
 function isDrained(k: PaletteKey, drained?: ReadonlySet<PaletteKey>): boolean {
   if (!drained) return false;
@@ -100,7 +101,7 @@ export function resolveKey(key: PaletteKey, mood: Mood = 'calm', drained?: Reado
   const twin = OX_TWIN[key];
   if (twin) {
     const r = resolveKey(twin, mood, drained);
-    return OX_BACK[r] ?? r;
+    return drained?.has('oxm') ? r : OX_BACK[r] ?? r;
   }
   let k = key;
   if (isDrained(k, drained)) k = grayOf(k);
@@ -131,7 +132,9 @@ const CUT_DIM: readonly Partial<Record<PaletteKey, PaletteKey>>[] = [
   { paper: 'bone', bone: 'ash', ash: 'mist', mist: 'stone', 'skin-c': 'skin-a', 'skin-a': 'skin-b' },
   { paper: 'ash', bone: 'mist', ash: 'stone', mist: 'stone', 'skin-c': 'skin-b', 'skin-a': 'mist', 'skin-b': 'stone' },
 ];
-export function cutKey(key: PaletteKey, mood: Mood): PaletteKey {
+/** grayLight: 조명이 회색이 된 장면. 벽의 와인색만 같은 밝기의 회색이 된다 */
+export function cutKey(key: PaletteKey, mood: Mood, grayLight = false): PaletteKey {
+  if (grayLight && OX_TWIN[key]) return OX_TWIN[key] as PaletteKey;
   if (mood === 'calm') return key;
   return CUT_DIM[mood === 'uneasy' ? 0 : 1]?.[key] ?? key;
 }

@@ -254,5 +254,142 @@
   "box_coat": {
     "n": 1,
     "fps": 10
+  },
+  "box_show": {
+    "n": 40,
+    "fps": 10
+  },
+  "box_photo": {
+    "n": 40,
+    "fps": 10
+  },
+  "cape_show": {
+    "n": 40,
+    "fps": 10
+  },
+  "song_zip": {
+    "n": 26,
+    "fps": 10
+  },
+  "umbrella_show": {
+    "n": 40,
+    "fps": 10
+  },
+  "do_shoulder": {
+    "n": 40,
+    "fps": 10,
+    "loop": "sway"
+  },
+  "do_bag": {
+    "n": 40,
+    "fps": 10
+  },
+  "colour_rise": {
+    "n": 40,
+    "fps": 10
+  },
+  "colour_sink": {
+    "n": 40,
+    "fps": 10
+  },
+  "colour_take": {
+    "n": 40,
+    "fps": 10
+  },
+  "colour_leave": {
+    "n": 40,
+    "fps": 10
+  },
+  "colour_floor": {
+    "n": 40,
+    "fps": 10,
+    "loop": "sway"
+  },
+  "actor_stage": {
+    "n": 40,
+    "fps": 10,
+    "still": 8
+  },
+  "actor_tape": {
+    "n": 40,
+    "fps": 10
+  },
+  "actor_wear": {
+    "n": 40,
+    "fps": 10,
+    "still": 0
+  },
+  "cue_sheet": {
+    "n": 1,
+    "fps": 10
+  },
+  "actor_arm": {
+    "n": 40,
+    "fps": 10
+  },
+  "actor_fold": {
+    "n": 40,
+    "fps": 10
+  },
+  "actor_light": {
+    "n": 40,
+    "fps": 10
+  },
+  "rain_enter": {
+    "n": 40,
+    "fps": 10,
+    "loop": "again"
+  },
+  "rain_tea": {
+    "n": 40,
+    "fps": 10
+  },
+  "rain_fold": {
+    "n": 40,
+    "fps": 10
+  },
+  "rain_open": {
+    "n": 40,
+    "fps": 10
+  },
+  "rain_vial": {
+    "n": 1,
+    "fps": 10
+  },
+  "rain_wipe": {
+    "n": 40,
+    "fps": 10
+  },
+  "rain_back": {
+    "n": 40,
+    "fps": 10
+  },
+  "rain_hold": {
+    "n": 40,
+    "fps": 10,
+    "loop": "again"
+  },
+  "door_colour": {
+    "n": 40,
+    "fps": 10
+  },
+  "door_actor": {
+    "n": 40,
+    "fps": 10,
+    "loop": "again"
+  },
+  "door_rain": {
+    "n": 40,
+    "fps": 10,
+    "loop": "again"
+  },
+  "box_cape": {
+    "n": 1,
+    "fps": 10
+  },
+  "box_umbrella": {
+    "n": 40,
+    "fps": 10,
+    "loop": "again"
   }
 }

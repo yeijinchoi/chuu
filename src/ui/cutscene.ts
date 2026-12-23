@@ -22,9 +22,9 @@ export function frameAt(c: Cut, k: number): number {
 const rgb = (k: PaletteKey): number => parseInt(PALETTE[k].slice(1), 16);
 
 /** 시트를 그 순간의 스탠딩과 같은 톤으로 바꾼다. 시트에는 팔레트 색만 있다 */
-function tint(img: HTMLImageElement, mood: Mood): CanvasImageSource {
+function tint(img: HTMLImageElement, mood: Mood, gray: boolean): CanvasImageSource {
   const swap = new Map<number, number>();
-  for (const k of Object.keys(PALETTE) as PaletteKey[]) { const to = cutKey(k, mood); if (to !== k) swap.set(rgb(k), rgb(to)); }
+  for (const k of Object.keys(PALETTE) as PaletteKey[]) { const to = cutKey(k, mood, gray); if (to !== k) swap.set(rgb(k), rgb(to)); }
   if (!swap.size) return img;
   const cv = document.createElement('canvas');
   cv.width = img.naturalWidth;
@@ -81,13 +81,13 @@ export class Cutscene {
     return img;
   }
 
-  show(id: CutId | null, mood: Mood = 'calm'): void {
+  show(id: CutId | null, mood: Mood = 'calm', gray = false): void {
     if (id === this.id) return;
     this.id = id;
     window.clearTimeout(this.timer);
     if (!id) { this.close(); return; }
     const img = this.sheet(id);
-    const open = (): void => { if (this.id === id) this.play(id, tint(img, mood)); };
+    const open = (): void => { if (this.id === id) this.play(id, tint(img, mood, gray)); };
     if (img.complete && img.naturalWidth > 0) open(); else img.addEventListener('load', open, { once: true });
   }
 

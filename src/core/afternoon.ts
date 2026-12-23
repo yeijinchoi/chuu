@@ -25,8 +25,9 @@ export function* texting(s: State, id: string, tipId: string): Flow {
     s.sent[who] = { day: s.day, tpl };
     s.textsLeft--;
     s.liking[who] = tpl === c.likes ? SCORE.textLiked : tpl === c.dislikes ? SCORE.textDisliked : 0;
-    yield* message(s, { with: who, dir: 'out', text });
-    yield* message(s, { with: who, dir: 'in', text: tpl === c.likes ? c.good : tpl === c.dislikes ? c.bad : c.ok }, true);
+    const reply = tpl === c.likes ? c.good : tpl === c.dislikes ? c.bad : c.ok;
+    yield* message(s, { with: who, dir: 'out', text, ...(reply ? {} : { read: true }) });
+    if (reply) yield* message(s, { with: who, dir: 'in', text: reply }, true);
   }
 }
 /** 문자를 받고 오늘 다시 오는 손님. 싫어하는 문자를 받으면 오지 않는다 */
@@ -89,12 +90,12 @@ function* offering(s: State, id: DayPerson): Flow {
   const p = dayDef(id);
   const role = (pid: string): 'perfect' | 'near' | 'over' | 'wrong' =>
     pid === p.offers.perfect ? 'perfect' : pid === p.offers.near ? 'near' : pid === p.offers.over ? 'over' : 'wrong';
-  let products = shuffled(Object.values(p.offers), s.seed + (s.day - 1) * 104729 + DAY_PEOPLE[s.day as 1 | 2 | 3].indexOf(id) * 7919);
+  let products = shuffled(Object.values(p.offers), s.seed + (s.day - 1) * 104729 + DAY_PEOPLE[s.day as 1 | 2 | 3 | 4].indexOf(id) * 7919);
   for (let n = 1; ; n++) {
     const pick = yield* ask({ id: `${id}.offer${n}`, kind: 'offer', products });
     const r = role(pick);
     yield* like(s, r === 'perfect' ? SCORE.offerRight : SCORE.offerWrong);
-    yield* say(s, p.offer[r]);
+    yield* say(s, p.offer[r] ?? p.offer.wrong);
     if (r === 'perfect') return;
     products = products.filter((x) => x !== pick);
   }
@@ -162,6 +163,9 @@ const KEEP_CUTS: Partial<Record<KeptId, { first?: CutId; next?: CutId; after: Cu
   pajama: { first: 'pajama_show', after: 'oh_shoe' },
   coat: { next: 'coat_show', after: 'yoon_album' },
   watch: { first: 'watch_show', after: 'park_wrist' },
+  box: { first: 'box_show', after: 'box_photo' },
+  cape: { next: 'cape_show', after: 'song_zip' },
+  umbrella: { first: 'umbrella_show', after: 'do_shoulder' },
 };
 const at0 = (id?: CutId): Record<number, CutId> => (id ? { 0: id } : {});
 
@@ -207,7 +211,7 @@ export function* revisit(s: State, id: DayPerson, picking = false): Flow {
   yield { type: 'sfx', id: 'door_chime' };
   yield* enter(s, id, p.sprite, { affinity: VIP_START, step: 'propose' });
   // 어제 산 반지를 찾으러 오는 길이면 한 번의 방문이다: 수령을 마치고 바로 소품 이야기로 이어진다
-  if (picking && p.pickup) yield* say(s, p.pickup.enter, PICKUP_CUTS); else yield* say(s, r.enter);
+  if (picking && p.pickup) yield* say(s, p.pickup.enter, PICKUP_CUTS[id]); else yield* say(s, r.enter);
   yield* say(s, r.small);
   const a = yield* choose(`${id}.small`, 'small', opts('cloth', 'case'));
   yield* step(s, 'close');
@@ -217,8 +221,8 @@ export function* revisit(s: State, id: DayPerson, picking = false): Flow {
   yield* leave(s, p.leave);
 }
 
-/** 반지 케이스를 여는 줄 */
-const PICKUP_CUTS: Cues = { 2: 'ring_case' };
+/** 반지 케이스를 여는 줄, 지갑 상자를 가방에 넣는 줄 */
+const PICKUP_CUTS: Partial<Record<DayPerson, Cues>> = { park: { 2: 'ring_case' }, do: { 2: 'do_bag' } };
 /** 어제 산 물건을 찾으러 온 손님. 다른 직원이 응대했던 손님이면 그 직원이 건넨다 */
 export function* pickup(s: State, id: DayPerson): Flow {
   const p = dayDef(id);
@@ -227,8 +231,8 @@ export function* pickup(s: State, id: DayPerson): Flow {
   yield { type: 'sfx', id: 'door_chime' };
   yield* enter(s, id, p.sprite, { passing: true });
   const mine = s.sales.some((x) => x.who === id);
-  yield* say(s, mine ? p.pickup.enter : p.pickup.handed, mine ? PICKUP_CUTS : {});
-  yield* leave(s, mine ? p.pickup.leave : []);
+  yield* say(s, mine ? p.pickup.enter : p.pickup.handed ?? [], mine ? PICKUP_CUTS[id] : {});
+  yield* leave(s, mine ? p.pickup.leave : [], mine && id === 'do' ? { 0: 'do_shoulder' } : {});
 }
 
 /** 어제 목표를 못 채운 날의 마지막 손님: 다른 직원이 응대하고, 내게는 카드만 남는다 */

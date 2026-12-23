@@ -270,7 +270,7 @@ function kvRow(box: HTMLElement, k: string, v: string, cls = ''): HTMLElement {
 /** 쪽지의 줄: 접객 매너, 새벽 근무 수칙, 다음 날 더해진 수칙 */
 export function noteLines(page: NotePage, name: string): string[] {
   const rules = (list: readonly { n: number; text: string }[]): string[] => list.map((r) => `${r.n}. ${r.text}`);
-  const n = STORY.note, d = STORY.dawnNote, e = page === 'dawn3' ? STORY.dawnNote3 : STORY.dawnNote2;
+  const n = STORY.note, d = STORY.dawnNote, e = page === 'dawn4' ? STORY.dawnNote4 : page === 'dawn3' ? STORY.dawnNote3 : STORY.dawnNote2;
   const lines = page === 'manner' ? [n.to, ...n.body, n.title, ...rules(n.rules), n.from]
     : page !== 'dawn' ? [e.title, ...e.body, ...rules(e.rules)] : [d.title, ...d.body, ...rules(d.rules), d.foot];
   return lines.map((l) => l.replace(/\{name\}/g, name));
@@ -327,9 +327,9 @@ export function resultsScreen(host: HTMLElement, s: Readonly<State>, onNext: () 
 }
 
 /** 돌아온 물건의 모습 */
-const RETURNED_ICON: Partial<Record<KeptId, string>> = { gloves: 'kept_gloves_frost', necklace: 'kept_necklace_wet', tie: 'kept_tie_crumpled', pajama: 'kept_pajama_marks', coat: 'kept_coat_ice', watch: 'kept_watch_peel' };
+const RETURNED_ICON: Partial<Record<KeptId, string>> = { gloves: 'kept_gloves_frost', necklace: 'kept_necklace_wet', tie: 'kept_tie_crumpled', pajama: 'kept_pajama_marks', coat: 'kept_coat_ice', watch: 'kept_watch_peel', cape: 'kept_cape_patch', umbrella: 'kept_umbrella_open' };
 /** 떼는 것이 아닌 물건은 안내 문장이 다르다 */
-const ACT_HINT: Partial<Record<KeptId, string>> = { tie: 'act.hintTie', coat: 'act.hintCoat', watch: 'act.hintWatch' };
+const ACT_HINT: Partial<Record<KeptId, string>> = { tie: 'act.hintTie', coat: 'act.hintCoat', watch: 'act.hintWatch', umbrella: 'act.hintUmbrella' };
 
 /** 이튿날 아침의 반품 영수증: 크림색 종이. 비고 칸에는 접수 카드에 적힌 만큼만 있다 */
 export function returnedScreen(host: HTMLElement, o: { item: KeptId; amount: number; remark: string; first: boolean; onDone: () => void }): Overlay {
@@ -412,7 +412,7 @@ export function actScreen(host: HTMLElement, o: { item: KeptId; reduced: boolean
 /** 여기까지: 만든 데까지 왔다는 것과 날마다 남긴 것을 보여 준다 */
 export function endScreen(host: HTMLElement, s: Readonly<State>, o: { onAgain: () => void; onTitle: () => void }): Overlay {
   const root = el('div', 'screen screen--ending screen--end');
-  root.append(el('h2', 'ending__title', t('ending.title')), el('p', 'ending__text', t('ending.text')));
+  root.append(el('h2', 'ending__title', t(s.excluded ? 'ending.excludedTitle' : 'ending.title')), el('p', 'ending__text', t(s.excluded ? 'ending.excludedText' : 'ending.text')));
   const box = el('div', 'panel ledger end-sum');
   for (let day = 1; day < s.day; day++) kvRow(box, t('ending.sum', { n: day }), won(total(s, day)), 'money');
   for (const c of s.cards) kvRow(box, keptDef(c.item).name, t(`card.stamp.${c.stamp}`));

@@ -15,6 +15,7 @@ const ORDER = Object.keys(PERSON_KEYS).filter((k) => k !== 'contact');
 /** 처음 온 날이 아니라 다시 온 날에 나오는 글 */
 const LATER: Record<string, string[]> = {
   kang: ['revisit', 'keep'], oh: ['revisit', 'keep'], yoon: ['revisit', 'keep'], park: ['pickup', 'revisit', 'keep'], baek: ['again'], marsh: ['again'], heosu: ['again', 'door'],
+  cha: ['revisit', 'keep'], song: ['revisit', 'keep'], do: ['pickup', 'revisit', 'keep'], sleeper: ['again'], faceless: ['again'], corner: ['again'],
 };
 
 export function buildScript(data: DataSet, leaves: readonly Leaf[]): { chapters: ScriptChapter[]; rest: string[] } {
@@ -69,11 +70,22 @@ export function buildScript(data: DataSet, leaves: readonly Leaf[]): { chapters:
       { key: 'dawn3', title: '18:00 영업 종료 · 새벽 근무 수칙 (추가)', lines: take('story', ['dawnNote3'], '쪽지(로즈)', 'note') },
       later('heosu', '넥타이를 숨겨 판 다음 밤 · 문밖에서 만난 밤'),
       { ...person('sleeper'), sub: '오미란이 잠옷을 맡긴 밤에만 온다' }, { ...person('faceless'), sub: '윤재희가 코트를 맡긴 밤에만 온다' }, { ...person('corner'), sub: '박정호가 시계를 맡긴 밤에만 온다' },
-      { key: '0444-3', title: '04:44 문자', lines: take('story', ['at0444'], '"나"의 문자', 'text') },
-      { key: 'excluded', title: '05:00 정산', sub: '반품 때문에 이틀 이어 목표를 못 채웠을 때', lines: take('story', ['excluded'], '정산서', 'note') },
+      { key: '0444-3', title: '04:44 문자', lines: take('story', ['at0444', 'message3'], '"나"의 문자', 'text') },
+      { key: 'excluded', title: '05:00 정산', sub: '반품 때문에 이틀 이어 목표를 못 채웠을 때', lines: [...take('story', ['excluded', 'report'], '정산서', 'note'), ...take('story', ['excluded', 'after'], '정산서', 'note')] },
     ] },
-    { key: 'day4', title: '4일차 아침', scenes: [
-      { key: 'morning4', title: '나흘째 아침', sub: '어젯밤에 고른 것에 따라 갈린다. 어제 VIP가 된 손님은 연락처에 메모가 오른다', lines: [...['cha', 'song', 'do'].flatMap((id) => take('people', [id, 'contact'], '', 'text')), ...take('story', ['morning'], '', 'text'), ...take('kept', [], '맡은 물건', 'ui')] },
+    { key: 'day4', title: '4일차', scenes: [
+      { key: 'morning4', title: '나흘째 아침', sub: '어젯밤에 고른 것에 따라 갈린다', lines: [...morning('yoon', 'park', 'oh'), ...returned('pajama', 'coat', 'watch')] },
+      { key: 'texting4', title: '문자 영업', sub: 'VIP가 된 손님을 다시 부른다', lines: ['cha', 'song', 'do'].flatMap((id) => take('people', [id, 'contact'], '', 'text')) },
+      later('cha', '문자를 받고 다시 온 날'), later('song', '문자를 받고 다시 온 날'), later('do', '지갑을 찾으러 온 날 · 문자를 받고 다시 온 날'),
+      person('lee'), person('jamie'), person('ma'),
+      { key: 'dawn4', title: '18:00 영업 종료 · 새벽 근무 수칙 (추가)', lines: take('story', ['dawnNote4'], '쪽지(로즈)', 'note') },
+      later('sleeper', '잠옷을 숨겨 판 다음 밤'), later('faceless', '코트를 숨겨 판 다음 밤'), later('corner', '시계를 숨겨 판 다음 밤'),
+      { ...person('colour'), sub: '차은호가 상자를 맡긴 밤에만 온다' }, { ...person('actor'), sub: '송하람이 망토를 맡긴 밤에만 온다' }, { ...person('rain'), sub: '도민혁이 우산을 맡긴 밤에만 온다' },
+      { key: '0444-4', title: '04:44 문자', lines: take('story', ['at0444'], '"나"의 문자', 'text') },
+      { key: 'excluded4', title: '05:00 정산', sub: '반품 때문에 이틀 이어 목표를 못 채웠을 때', lines: take('story', ['excluded'], '정산서', 'note') },
+    ] },
+    { key: 'day5', title: '5일차 아침', scenes: [
+      { key: 'morning5', title: '닷새째 아침', sub: '어젯밤에 고른 것에 따라 갈린다. 어제 VIP가 된 손님은 연락처에 메모가 오른다', lines: [...['lee', 'jamie', 'ma'].flatMap((id) => take('people', [id, 'contact'], '', 'text')), ...take('story', ['morning'], '', 'text'), ...take('kept', [], '맡은 물건', 'ui')] },
       { key: 'end', title: '여기까지 화면', lines: take('strings', ['ending'], '화면', 'ui') },
     ] },
   ];

@@ -131,7 +131,7 @@ const PROBE = { item: '품목을 물었을 때', use: '쓸 자리를 물었을 �
 /** 손님 데이터의 첫 단계 키 → [소제목, 그 아래 키의 이름] */
 export const PERSON_KEYS: Record<string, [string, Record<string, string>?]> = {
   name: ['기본'], contact: ['문자·연락처', { memo: '연락처 메모', good: '좋아하는 문자에 답장', ok: '보통 문자에 답장', bad: '싫어하는 문자에 답장' }],
-  enter: ['입장'], greet: ['인사', GREET], serve: ['대접', { water: '탄산수', choco: '초콜릿', none: '내지 않았을 때' }], probe: ['니즈 파악', PROBE],
+  enter: ['입장'], greet: ['인사', GREET], serve: ['대접', { water: '탄산수', choco: '초콜릿', none: '내지 않았을 때', tea: '따뜻한 차' }], clue: ['접수 카드 단서'], probe: ['니즈 파악', PROBE],
   offer: ['제안', { perfect: '맞는 상품', near: '비슷한 상품', over: '예산을 넘는 상품', wrong: '다른 상품' }],
   close: ['클로징', { try: '시착', red: '빨간 상자', gold: '금색 상자', pay: '바로 결제' }], goldAfterUse: ['클로징'],
   gift: ['선물 카드', { ask: '묻는 말', yes: '넣어 드릴 때' }], addon: ['덧붙여 권하기', { cloth: '천 세트', case: '보관 상자' }],
@@ -146,7 +146,7 @@ export const PERSON_KEYS: Record<string, [string, Record<string, string>?]> = {
   pay: ['밤손님이 놓고 간 값'], leave: ['퇴장'], gone: ['퇴장 뒤 (사연을 말하고 팔았을 때)'],
 };
 const STORY_KEYS: Record<string, string> = {
-  opening: '오프닝', arrive: '출근', note: '접객 매너 쪽지', phoneFound: '업무폰', phoneLocked: '업무폰', closing: '영업 종료', dawnNote: '새벽 근무 수칙', dawnNote2: '새벽 근무 수칙 (추가)', dawnNote3: '새벽 근무 수칙 (추가)', excluded: '새벽 근무 제외', packLedger: '포장 장부', emptyNight: '아무도 오지 않는 밤',
+  opening: '오프닝', arrive: '출근', note: '접객 매너 쪽지', phoneFound: '업무폰', phoneLocked: '업무폰', closing: '영업 종료', dawnNote: '새벽 근무 수칙', dawnNote2: '새벽 근무 수칙 (추가)', dawnNote3: '새벽 근무 수칙 (추가)', dawnNote4: '새벽 근무 수칙 (추가)', excluded: '새벽 근무 제외', packLedger: '포장 장부', emptyNight: '아무도 오지 않는 밤',
   at0444: '04:44 문자', ledger: '정산 뒤', night: '정산 뒤', missed: '정산서', morning: '다음 날 아침',
 };
 const TOP_NAMES: Record<string, string> = {

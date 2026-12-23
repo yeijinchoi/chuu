@@ -81,10 +81,10 @@
  },
  "actor": {
   "x": 272,
-  "y": 95,
-  "w": 97,
-  "h": 171,
-  "breathSplit": 151,
+  "y": 71,
+  "w": 96,
+  "h": 195,
+  "breathSplit": 175,
   "blink": false
  },
  "ma": {
@@ -277,6 +277,30 @@
   "w": 87,
   "h": 163,
   "breathSplit": 143,
+  "blink": false
+ },
+ "sleeper_pajama": {
+  "x": 279,
+  "y": 78,
+  "w": 82,
+  "h": 188,
+  "breathSplit": 168,
+  "blink": false
+ },
+ "corner_watch": {
+  "x": 274,
+  "y": 103,
+  "w": 93,
+  "h": 163,
+  "breathSplit": 143,
+  "blink": false
+ },
+ "colour": {
+  "x": 267,
+  "y": 90,
+  "w": 107,
+  "h": 176,
+  "breathSplit": 176,
   "blink": false
  }
 }

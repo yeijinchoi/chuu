@@ -100,6 +100,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     const s = session?.state;
     if (!s) return;
     renderer.setCounter({ mark: s.mark, breath: s.breath });
+    renderer.setGray(s.gray);
     const card = s.cards.find((c) => c.item === s.slip);
     slip.hidden = !card;
     slip.replaceChildren(...(card ? [keptCardEl(card)] : []));
@@ -110,7 +111,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     const id = session?.state.cut ?? null;
     if (id) serveNotif.hide();
     stage.stage.classList.toggle('has-cut', id !== null);
-    cutscene.show(id, baseMood());
+    cutscene.show(id, baseMood(), session?.state.gray.light ?? false);
   };
 
   /** 토스트는 한 번에 하나: 새것이 옛것을 바꾼다 */
@@ -201,6 +202,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     stage.frames.phone.classList.toggle('is-half', on);
     phone.setClosing(on);
     if (on) { dialogue.hide(); choices.clear(); showSheet('phone'); autoSheet = 'phone'; }
+    renderer.setOtherFace((session?.state.day ?? 1) >= 4);
     renderer.setSilhouette(on ? 1 : 0, on ? 4 : 0);
     syncBgm();
   };

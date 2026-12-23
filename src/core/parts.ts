@@ -24,7 +24,7 @@ export const choose = (id: string, menu: string, options: Option[], prompt?: str
   ask({ id, kind: 'choice', menu, options, ...(prompt ? { prompt } : {}) });
 
 export function* clock(s: State, at: string): Flow { s.clock = at; yield { type: 'clock' }; }
-export function* scene(s: State, p: Partial<Pick<State, 'slip' | 'mark' | 'breath'>>): Flow { Object.assign(s, p); yield { type: 'scene' }; }
+export function* scene(s: State, p: Partial<Pick<State, 'slip' | 'mark' | 'breath' | 'gray'>>): Flow { Object.assign(s, p); yield { type: 'scene' }; }
 export function* step(s: State, to: Step): Flow { if (s.visitor) { s.visitor.step = to; yield { type: 'step', step: to }; } }
 export function* like(s: State, delta: number): Flow {
   const v = s.visitor;
@@ -38,12 +38,12 @@ export function* enter(s: State, id: PersonId, sprite: string, o: { affinity?: n
   yield { type: 'enter', id, look: sprite };
 }
 /** 퇴장 지문은 손님이 있을 때, 속마음은 나간 뒤에 */
-export function* leave(s: State, lines: readonly string[]): Flow {
+export function* leave(s: State, lines: readonly string[], cues: Cues = {}): Flow {
   const think = lines.filter((l) => l.startsWith('(속마음)'));
-  yield* say(s, lines.filter((l) => !think.includes(l)));
+  yield* say(s, lines.filter((l) => !think.includes(l)), cues);
   s.visitor = null;
   yield { type: 'leave' };
-  yield* scene(s, { slip: null, mark: null });
+  yield* scene(s, { slip: null, mark: null, gray: { ...s.gray, light: false } });
   yield* say(s, think);
 }
 export function* message(s: State, m: Omit<Message, 'day' | 'at'>, slow = false): Flow {

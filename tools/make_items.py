@@ -169,10 +169,13 @@ cut_alpha('v2-kept/pajama.png', ['kept_pajama', 'kept_pajama_bare', 'kept_pajama
 cut_alpha('v2-kept/coat.png', ['kept_coat', 'kept_coat_bare', 'kept_coat_ice'], 260, tone=rosy)
 cut_alpha('v2-kept/watch.png', ['kept_watch', 'kept_watch_bare', 'kept_watch_peel'], 340, tone=strap)  # 멈춘 시계: 2시 17분 / 뒷면에 보증 스티커 / 귀퉁이가 들린 스티커
 cut_alpha('v2-kept/umbrella.png', ['', 'coin_purse_night'], 340, only='coin_purse_night')
-cut_alpha('v2-kept/umbrella-short.png', ['kept_umbrella'], 76)  # 도민혁이 들고 있는 것과 같은 접이식 우산. 살 하나가 부러져 있다
+cut_alpha('v2-kept/umbrella-states.png', ['kept_umbrella', 'kept_umbrella_bare', 'kept_umbrella_open'], 290)  # 도민혁의 접이식 우산. 젖은 것 / 물기를 닦은 것 / 펴진 채 돌아온 것
+cut_alpha('v2-kept/cape-states.png', ['kept_cape', 'kept_cape_bare', 'kept_cape_patch'], 270)  # 이름 테이프 있음 / 뗌 / 테이프 자리가 하얗게 뜸
+cut_alpha('v2-kept/boxkey-states.png', ['kept_box', 'kept_key'], 240)
 photo('photo-coat-back.png', 'coat_back', tone=rosy)
 photo('photo-frame-tie.png', 'frame_tie', tone=rosy)
 for a, b in (('photo-coat-tell.png', 'coat_tell'), ('photo-watch-tell.png', 'watch_tell'), ('photo-watch-back.png', 'watch_back')): photo(a, b)
+for a, b in (('photo-box.png', 'box_empty'), ('photo-hangers.png', 'cape_tell'), ('photo-cape.png', 'cape_back')): photo(a, b)
 for a, b in (('photo-frame.png', 'frame_bare'), ('photo-red.png', 'gift_red'), ('photo-gold.png', 'gift_gold'), ('photo-glove.png', 'glove_hand')): photo(a, b)
 
 def mark(src, dst, w, squash=1.0):

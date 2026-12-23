@@ -4,10 +4,10 @@
 export type Shift = 'afternoon' | 'dawn';
 export type Category = 'bag' | 'apparel' | 'jewelry';
 export type Color = 'beige' | 'pink' | 'black' | 'white';
-export type DayPerson = 'hanyeoreum' | 'kang' | 'jin' | 'oh' | 'yoon' | 'park' | 'cha' | 'song' | 'do';
-export type NightPerson = 'baek' | 'marsh' | 'heosu' | 'sleeper' | 'faceless' | 'corner';
+export type DayPerson = 'hanyeoreum' | 'kang' | 'jin' | 'oh' | 'yoon' | 'park' | 'cha' | 'song' | 'do' | 'lee' | 'jamie' | 'ma';
+export type NightPerson = 'baek' | 'marsh' | 'heosu' | 'sleeper' | 'faceless' | 'corner' | 'colour' | 'actor' | 'rain';
 export type PersonId = DayPerson | NightPerson;
-export type KeptId = 'gloves' | 'necklace' | 'tie' | 'pajama' | 'coat' | 'watch' | 'umbrella';
+export type KeptId = 'gloves' | 'necklace' | 'tie' | 'pajama' | 'coat' | 'watch' | 'box' | 'cape' | 'umbrella' | 'key';
 export type Step = 'greet' | 'probe' | 'propose' | 'close';
 export type Probe = 'item' | 'use' | 'budget' | 'watch';
 export type TemplateId = 'arrival' | 'private' | 'greeting';
@@ -85,6 +85,8 @@ export interface State {
   cut: CutId | null;
   mark: { kind: 'frost' | 'wet'; level: number } | null;
   breath: boolean;
+  /** 바깥에서 온 색이 가져간 색: 머무는 동안의 리본 · 그 뒤로 내내 명찰 · 그다음 장면의 조명 */
+  gray: { ribbon: boolean; tag: boolean; light: boolean };
   lastLine: Line | null;
 }
 
@@ -101,6 +103,11 @@ export const CUTS = [
   'faceless_list', 'faceless_hair', 'faceless_box', 'faceless_air', 'faceless_paper', 'gold_coins',
   'corner_sniff', 'corner_fold', 'corner_take', 'corner_sit', 'hourglass',
   'door_sleeper', 'door_faceless', 'door_heosu', 'door_corner', 'box_pajama', 'box_coat', 'box_watch',
+  'box_show', 'box_photo', 'cape_show', 'song_zip', 'umbrella_show', 'do_shoulder', 'do_bag',
+  'colour_rise', 'colour_sink', 'colour_take', 'colour_leave', 'colour_floor',
+  'actor_stage', 'actor_tape', 'actor_wear', 'cue_sheet', 'actor_arm', 'actor_fold', 'actor_light',
+  'rain_enter', 'rain_tea', 'rain_fold', 'rain_open', 'rain_vial', 'rain_wipe', 'rain_back', 'rain_hold',
+  'door_colour', 'door_actor', 'door_rain', 'box_cape', 'box_umbrella',
 ] as const;
 export type CutId = (typeof CUTS)[number];
 
@@ -122,7 +129,7 @@ export type GameEvent =
   | { type: 'card'; item: KeptId; /** 내가 쓴 카드가 아니다 */ byStaff?: boolean }
   | { type: 'toast'; key: string; vars?: Record<string, string> }
   | { type: 'tip'; id: string }
-  | { type: 'scene' } // slip · mark · breath가 바뀌었다
+  | { type: 'scene' } // slip · mark · breath · gray가 바뀌었다
   | { type: 'cut' } // 컷씬 창이 열리거나 닫힌다
   | { type: 'shutter'; down: boolean }
   | { type: 'day' }
@@ -130,7 +137,7 @@ export type GameEvent =
 
 export interface Option { id: string; /** 고를 수 없는 이유 (strings choices.why.<키>) */ why?: string }
 
-export type NotePage = 'manner' | 'dawn' | 'dawn2' | 'dawn3';
+export type NotePage = 'manner' | 'dawn' | 'dawn2' | 'dawn3' | 'dawn4';
 
 export type Ask =
   | { id: string; kind: 'note'; page: NotePage }

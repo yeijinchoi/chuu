@@ -780,6 +780,8 @@ export function apparitionDuration(a: Apparition): number {
 
 /** 오른쪽 문짝 유리 한 칸 (장면 좌표): 문틈 얼굴은 이 안에만 보인다 */
 export const DOOR_GLASS = { x: 296, y: 42, w: 15, h: 44 };
+/** 왼쪽 문짝 유리: 04:44에 무언가 비치는 자리 */
+export const DOOR_GLASS_LEFT = { x: 279, y: 42, w: 15, h: 44 };
 
 /**
  * 괴현상 그림의 움직임 (그리지 않고 계산만). 도트 게임답게 초당 12장으로 끊어 움직이고,

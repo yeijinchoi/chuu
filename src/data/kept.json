@@ -41,9 +41,30 @@
     "comp": 700000,
     "returned": "보증 스티커가 한쪽 귀퉁이부터 들려 있다. 바늘은 2시 17분이다."
   },
+  "box": {
+    "name": "흰 빈 상자",
+    "owner": "cha",
+    "price": 0,
+    "comp": 0,
+    "returned": ""
+  },
+  "cape": {
+    "name": "베이지 망토",
+    "owner": "song",
+    "price": 6800000,
+    "comp": 2500000,
+    "returned": "안쪽 목 뒤 이름 테이프가 있던 자리가 하얗게 떠 있다."
+  },
   "umbrella": {
     "name": "접이식 우산",
     "owner": "do",
+    "price": 150000,
+    "comp": 60000,
+    "returned": "펴진 채 들어 있다. 천이 마르지 않았다."
+  },
+  "key": {
+    "name": "놋쇠 열쇠",
+    "owner": "ma",
     "price": 0,
     "comp": 0,
     "returned": ""

@@ -13,14 +13,15 @@ export interface DayDef extends PersonDef {
   fixed: boolean;
   time: string;
   /** 연락처에 적히는 메모와, 문자를 보냈을 때의 답장 */
-  contact?: { memo: string; reply?: { likes: TemplateId; dislikes: TemplateId; good: string; ok: string; bad: string } };
+  contact?: { memo: string; reply?: { likes: TemplateId; dislikes: TemplateId; good: string; ok: string; /** 없으면 읽기만 하고 답하지 않는다 */ bad?: string } };
   greetMatch: string;
   serveMatch?: string;
   serve?: Record<string, Lines>;
   /** 이 질문을 먼저 했으면 예산을 물어도 실수가 아니다. 'enter'면 들어오면서 이미 말했다 */
   budgetKnownAfter: string;
-  offers: { perfect: string; near: string; over: string; wrong: string };
-  offer: { perfect: Lines; near: Lines; over: Lines; wrong: Lines };
+  /** over: 예산을 넘는 상품이 매장에 없으면 비운다 */
+  offers: { perfect: string; near: string; over?: string; wrong: string };
+  offer: { perfect: Lines; near: Lines; over?: Lines; wrong: Lines };
   close: { try: Lines; red: Lines; gold: Lines; pay: Lines };
   goldAfterUse?: Lines;
   /** 금색 상자를 마다한다: 다른 것을 다시 고른다 */
@@ -31,8 +32,8 @@ export interface DayDef extends PersonDef {
   paid: Lines;
   /** 산 물건을 하루 맡기고 간다. 접수가 아니라서 카드도 서랍 칸도 없다 */
   overnight?: Lines;
-  /** 어제 산 물건을 찾으러 온 날. handed: 다른 직원이 응대했던 손님이면 그 직원이 건넨다 */
-  pickup?: { time: string; enter: Lines; leave: Lines; handed: Lines };
+  /** 어제 산 물건을 찾으러 온 날. handed: 다른 직원이 응대했던 손님이면 그 직원이 건넨다. 없으면 오지 않는다 */
+  pickup?: { time: string; enter: Lines; leave: Lines; handed?: Lines };
   keep?: { item: KeptId; ask: Lines; why: Lines; after: Lines; lookAfter: string; card: CardText };
   regular?: { yes: Lines; no: Lines };
   /** VIP가 되어 문자를 받고 다시 온 날 (docs/SCRIPT_V2_REVISIT.md §6). 접수(keep)는 이날 열린다 */
@@ -51,12 +52,24 @@ export interface NightDef extends PersonDef {
   confirm?: boolean;
   sfx: string;
   greetRule?: Partial<Record<string, number>>;
+  /** 이렇게 인사하면 그 밤은 거기서 끝난다. 짝은 한 번 미룬 것으로 센다 */
+  greetEnds?: string;
+  /** 차를 내밀 수 있는 손님 */
+  serve?: Record<string, Lines>;
+  serveRule?: Partial<Record<string, number>>;
+  /** 관찰했을 때 접수 카드의 '왜' 칸에 보태지는 한 줄 */
+  clue?: string;
   probeRule: Partial<Record<string, number>>;
-  drawer: { right: Lines; wrong: Partial<Record<KeptId, Lines>>; none: Lines };
-  fit: { offer: Lines; hand: Lines };
-  fitRule: Partial<Record<string, number>>;
+  drawer: { right: Lines; wrong: Partial<Record<KeptId, Lines>>; none: Lines; /** 다른 물건을 꺼내면 어기는 수칙 */ wrongRule?: number };
+  /** 시착도 포장도 묻지 않는다 */
+  plain?: boolean;
+  /** 숨기고 팔 수 없는 이유 (strings choices.why) */
+  noHide?: string;
+  fit?: { offer: Lines; hand: Lines };
+  fitRule?: Partial<Record<string, number>>;
   /** 사연을 들었을 때만: 카드의 이야기를 읽어 준다. 결과는 바뀌지 않는다 */
   talk?: Lines;
+  talkRule?: number;
   /** 상자를 미리 폈을 때의 반응과 수칙 */
   pack?: Partial<Record<string, Lines>>;
   packRule?: Partial<Record<string, number>>;
@@ -67,7 +80,8 @@ export interface NightDef extends PersonDef {
   gone?: Lines;
   hold?: Lines;
   again?: AgainDef;
-  pay: { label: string };
+  /** 값을 놓고 가지 않는 손님도 있다. 그러면 장부에도 적히지 않는다 */
+  pay?: { label: string };
 }
 export interface KeptDef { name: string; owner: DayPerson; price: number; comp: number; returned: string }
 
@@ -85,9 +99,9 @@ export const productById = (id: string): Product => {
 export const STORY = story;
 export const TEMPLATES = templates as { id: TemplateId; name: string; text: string }[];
 /** 날마다 처음 오는 손님 */
-export const DAY_PEOPLE: Record<1 | 2 | 3, DayPerson[]> = { 1: ['hanyeoreum', 'kang', 'jin'], 2: ['oh', 'yoon', 'park'], 3: ['cha', 'song', 'do'] };
+export const DAY_PEOPLE: Record<1 | 2 | 3 | 4, DayPerson[]> = { 1: ['hanyeoreum', 'kang', 'jin'], 2: ['oh', 'yoon', 'park'], 3: ['cha', 'song', 'do'], 4: ['lee', 'jamie', 'ma'] };
 export const NIGHT_PEOPLE: NightPerson[] = ['baek', 'marsh'];
 /** 맡은 물건을 찾아오는 밤손님 */
-export const SEEKER: Partial<Record<KeptId, NightPerson>> = { gloves: 'baek', necklace: 'marsh', tie: 'heosu', pajama: 'sleeper', coat: 'faceless', watch: 'corner' };
+export const SEEKER: Partial<Record<KeptId, NightPerson>> = { gloves: 'baek', necklace: 'marsh', tie: 'heosu', pajama: 'sleeper', coat: 'faceless', watch: 'corner', box: 'colour', cape: 'actor', umbrella: 'rain' };
 /** 업무폰 명부에 처음부터 있는 손님. 한여름은 매장이 처음이라 응대가 끝난 뒤에 오른다 */
 export const FIRST_CONTACTS: DayPerson[] = ['jin'];

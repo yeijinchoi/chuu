@@ -72,7 +72,8 @@ HANDS_ROWS = 10 * DENSITY  # 카운터 위 손은 숨쉴 때 움직이지 않는
 SHEET_IDS = {
     'a': ['hanyeoreum', 'kang', 'jin', 'oh'],
     'b': ['cha', 'park', 'yoon', 'seojin'],
-    'c': ['marsh', 'faceless', None, 'actor'],
+    'c': ['marsh', 'faceless', None, None],
+    'actor': [None, None, None, 'actor'],  # 가면 배우: 시트 c의 사람 같은 얼굴을 밋밋한 하얀 가면으로 바꾸고 키를 늘렸다
     # 확장(docs/EXPANSION.md): 오후 7명 + 새벽 사람형 6명. 같은 배율·같은 톤 맞춤(시트 a 기준)으로 들어간다
     'd': ['ma', None, 'hwangbo', 'jamie'],
     'rain': [None, None, 'do', None],  # 도민혁: 시트 d에 접이식 우산과 젖은 어깨를 더하고, 젖은 쪽이 본인의 왼쪽이 되게 좌우를 뒤집었다
@@ -92,13 +93,16 @@ SHEET_IDS = {
     'dress': [None, 'faceless_dress', None, None],
     'corner': [None, None, None, 'corner'],
     'tie': [None, None, None, 'heosu_tie'],
+    # 숨겨 판 물건을 들고 다시 온 3일차 밤손님: 잠옷을 안은 달 머리 아이 / 시계를 문 개
+    'sleeper-pajama': [None, 'sleeper_pajama', None, None],
+    'corner-watch': [None, None, None, 'corner_watch'],
     'night-g': ['nametag', 'nametag_2', 'nametag_3', 'nametag_4'],  # 명찰을 단 손님: 이음매가 드러난 마네킹. 방문마다 다른 어드바이저
 }
 BLINK_FROM = {'jin_bare': 'jin', 'jin_black': 'jin'}  # 같은 자리·같은 크기의 변형: 눈 감은 덧그림을 원래 그림에서 가져온다
-NO_BLINK = {'faceless_dress', 'corner', 'heosu_tie', 'marsh', 'marsh_necklace', 'faceless', 'actor', 'sleeper'}  # 마시: 눈꺼풀이 없다. 얼굴 없는 여자·가면 배우: 눈이 안 보인다. 잠든 아이: 늘 감고 있다. 크리처 시트에는 눈 감은 그림이 없어 모두 깜빡이지 않는다
+NO_BLINK = {'faceless_dress', 'corner', 'heosu_tie', 'marsh', 'marsh_necklace', 'faceless', 'actor', 'sleeper', 'sleeper_pajama', 'corner_watch'}  # 마시: 눈꺼풀이 없다. 얼굴 없는 여자·가면 배우: 눈이 안 보인다. 잠든 아이: 늘 감고 있다. 크리처 시트에는 눈 감은 그림이 없어 모두 깜빡이지 않는다
 TAUPE_OK = {'heosu', 'heosu_tie'}  # 피부가 없는 삼베 머리만 베이지를 쓴다
 # 사람 피부색을 쓰지 않는 크리처: 위에서부터 이 비율까지. 마시는 얼굴만이다(손은 컷씬과 같은 색)
-NO_SKIN = {'heosu': 1, 'heosu_tie': 1, 'corner': 1, 'nametag': 1, 'nametag_2': 1, 'nametag_3': 1, 'nametag_4': 1}
+NO_SKIN = {'heosu': 1, 'heosu_tie': 1, 'corner': 1, 'corner_watch': 1, 'actor': 1, 'nametag': 1, 'nametag_2': 1, 'nametag_3': 1, 'nametag_4': 1}
 SKIN_KEYS = {'skin-a', 'skin-b', 'skin-c'}
 
 
@@ -227,7 +231,7 @@ def match_to(img, src_stats, ref_stats):
 # 확장 시트는 시트마다 피부가 한 톤 어둡게 나와서(옷 색이 달라 전체 톤 맞춤만으로는 피부가 밀린다),
 # 피부처럼 보이는 픽셀만 시트 a의 피부 평균색으로 옮긴다. 기존 시트(a·b·c)는 건드리지 않는다.
 SKIN_FIX = {'d', 'rain', 'e', 'f'}
-TONE_FROM = {'rain': 'd', 'dress': 'c', 'corner': 'c', 'tie': 'e', 'back-baek': 'c', 'back-marsh': 'c', 'night-c': 'c', 'night-e': 'e', 'night-f': 'f', 'night-g': 'g'}
+TONE_FROM = {'actor': 'c', 'corner-watch': 'c', 'sleeper-pajama': 'f', 'rain': 'd', 'dress': 'c', 'corner': 'c', 'tie': 'e', 'back-baek': 'c', 'back-marsh': 'c', 'night-c': 'c', 'night-e': 'e', 'night-f': 'f', 'night-g': 'g'}
 # 옆 칸으로 조금 넘어간 인물의 가로 범위(시트 폭 비율)
 SPAN = {'cats': (0.476, 0.744)}
 _REF_SKIN = None
@@ -420,6 +424,23 @@ def process_sheet(key, ids, manifest):
         print(cid, entry, 'blink px', blink_px)
 
 
+def outside_colour(manifest):
+    """바깥에서 온 색: 팔레트에 맞추지 않는 유일한 손님(DESIGN_SYSTEM.md). 줄이고 형광 열두 색으로만 정리한다"""
+    import colorsys
+    neon = [tuple(round(255 * v) for v in colorsys.hls_to_rgb(h / 12, 0.55, 1)) for h in range(12)]
+    im = Image.open(os.path.join(SHEETS, 'colour-cut.png')).convert('RGBA')
+    im = im.crop(im.getbbox())
+    im = im.resize((round(im.width * 176 / im.height), 176), Image.BOX)
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            px[x, y] = min(neon, key=lambda n: (n[0] - r) ** 2 + (n[1] - g) ** 2 + (n[2] - b) ** 2) + (255,) if a > 110 else (0, 0, 0, 0)
+    im.save(os.path.join(OUT, 'colour.png'))
+    manifest['colour'] = {'x': CUSTOMER_X - im.width // 2, 'y': COUNTER_Y + 2 - im.height, 'w': im.width, 'h': im.height, 'breathSplit': im.height, 'blink': False}
+    print('colour', manifest['colour'])
+
+
 if __name__ == '__main__':
     import sys
     os.makedirs(OUT, exist_ok=True)
@@ -432,4 +453,5 @@ if __name__ == '__main__':
     for key, ids in SHEET_IDS.items():
         if only and key not in only: continue
         process_sheet(key, ids, manifest)
+    if not only or 'colour' in only: outside_colour(manifest)
     json.dump(manifest, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1, ensure_ascii=False)

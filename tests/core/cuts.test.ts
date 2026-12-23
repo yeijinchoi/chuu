@@ -57,6 +57,14 @@ describe('컷씬', () => {
       .toEqual([...day, 'sleeper_feel', 'faceless_list', 'faceless_hair', 'faceless_air', 'faceless_box', 'corner_sniff', 'corner_fold', 'corner_take', 'box_pajama', 'box_coat']); // 상자는 두 개까지 열어 보이고 나머지는 영수증으로
     expect(from({ 'sleeper.deal': 'hold' })).toEqual([...day, 'sleeper_sit', 'faceless_list', 'faceless_paper', 'corner_sniff', 'corner_sit']);
   });
+  it('4일차: 접수와 새 밤손님의 컷씬', () => {
+    const ALL = { 'jin.addon': 'case', 'd2.texting': ['kang:arrival', 'finish'], 'kang.small': 'case', 'd3.texting': ['oh:arrival', 'yoon:private', 'park:greeting', 'finish'], 'd4.texting': ['cha:arrival', 'song:arrival', 'do:private', 'finish'] };
+    const from = (pick: Record<string, string | string[]>): CutId[] => { const all = cutsOf({ ...ALL, ...pick }, 4); return all.slice(all.indexOf('box_show')); };
+    const day = ['box_show', 'box_photo', 'cape_show', 'song_zip', 'do_bag', 'umbrella_show', 'do_shoulder', 'colour_rise', 'colour_sink'];
+    expect(from({ 'colour.deal': 'tell', 'actor.deal': 'tell', 'rain.deal': 'tell' })).toEqual([...day, 'colour_take', 'actor_tape', 'actor_wear', 'cue_sheet', 'rain_enter', 'rain_fold', 'rain_open', 'rain_vial']);
+    expect(from({ 'colour.deal': 'hold', 'actor.greet': 'bright', 'rain.tea': 'tea', 'rain.deal': 'hold' })).toEqual([...day, 'colour_floor', 'actor_stage', 'rain_enter', 'rain_tea', 'rain_fold', 'rain_hold']);
+    expect(from({ 'colour.deal': 'back', 'actor.deal': 'hide', 'rain.deal': 'hide' })).toEqual([...day, 'colour_leave', 'actor_tape', 'actor_arm', 'rain_enter', 'rain_fold', 'rain_wipe', 'rain_vial', 'box_cape', 'box_umbrella']);
+  });
   it('컷씬 속 사람은 그 순간의 스탠딩과 같은 단계로 어두워지고 물건 색은 남는다', () => {
     for (const k of ['paper', 'bone', 'ash', 'skin-c', 'skin-a'] as const) for (const m of ['calm', 'uneasy', 'dread'] as const) expect(cutKey(k, m), `${k} ${m}`).toBe(k === 'ash' && m === 'dread' ? 'stone' : resolveKey(k, m));
     expect(cutKey('brass', 'dread')).toBe('brass');

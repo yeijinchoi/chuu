@@ -802,41 +802,11 @@ export function drawCylinderBearer(t: Targets, a: Anim): void {
   dither(top, 'ink', null, 148, 139, 24, 1);
 }
 
-/** 바깥에서 온 색: 팔레트에 없는 유일한 색. 프레임마다 hue가 1도씩 돈다. 캔버스에 직접 칠한다. */
-export function drawOutsideColour(ctx: CanvasRenderingContext2D, t: number, reduced: boolean): void {
-  const frame = Math.floor(t * 60);
-  const baseHue = frame % 360; // 한 프레임에 1도
-  const cx = 160, cy = 96;
-  const hsl = (h: number): string => `hsl(${h % 360} 100% 55%)`;
-  const buckets = new Map<number, number[]>();
-  for (let y = 54; y < 150; y++)
-    for (let x = 84; x < 238; x++) {
-      const dx = x - cx, dy = y - cy;
-      const ph = reduced ? 0 : t;
-      // 덩어리 + 물결치는 팔 + 흘러내리는 줄
-      let f = 1.3 + 0.18 * Math.sin(Math.atan2(dy, dx) * 5 + ph * 2) - Math.hypot(dx / 34, (dy + Math.sin(dx * 0.2 + ph * 1.5) * 4) / 19);
-      const armY = 4 * Math.sin(dx * 0.16 + ph * 1.3), tw = Math.max(0, 1 - Math.abs(dx) / 74);
-      f = Math.max(f, 0.9 - Math.abs(dy - armY - 2) / (3 + tw * 9) - (Math.abs(dx) > 70 ? 0.6 : 0));
-      const drip = [-22, -4, 14, 34].some((o, i) => Math.abs(dx - o - Math.sin(ph * 0.5 + i)) < 1 && dy > 6 && dy < 26 + i * 9 + ((frame >> 3) + i * 5) % 7);
-      if (f < 0.12 && !drip) continue;
-      if (f < 0.3 && !drip && ((x + y) & 1)) continue; // 가장자리는 2×2 체커
-      const band = Math.floor((Math.sin(dx * 0.17 + ph * 0.6) + Math.sin(dy * 0.4 - dx * 0.09 + ph * 0.3) + 2) * 1.2);
-      const h = (baseHue + band * 75 + 720) % 360;
-      const q = Math.round(h / 5) * 5;
-      let a = buckets.get(q); if (!a) { a = []; buckets.set(q, a); }
-      a.push(x, y);
-    }
-  for (const [q, pts] of buckets) {
-    ctx.fillStyle = hsl(q);
-    for (let i = 0; i < pts.length; i += 2) ctx.fillRect(pts[i] as number, pts[i + 1] as number, 1, 1);
-  }
-}
-
 // ───────────────────────── 진입점
 
 export interface SpriteDef { id: string; form: 'humanoid' | 'creature'; sprite: SpriteParams }
 
-/** 손님을 두 레이어(mid: 카운터 뒤, top: 카운터 위)에 그린다. 바깥에서 온 색은 여기서 그리지 않는다. */
+/** 손님을 두 레이어(mid: 카운터 뒤, top: 카운터 위)에 그린다. */
 export function drawCustomer(def: SpriteDef, out: Targets, anim: Anim): void {
   const s = def.sprite;
   if (s.kind === 'creature') {
