@@ -53,16 +53,18 @@ export function buildScript(data: DataSet, leaves: readonly Leaf[]): { chapters:
     { key: 'closing', title: '18:00 영업 종료 · 새벽 근무 수칙', lines: [...take('story', ['closing']), ...rulesOf(1)] },
     ...NIGHT.map(person),
     { key: '0444', title: '04:44 문자', lines: ['message', 'reply', 'rule', 'after'].flatMap((k) => take('story', ['at0444', k], '"나"의 문자', 'text')) },
-    { key: 'report', title: '05:00 매장을 닫고 정산', lines: [...take('story', ['closed']), ...take('story', ['ledger']), ...take('story', ['missed'], '정산서', 'note')] },
+    { key: 'report', title: '05:00 매장을 닫고 정산', lines: [...take('story', ['ledger']), ...take('story', ['missed'], '정산서', 'note')] },
   ];
   const morning = (...keys: string[]): ScriptLine[] => keys.flatMap((k) => take('story', ['morning', k], '', 'text'));
+  /** 영업을 시작하면 맡긴 물건을 찾으러 오는 손님 */
+  const comeBack = (id: string): ScriptLine[] => [...take('story', ['comeBack', id]), ...take('strings', ['choices', 'hand', id], '선택지', 'ui')];
   const returned = (...items: string[]): ScriptLine[] => [...items.flatMap((k) => take('story', ['morning', 'receipt', k], '', 'text')), ...items.flatMap((k) => take('kept', [k], '맡은 물건', 'ui'))];
   const chapters: ScriptChapter[] = [
     { key: 'opening', title: '오프닝', scenes: [{ key: 'opening', title: '이름 → 서윤의 문자 → 점장 로즈의 문자', lines: [...take('strings', ['title', 'message'], '타이틀 문자', 'text'), ...take('story', ['opening'], '오프닝', 'text')] }] },
     { key: 'day1', title: '1일차', scenes: day },
     { key: 'day2', title: '2일차', scenes: [
       { key: 'morning', title: '이튿날 아침', sub: '어젯밤에 고른 것에 따라 갈린다', lines: [
-        ...morning('box', 'boxThought', 'firstReturn', 'handover', 'hanyeoreum', 'jin'), ...returned('gloves', 'necklace'),
+        ...morning('start', 'box', 'boxThought', 'firstReturn', 'handover', 'hanyeoreum'), ...comeBack('jin'), ...morning('jin'), ...returned('gloves', 'necklace'),
       ] },
       { key: 'texting2', title: '문자 영업', sub: 'VIP가 된 손님을 다시 부른다', lines: take('people', ['kang', 'contact'], '', 'text') },
       later('kang', '문자를 받고 다시 온 날'), person('oh'), person('yoon'), person('park'),
@@ -84,7 +86,7 @@ export function buildScript(data: DataSet, leaves: readonly Leaf[]): { chapters:
       { key: 'excluded', title: '05:00 정산', sub: '반품 때문에 이틀 이어 목표를 못 채웠을 때', lines: [...take('story', ['excluded', 'report'], '정산서', 'note'), ...take('story', ['excluded', 'after'], '정산서', 'note')] },
     ] },
     { key: 'day4', title: '4일차', scenes: [
-      { key: 'morning4', title: '나흘째 아침', sub: '어젯밤에 고른 것에 따라 갈린다', lines: [...morning('yoon', 'park', 'oh'), ...returned('pajama', 'coat', 'watch')] },
+      { key: 'morning4', title: '나흘째 아침', sub: '어젯밤에 고른 것에 따라 갈린다', lines: [...morning('yoon', 'park'), ...comeBack('oh'), ...morning('oh'), ...returned('pajama', 'coat', 'watch')] },
       { key: 'texting4', title: '문자 영업', sub: 'VIP가 된 손님을 다시 부른다', lines: ['cha', 'song', 'do'].flatMap((id) => take('people', [id, 'contact'], '', 'text')) },
       later('cha', '문자를 받고 다시 온 날'), later('song', '문자를 받고 다시 온 날'), later('do', '지갑을 찾으러 온 날 · 문자를 받고 다시 온 날'),
       person('lee'), person('jamie'), person('ma'),
@@ -95,7 +97,7 @@ export function buildScript(data: DataSet, leaves: readonly Leaf[]): { chapters:
       { key: 'excluded4', title: '05:00 정산', sub: '반품 때문에 이틀 이어 목표를 못 채웠을 때', lines: take('story', ['excluded', 'after4'], '정산서', 'note') },
     ] },
     { key: 'day5', title: '5일차', scenes: [
-      { key: 'morning5', title: '닷새째 아침', sub: '어젯밤에 고른 것에 따라 갈린다', lines: [...morning('song', 'cha', 'do'), ...returned('cape', 'umbrella')] },
+      { key: 'morning5', title: '닷새째 아침', sub: '어젯밤에 고른 것에 따라 갈린다', lines: [...morning('song', 'cha', 'do'), ...comeBack('do'), ...returned('cape', 'umbrella')] },
       { key: 'texting5', title: '문자 영업', sub: 'VIP가 된 손님을 다시 부른다', lines: ['lee', 'jamie', 'ma'].flatMap((id) => take('people', [id, 'contact'], '', 'text')) },
       later('lee', '문자를 받고 다시 온 날'), later('jamie', '문자를 받고 다시 온 날'), later('ma', '문자를 받고 다시 온 날'),
       person('yeom'), person('bang'), person('noh'),
@@ -106,7 +108,7 @@ export function buildScript(data: DataSet, leaves: readonly Leaf[]): { chapters:
       { key: 'excluded5', title: '05:00 정산', sub: '반품 때문에 이틀 이어 목표를 못 채웠을 때', lines: take('story', ['excluded', 'after5'], '정산서', 'note') },
     ] },
     { key: 'day6', title: '6일차', scenes: [
-      { key: 'morning6', title: '엿새째 아침', sub: '어젯밤에 고른 것에 따라 갈린다', lines: [...morning('lee'), ...take('story', ['morning', 'ma', 'tell'], '', 'text'), ...returned('shoes', 'suitcase', 'key')] },
+      { key: 'morning6', title: '엿새째 아침', sub: '어젯밤에 고른 것에 따라 갈린다', lines: [...morning('lee'), ...comeBack('lee'), ...take('story', ['morning', 'ma', 'tell'], '', 'text'), ...returned('shoes', 'suitcase', 'key')] },
       { key: 'texting6', title: '문자 영업', sub: 'VIP가 된 손님을 다시 부른다', lines: [...take('story', ['lastCall']), ...['yeom', 'bang', 'noh'].flatMap((id) => take('people', [id, 'contact'], '', 'text'))] },
       later('yeom', '문자를 받고 다시 온 날'), later('bang', '문자를 받고 다시 온 날'), later('noh', '문자를 받고 다시 온 날'),
       person('gitae'), person('jang'), person('shin'),
@@ -117,7 +119,7 @@ export function buildScript(data: DataSet, leaves: readonly Leaf[]): { chapters:
       { key: 'excluded6', title: '05:00 정산', sub: '반품 때문에 이틀 이어 목표를 못 채웠을 때', lines: take('story', ['excluded', 'after6'], '정산서', 'note') },
     ] },
     { key: 'day7', title: '7일차', scenes: [
-      { key: 'morning7', title: '이레째 아침', sub: '어젯밤에 고른 것에 따라 갈린다', lines: [...morning('yeom', 'bang', 'noh'), ...returned('glasses', 'pot', 'earphone'), ...take('story', ['power'])] },
+      { key: 'morning7', title: '이레째 아침', sub: '어젯밤에 고른 것에 따라 갈린다', lines: [...morning('yeom', 'noh'), ...comeBack('bang'), ...morning('bang'), ...returned('glasses', 'pot', 'earphone'), ...take('story', ['power'])] },
       { key: 'texting7', title: '문자 영업', sub: '황보선과 한서진만 부를 수 있다', lines: ['hwangbo', 'seojin'].flatMap((id) => take('people', [id, 'contact'], '', 'text')) },
       person('hwangbo'), person('seojin'), person('jung'),
       { key: 'dawn7', title: '18:00 영업 종료 · 새벽 근무 수칙 (추가)', lines: [...dusk(7), ...rulesOf(6)] },

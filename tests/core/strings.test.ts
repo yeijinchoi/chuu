@@ -23,11 +23,12 @@ describe('UI 문구', () => {
       for (const id of p.packMenu?.options ?? []) expect(typeof at(`choices.${p.packMenu?.menu}.${id}`), id).toBe('string');
       if (p.mimic) expect(typeof at('choices.talk.mimic')).toBe('string');
     }
+    for (const id of ['jin', 'oh', 'do', 'lee']) expect(typeof at(`choices.hand.${id}`), id).toBe('string');
     for (const id of ['noBox', 'refused']) expect(typeof at(`choices.why.${id}`), id).toBe('string');
     for (const x of ['tie', 'glasses', 'pot', 'earphone', 'nametag', 'charger']) for (const k of [x, `hint${x[0]?.toUpperCase()}${x.slice(1)}`]) expect(typeof at(`act.${k}`), k).toBe('string');
     for (const m of src.matchAll(/(?:tip|guide)\(s, '(\w+)'\)/g)) for (const k of ['tips', 'tipNames']) expect(typeof at(`${k}.${m[1]}`), `${k}.${m[1]}`).toBe('string');
     for (const m of src.matchAll(/type: 'toast', key: '(\w+)'/g)) expect(typeof at(`toast.${m[1]}`), m[1]).toBe('string');
-    for (const m of src.matchAll(/'(\w+)', opts\(([^)]*)\)/g)) for (const id of (m[2] as string).match(/\w+/g) ?? []) expect(typeof at(`choices.${m[1]}.${id}`), `${m[1]}.${id}`).toBe('string');
+    for (const m of src.matchAll(/'(\w+)', opts\(('[^)]*)\)/g)) for (const id of (m[2] as string).match(/\w+/g) ?? []) expect(typeof at(`choices.${m[1]}.${id}`), `${m[1]}.${id}`).toBe('string');
     for (const m of src.matchAll(/why: '(\w+)'/g)) expect(typeof at(`choices.why.${m[1]}`), m[1]).toBe('string');
   });
   it('손님 그림과 물건 그림이 모두 있다', () => {

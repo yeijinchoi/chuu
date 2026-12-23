@@ -20,6 +20,8 @@ export const SCORE = {
 } as const;
 /** 명함을 드리는 물음의 꼬리말. 이 물음이 없던 저장은 드린 것으로 본다 (session.ts의 resume) */
 export const CARD_ASK = '.card';
+/** 찾으러 온 손님에게 맡은 물건을 꺼내 드리는 물음 */
+export const HAND_ASK = '.hand';
 /** 새벽 수칙을 하나 어길 때마다 깎이는 평정심 */
 export const VIOLATION = 15;
 type ByDay = Record<1 | 2 | 3 | 4 | 5 | 6 | 7, number>;

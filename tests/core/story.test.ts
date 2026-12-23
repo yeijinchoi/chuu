@@ -6,7 +6,7 @@ import { remark } from '../../src/core/story';
 import { Session, readSave, valid, writeSave } from '../../src/core/session';
 import { DUSK, EMPTY_THING, STORY, dayDef, nightDef } from '../../src/core/data';
 import type { GameEvent, State } from '../../src/core/types';
-import { OLD, answers, play } from './helpers';
+import { NEXT, OLD, answers, play } from './helpers';
 
 // 글은 편집기에서 바뀔 수 있으니 문장을 직접 적어 비교하지 않는다
 const k = dayDef('hanyeoreum').keep!.card;
@@ -267,12 +267,23 @@ describe('2일차 밤', () => {
     const card = (keep: string) => play({ 'oh.probe1': 'use', 'd3.texting': ['oh:arrival', 'finish'], 'oh.small': 'case', 'oh.keep': keep }, 4).g.state.cards.find((c) => c.item === 'pajama');
     expect([card('just')?.whom, card('ask')?.whom]).toEqual([null, '둘째']);
   });
+  it('맡긴 물건을 찾으러 온 손님은 영업을 시작한 뒤에 들어와 말을 하고, 물건은 내가 꺼내 드린다', () => {
+    const { g, events } = play({ 'marsh.deal': 'back' }, 'jin.hand');
+    const e = events.slice(events.map((x) => x.type).lastIndexOf('day'));
+    expect(g.state).toMatchObject({ day: 2, clock: '13:00', cut: null });
+    expect(e.flatMap((x) => (x.type === 'enter' ? [x.id] : x.type === 'cut' ? ['cut'] : []))).toEqual(['jin']);
+    expect(g.ask).toMatchObject({ kind: 'choice', menu: 'hand', options: [{ id: 'jin' }] });
+    // 이 물음이 생기기 전의 저장도 이어진다
+    const { log, ...save } = play({ 'marsh.deal': 'back' }, 'd2.reply0444').g.save();
+    const old = Session.resume({ ...save, log: log.filter(([id]) => id !== 'jin.hand') });
+    expect(old.ask?.id).toBe('d2.reply0444');
+  });
   it('하루의 끝은 04:44 → 셔터 → 장부 → 정산서 → 다음 날 차례이고, 그 사이에 다른 말이 없다', () => {
     const { events, g } = play({}, 'returned.gloves');
     const a = events.findIndex((e) => e.type === 'close');
     const b = events.findIndex((e) => e.type === 'day');
     expect(a).toBeGreaterThan(0);
-    expect(events.slice(a, b + 1).filter((e) => e.type !== 'tip').map((e) => (e.type === 'line' ? e.line.text : e.type))).toEqual(['close', ...[...STORY.closed, ...STORY.ledger].map((x) => x.replace(/^> /, '')), 'day']);
+    expect(events.slice(a, b + 1).filter((e) => e.type !== 'tip').map((e) => (e.type === 'line' ? e.line.text : e.type))).toEqual(['close', ...STORY.ledger.map((x) => x.replace(/^> /, '')), 'day']);
     const ids = g.log.map(([id]) => id);
     expect(ids.indexOf('report')).toBe(ids.indexOf('reply0444') + 1);
   });
@@ -409,12 +420,12 @@ describe('3일차', () => {
     expect(s3({}, OLD).cards.find((c) => c.item === 'watch')?.stamp).toBe('unclaimed');
   });
   it('4일차 아침: 문자는 저마다 오고, 직접 오는 손님은 한 분이다', () => {
-    const { g, events } = play(ALL3, 3);
+    const { g, events } = play(ALL3, NEXT[3]);
     expect(g.state.messages.filter((m) => m.day === 4).map((m) => m.photo)).toEqual(['coat_back', 'watch_back']);
     const came = (e: typeof events): string[] => e.slice(e.findIndex((x) => x.type === 'day' && e.filter((y) => y.type === 'day').indexOf(x) === 2)).flatMap((x) => (x.type === 'enter' ? [x.id] : []));
-    expect(came(events)).toEqual(['oh']);
-    const both = play({ ...ALL3, 'marsh.deal': 'hide', 'marsh.again': 'hold', 'd3.marsh.again': 'tell' }, 3);
-    expect(came(both.events)).toEqual(['jin']);
+    expect(came(events)).toEqual(['oh', 'do', 'lee']); // 잠옷을 찾으러 온 오미란 → 산 지갑을 찾으러 온 도민혁 → 새 손님
+    const both = play({ ...ALL3, 'marsh.deal': 'hide', 'marsh.again': 'hold', 'd3.marsh.again': 'tell' }, NEXT[3]);
+    expect(came(both.events)).toEqual(['jin', 'do', 'lee']);
   });
   it('매듭을 푼 채 돌아온 넥타이는 돌려보내도 문자가 없다', () => {
     const s = play({ ...MET, ...TIE2, 'heosu.deal': 'hide', 'heosu.again': 'back' }, 3).g.state;
@@ -499,9 +510,9 @@ describe('4일차', () => {
   });
   it('5일차 아침: 문자와 사진, 우산을 찾으러 온 도민혁', () => {
     const end = (pick: Record<string, string>): { photos: (string | undefined)[]; visit: string[]; lines: string } => {
-      const { g, events } = play({ ...ALL4, ...pick }, 4);
+      const { g, events } = play({ ...ALL4, ...pick }, NEXT[4]);
       const e = events.slice(events.map((x) => x.type).lastIndexOf('day'));
-      return { photos: g.state.messages.filter((m) => m.day === 5).map((m) => m.photo), visit: came(e), lines: text(e) };
+      return { photos: g.state.messages.filter((m) => m.day === 5).map((m) => m.photo), visit: came(e).slice(0, -1), lines: text(e) };
     };
     expect(end({})).toMatchObject({ photos: ['cape_back', 'box_empty'], visit: ['do'] });
     const told = end({ 'colour.deal': 'tell', 'actor.deal': 'tell', 'rain.deal': 'tell' });
@@ -641,8 +652,8 @@ describe('5일차', () => {
   });
   it('6일차 아침: 문자와 사진, 직접 오는 이복순. 제이미와, 열쇠를 돌려받은 마은재의 문자는 저녁에 온다', () => {
     const end = (pick: P): { photos: (string | undefined)[]; visit: string[]; e: GameEvent[] } => {
-      const e = today({ ...ALL5, ...pick }, 5);
-      return { photos: play({ ...ALL5, ...pick }, 5).g.state.messages.filter((m) => m.day === 6).map((m) => m.photo), visit: came(e), e };
+      const e = today({ ...ALL5, ...pick }, NEXT[5]);
+      return { photos: play({ ...ALL5, ...pick }, 5).g.state.messages.filter((m) => m.day === 6).map((m) => m.photo), visit: came(e).slice(0, -1), e };
     };
     expect(end({})).toMatchObject({ photos: [], visit: ['lee'] });
     const told = end({ 'beyond.deal': 'tell', 'cylinder.deal': 'tell', 'cats.deal': 'tell' });
@@ -782,9 +793,9 @@ describe('6일차', () => {
   });
   it('7일차 아침: 문자와 사진, 직접 오는 방미경, 반품 영수증', () => {
     const end = (pick: P): { photos: (string | undefined)[]; texts: string[]; visit: string[]; e: GameEvent[] } => {
-      const e = today({ ...ALL6, ...pick }, 6);
+      const e = today({ ...ALL6, ...pick }, NEXT[6]);
       const m = play({ ...ALL6, ...pick }, 6).g.state.messages.filter((x) => x.day === 7);
-      return { photos: m.map((x) => x.photo), texts: m.map((x) => x.text), visit: came(e), e };
+      return { photos: m.map((x) => x.photo), texts: m.map((x) => x.text), visit: came(e).slice(0, -1), e };
     };
     const back = end({});
     expect(back).toMatchObject({ photos: ['yeom_back', 'noh_back'], texts: ['', ''], visit: ['bang'] });
@@ -886,7 +897,7 @@ describe('저장', () => {
     expect(Session.resume(out.save()).ask?.kind).toBe('end');
     const cut = out.log.findIndex(([id]) => id === 'd3.report') + 1;
     const on = Session.resume({ ...out.save(), log: out.log.slice(0, cut) });
-    expect([on.state.day, on.ask?.id]).toEqual([4, 'lee.greet']);
+    expect([on.state.day, on.ask?.id]).toEqual([4, 'oh.hand']);
   });
   it('예전에 끝 화면이던 5일차 아침에서 멈춘 저장은 5일차로 이어진다', () => {
     const { log } = play({ 'jin.addon': 'case', 'd4.texting': ['kang:arrival', 'finish'] }, 5).g;

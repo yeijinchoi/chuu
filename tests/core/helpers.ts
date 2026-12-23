@@ -17,7 +17,9 @@ export function answers(s: State, ask: Ask): string[] {
   }
 }
 
-/** 어디까지 할까: 숫자 n = n일차를 마치고 다음 날 아침 장면까지, 물음 id = 그 물음 앞까지 */
+/** n일차 다음 날의 첫 새 손님 앞. 맡긴 물건을 찾으러 온 손님은 그 앞에 다녀간다 */
+export const NEXT = { 1: 'oh.greet', 2: 'cha.greet', 3: 'lee.greet', 4: 'yeom.greet', 5: 'gitae.greet', 6: 'hwangbo.greet' } as const;
+/** 어디까지 할까: 숫자 n = n일차를 마치고 다음 날 아침(문자 영업 앞)까지, 물음 id = 그 물음 앞까지 */
 export type Until = 1 | 2 | 3 | 4 | 5 | 6 | string;
 const reached = (s: State, ask: Ask, until: Until): boolean =>
   typeof until === 'number' ? s.day === until + 1 && !/^(d\d\.)?(returned|photo)\b/.test(ask.id) : ask.id === until;

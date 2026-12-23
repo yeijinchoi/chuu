@@ -3,7 +3,7 @@ import { coming, dayVisit, handedOver, pickup, revisit, textable, texting } from
 import { at0444, closing, nightGuests, nightVisit } from './dawn';
 import { ask, choose, clock, enter, guide, leave, message, opts, power, say, scene, type Cues } from './parts';
 import { endingOf, released, reportOf } from './results';
-import { HOLD_MAX, OLD_TARGET, SCORE, TARGET } from './rules';
+import { HAND_ASK, HOLD_MAX, OLD_TARGET, SCORE, TARGET } from './rules';
 import type { CutId, DayPerson, Ending, Flow, KeptId, NotePage, State } from './types';
 
 type Day = keyof typeof TARGET;
@@ -66,6 +66,7 @@ function* nextDay(s: State, n: 2 | 3 | 4 | 5 | 6 | 7, page: NotePage | null, tex
   if (!s.excluded && textable(s).length > 0) yield* texting(s, `${d}texting`, n === 7 ? 'texting' : 'recall');
   if (s.power !== null) { yield* power(s, 0); yield* say(s, STORY.power.off); }
   yield* open(s);
+  yield* comeBack(s);
   const last = DAY_PEOPLE[n].at(-1) as DayPerson;
   const again = coming(s);
   // 어제 산 물건을 찾으러 오는 손님. 다른 직원이 응대했으면 그 직원이 건네는 말이 있을 때만 온다
@@ -93,12 +94,11 @@ function* open(s: State): Flow {
   yield { type: 'sfx', id: 'sign_flip' };
   yield* guide(s, 'goal');
 }
-/** 하루의 끝: 셔터를 내리고 영업을 종료한다 → 새벽 장부 → 정산서를 보낸다. 셔터는 다음 날 아침(day)에 올라간다 */
+/** 하루의 끝: 셔터를 내리고 → 새벽 장부 → 정산서를 보낸다. 셔터는 다음 날 아침(day)에 올라간다 */
 function* settle(s: State, id: string): Flow {
   if (!s.excluded) yield* clock(s, '05:00');
   if (s.gray.light) yield* scene(s, { gray: { ...s.gray, light: false } }); // 색이 마지막 손님이었으면 04:44까지 회색이다
   yield { type: 'close' };
-  yield* say(s, STORY.closed);
   if (s.day === 1 || s.deals.some((d) => d.day === s.day && (d.kind === 'tell' || d.kind === 'hide') && nightDef(d.who).pay)) yield* say(s, STORY.ledger);
   yield* guide(s, 'report');
   // 넘어간 손님의 물건은 하루가 지나도 찾아오는 이가 없으면 미수령이 된다
@@ -118,7 +118,7 @@ const BOX_CUTS: Partial<Record<KeptId, CutId>> = { gloves: 'box_gloves', necklac
 const RESULT_PHOTO: Partial<Record<KeptId, Record<'tell' | 'back', string>>> = { suitcase: { tell: 'jamie_one', back: 'jamie_two' }, key: { tell: 'ma_plan', back: 'ma_hand' }, glasses: { tell: 'yeom_tell', back: 'yeom_back' }, pot: { tell: 'bang_tell', back: '' }, earphone: { tell: 'noh_tell', back: 'noh_back' } };
 const boxCut = (item?: KeptId): Record<number, CutId> => { const c = item && BOX_CUTS[item]; return c ? { 0: c } : {}; };
 
-/** 어젯밤에 고른 것이 돌아온다: 반품 상자 → 문자 → 장면 하나. 인계 안내는 반품이 있으면 상자 바로 뒤, 없으면 맨 뒤다 (docs/SCRIPT_V2_REVISIT.md §4) */
+/** 어젯밤에 고른 것이 돌아온다: 반품 상자 → 문자. 직접 찾아오는 손님은 영업을 시작한 뒤에 온다(comeBack). 인계 안내는 반품이 있으면 상자 바로 뒤, 없으면 맨 뒤다 (docs/SCRIPT_V2_REVISIT.md §4) */
 function* morning(s: State, day: Day): Flow {
   const handover = reportOf(s).handover;
   const night = s.deals.filter((d) => d.day === s.day);
@@ -136,9 +136,10 @@ function* morning(s: State, day: Day): Flow {
   const phone = !s.excluded; // 업무폰을 돌려준 아침에는 문자가 오지 않는다
   const p = s.day === 2 ? '' : `d${s.day}.`;
   const back = night.filter((d) => d.kind === 'hide');
+  yield* say(s, m.start);
   if (back.length > 0) {
     // 둘 다 돌아왔으면 상자가 하나씩 열린다
-    yield* say(s, m.box, boxCut(back[0]?.item));
+    yield* say(s, m.box, { 1: boxCut(back[0]?.item)[0] as CutId });
     if (s.returned.length === 0) yield* say(s, m.boxThought, boxCut(back[1]?.item));
     for (const { item, amount } of back) {
       yield* ask({ id: `${p}returned.${item}`, kind: 'returned', item, amount, remark: remark(s, item), first: s.returned.length === 0 });
@@ -183,35 +184,37 @@ function* morning(s: State, day: Day): Flow {
   // 우산을 팔면 도민혁은 우산을 잊는다. 어느 쪽으로 팔았든 처음 판 다음 아침에 꼭 한 번 보인다
   if (u === 'hide' ? s.returned.filter((x) => x.item === 'umbrella').length === 1 : u === 'tell' && !s.returned.some((x) => x.item === 'umbrella')) yield* say(s, m.do.forget);
 
-  // 직접 찾아오는 손님은 하루 아침에 한 분이다. 앞 순서의 손님이 먼저다
-  const j = closed('necklace');
-  const o = closed('pajama');
-  const f = closed('shoes');
-  if (j === 'tell' || j === 'hide' || j === 'back') {
-    yield* enter(s, 'jin', j === 'back' ? 'jin_bare' : 'jin_black', { passing: true });
-    yield* say(s, m.jin[j], j === 'back' ? { 0: 'jin_pearl', 1: 'jin_wrap' } : {});
-    yield* leave(s, []);
-  } else if (o === 'tell' || o === 'back') {
-    yield* enter(s, 'oh', dayDef('oh').sprite, { passing: true });
-    yield* say(s, m.oh[o]);
-    yield* leave(s, []);
-  } else if (u === 'back') {
-    yield* enter(s, 'do', dayDef('do').sprite, { passing: true });
-    yield* say(s, m.do.back);
-    yield* leave(s, []);
-  } else if (f === 'back') {
-    yield* enter(s, 'lee', dayDef('lee').sprite, { passing: true });
-    yield* say(s, m.lee.back);
-    yield* leave(s, []);
-  } else if (f === 'tell') yield* say(s, m.lee.tell, { 0: 'mop_line' });
-  else if (closed('pot') === 'back') {
-    yield* enter(s, 'bang', dayDef('bang').sprite, { passing: true });
-    yield* say(s, m.bang.back, { 0: 'bang_phone', 1: 'bang_phone' });
-    yield* leave(s, []);
-  }
+  if (closed('shoes') === 'tell' && !caller(s, s.day - 1)) yield* say(s, m.lee.tell, { 0: 'mop_line' });
   if (handover && back.length === 0) yield* say(s, [`> ${m.handover}`]);
   if (s.day === 3) yield* say(s, STORY.packLedger, { 0: 'pack_ledger', 1: 'pack_ledger' });
   if (s.day === 7 && !s.excluded) { yield* power(s, 1); yield* say(s, STORY.power.low); }
+}
+
+/** 어젯밤에 물건이 매장을 떠난 손님 가운데 오늘 직접 찾아오는 한 분. 앞 순서의 손님이 먼저다 */
+function caller(s: State, night: number): { who: 'jin' | 'oh' | 'do' | 'lee' | 'bang'; kind: string } | null {
+  const closed = (item: KeptId): string => s.deals.find((d) => d.day === night && d.item === item)?.kind ?? '';
+  for (const [who, item, kinds] of [['jin', 'necklace', ['tell', 'hide', 'back']], ['oh', 'pajama', ['tell', 'back']], ['do', 'umbrella', ['back']], ['lee', 'shoes', ['back']]] as const) {
+    const kind = closed(item);
+    if ((kinds as readonly string[]).includes(kind)) return { who, kind };
+  }
+  return closed('pot') === 'back' && closed('shoes') !== 'tell' ? { who: 'bang', kind: 'back' } : null;
+}
+
+/** 영업을 시작하면 첫 손님으로 들어와 용건을 말한다. 돌려받을 물건이 있으면 내가 꺼내 드린다 */
+function* comeBack(s: State): Flow {
+  const c = caller(s, s.day - 1);
+  if (!c) return;
+  const { who, kind } = c, m = STORY.morning, v = STORY.comeBack;
+  const hand = (): Flow<string> => choose(`${who}${HAND_ASK}`, 'hand', opts(who));
+  yield { type: 'sfx', id: 'door_chime' };
+  yield* enter(s, who, who === 'jin' ? (kind === 'back' ? 'jin_bare' : 'jin_black') : dayDef(who).sprite, { passing: true });
+  if (who === 'jin' && kind === 'back') { yield* say(s, v.jin.back); yield* hand(); yield* say(s, v.jin.give); yield* say(s, m.jin.back, { 0: 'jin_pearl', 1: 'jin_wrap' }); }
+  else if (who === 'jin') { yield* say(s, v.jin.black); yield* say(s, m.jin[kind as 'tell' | 'hide']); }
+  else if (who === 'oh' && kind === 'back') { yield* say(s, v.oh.back); yield* hand(); yield* say(s, m.oh.back); }
+  else if (who === 'oh') yield* say(s, m.oh.tell);
+  else if (who === 'bang') { yield* say(s, v.bang.back); yield* say(s, m.bang.back, { 0: 'bang_phone', 1: 'bang_phone' }); }
+  else { const l = m[who].back; yield* say(s, l.slice(0, 2)); yield* hand(); yield* say(s, l.slice(2)); }
+  yield* leave(s, []);
 }
 
 // ---------------------------------------------------------------- 월요일 아침 (정유나의 눈)
