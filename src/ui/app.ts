@@ -25,7 +25,7 @@ const STEPS: readonly Step[] = ['greet', 'probe', 'propose', 'close'];
 const BREACH_MS = 1200;
 const TOAST_MS = 2600;
 const TIP_MS = 8000;
-/** 설명 그만 보기를 눌렀는지. 새 판을 시작하면 지운다 */
+/** 설명은 안 봐도 괜찮아요를 눌렀는지. 새 판을 시작하면 지운다 */
 const GUIDE_KEY = 'lumiere.guide';
 const KIND: Record<Line['kind'], LineKind> = { say: 'speech', narr: 'narration', think: 'thought' };
 

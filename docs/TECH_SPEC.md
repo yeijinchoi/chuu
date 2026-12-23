@@ -44,7 +44,7 @@ tools/         make_cuts · make_items · import_customer_sprites · make_bgm_lo
 - 날짜를 늘릴 때는 `data.ts`의 `DAY_PEOPLE`과 `rules.ts`의 `TARGET`에 그날을 적고 `story.ts`에서 이어 부른다. 물음 id는 저장에 남으므로 이미 나간 id는 바꾸지 않는다.
 
 ### 3-0. 1일차 로즈의 쪽지
-처음 해 보는 일 앞에서 `parts.ts`의 `tip()`(언제든 처음 한 번)과 `guide()`(1일차에만)가 `tip` 이벤트를 낸다. 물음이 아니라서 저장 기록이 바뀌지 않는다. 화면은 1일차면 `guideScreen`을 띄우고 넘길 때까지 멈추고, 2일차부터는 알림으로 지나간다. 글은 `strings.ko.json`의 `tips`·`tipNames`, 「설명 그만 보기」는 `localStorage`의 `lumiere.guide`에 남고 새 판을 시작하면 다시 켜진다.
+처음 해 보는 일 앞에서 `parts.ts`의 `tip()`(언제든 처음 한 번)과 `guide()`(1일차에만)가 `tip` 이벤트를 낸다. 물음이 아니라서 저장 기록이 바뀌지 않는다. 화면은 1일차면 `guideScreen`을 띄우고 넘길 때까지 멈추고, 2일차부터는 알림으로 지나간다. 글은 `strings.ko.json`의 `tips`·`tipNames`, 「설명은 안 봐도 괜찮아요」는 `localStorage`의 `lumiere.guide`에 남고 새 판을 시작하면 다시 켜진다.
 
 ### 3-1. 2일차에 열리는 것
 
