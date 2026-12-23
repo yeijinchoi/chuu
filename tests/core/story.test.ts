@@ -413,6 +413,9 @@ describe('4일차', () => {
     expect(miss.cards.at(-1)).toMatchObject({ item: 'key', who: 'ma', byStaff: true });
     expect(guests(miss)).toEqual([]);
   });
+  it('이복순에게 예산을 먼저 물으면 실수고, 제이미와 마은재에게는 아니다', () => {
+    expect(rude(s4({ ...ALL4, 'lee.probe1': 'budget', 'jamie.probe1': 'budget', 'ma.probe1': 'budget' }))).toEqual(['lee']);
+  });
   it('도민혁은 3일차에 지갑을 산 다음 날에만 찾으러 온다', () => {
     const bag = dayDef('do').pickup!.enter[1]!.replace('도민혁: ', '');
     expect(text(today(TO3, 'd4.note.dawn'))).toContain(bag);

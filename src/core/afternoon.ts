@@ -155,15 +155,15 @@ function* sell(s: State, who: DayPerson, items: { label: string; amount: number 
 
 // ---------------------------------------------------------------- 보관 접수
 
-/** 물건을 맡길 때: 첫 지문, 그다음 줄, 놓고 갈 때 */
-const KEEP_CUTS: Partial<Record<KeptId, { first?: CutId; next?: CutId; after: CutId }>> = {
+/** 물건을 맡길 때: 첫 지문, 둘째 줄, 셋째 줄, 놓고 갈 때 */
+const KEEP_CUTS: Partial<Record<KeptId, { first?: CutId; next?: CutId; third?: CutId; after?: CutId }>> = {
   gloves: { next: 'glove_show', after: 'glove_leave' },
   necklace: { next: 'jin_necklace', after: 'jin_nape' },
   tie: { first: 'tie_show', after: 'tie_watch' },
   pajama: { first: 'pajama_show', after: 'oh_shoe' },
   coat: { next: 'coat_show', after: 'yoon_album' },
   watch: { first: 'watch_show', after: 'park_wrist' },
-  box: { first: 'box_show', after: 'box_photo' },
+  box: { first: 'box_show', third: 'box_photo' },
   cape: { next: 'cape_show', after: 'song_zip' },
   umbrella: { first: 'umbrella_show', after: 'do_shoulder' },
 };
@@ -176,7 +176,7 @@ function* keeping(s: State, id: DayPerson, closed: boolean): Flow {
   const cuts = KEEP_CUTS[k.item];
   yield* say(s, k.ask.slice(0, 1), at0(cuts?.first));
   yield* look(s, k.lookAfter);
-  yield* say(s, k.ask.slice(1), at0(cuts?.next));
+  yield* say(s, k.ask.slice(1), cuts?.third ? { ...at0(cuts.next), 1: cuts.third } : at0(cuts?.next));
   yield* tip(s, 'keep');
   const a = yield* choose(`${id}.keep`, 'keep', [{ id: 'just' }, closed ? { id: 'ask', why: 'closed' } : { id: 'ask' }]);
   const heard = [...(s.asked[id] ?? []), a];

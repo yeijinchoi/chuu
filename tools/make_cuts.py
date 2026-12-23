@@ -3,7 +3,7 @@
 입력: docs/concept/v2-cuts/<id>.mp4 (힉스필드에서 생성한 영상), docs/concept/v2-cuts/cuts.json (쓸 구간)
 출력: public/art/cuts/<id>.png (208×117 장면을 세로로 이어 붙인 시트, 팔레트 색), src/render/cuts.json (장 수·빠르기)
 cuts.json 한 칸: src(영상) from·to(초) fps lift(밝기) rose(장미색 천이 나옴. 값만큼 어둡게 고른다) mute(푸른 회색을 회색으로) loop('again' 처음부터 다시 / 'sway' 앞뒤로 오감, 없으면 끝 장에서 멈춤) still(움직임 줄이기에서 보일 장)
-    reverse(거꾸로 틂) neon(팔레트에 없는 '바깥에서 온 색'이 나옴. 형광색 점은 무지갯빛 열두 색으로 둔다. DESIGN_SYSTEM.md의 유일한 예외)
+    reverse(거꾸로 틂) beam(회색 조명. 빛줄기의 살색을 같은 밝기의 회색으로, 노란 옷과 망토는 그대로) neon(팔레트에 없는 '바깥에서 온 색'이 나옴. 형광색 점은 무지갯빛 열두 색으로 둔다. DESIGN_SYSTEM.md의 유일한 예외)
 새벽 톤은 게임이 틀 때 맞춘다(palette.ts의 cutKey). 여기서 어둡게 하지 않는다.
 그림과 움직임은 전부 힉스필드 결과다. 여기서는 줄이고 팔레트 색에 맞추기만 한다. 새로 그리지 않는다.
 필요한 것: ffmpeg, Pillow, numpy
@@ -51,6 +51,16 @@ def neon(rgb, idx):
     best = ((rgb[:, :, None, :] - NEON[None, None]) ** 2).sum(-1).argmin(-1)
     return np.where(on, len(RGB) + best, idx)
 
+NAMES = [k for k, _ in pal]
+BEAM = {'skin-c': 'paper', 'skin-a': 'bone', 'skin-b': 'mist', 'taupe': 'mist', 'brass-light': 'ash'}
+def beam(idx):
+    """옷은 노란 점이 모여 있는 곳이다. 그 밖의 따뜻한 밝은 점은 조명이다"""
+    cloth = np.isin(idx, [NAMES.index(k) for k in ('brass', 'brass-light')])
+    near = np.asarray(Image.fromarray((cloth * 255).astype('uint8')).filter(ImageFilter.BoxBlur(4))) > 255 * 0.28
+    out = idx.copy()
+    for a, b in BEAM.items(): out[(idx == NAMES.index(a)) & ~near] = NAMES.index(b)
+    return out
+
 def index(rgb, prev=None, lift=1.0, rose=None, mute=False):
     """팔레트 번호와, 그 번호를 정할 때의 원본 색을 돌려준다"""
     l = lab(np.clip(rgb * lift, 0, 255))
@@ -86,7 +96,7 @@ def make(job):
     prev, idx = None, []
     for f in fs[a:b][::-1 if c.get('reverse') else 1]:
         prev = index(shrink(f), prev, c.get('lift', 1.0), c.get('rose'), c.get('mute', False))
-        idx.append(neon(shrink(f), prev[0]) if c.get('neon') else prev[0])
+        idx.append(neon(shrink(f), prev[0]) if c.get('neon') else beam(prev[0]) if c.get('beam') else prev[0])
     path = os.path.join(OUT, f'{cid}.png')
     save(idx, path)
     return cid, {'n': len(idx), 'fps': fps, **{k: c[k] for k in ('loop', 'still') if k in c}}, os.path.getsize(path) // 1024
