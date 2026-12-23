@@ -284,6 +284,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
         case 'clock':
           if (closingMode) setClosing(false);
           phone.refresh();
+          if (session?.state.shift === 'dawn') syncDrawer(); // 나간 뒤의 장면에서 없어진 물건
           return 'continue';
         case 'sale': toast(t('toast.sale', { amount: e.amount.toLocaleString('en-US') })); phone.refresh(); return 'continue';
         case 'message': return onMessage(e.message, e.slow ?? false);
