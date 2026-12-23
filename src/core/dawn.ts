@@ -1,12 +1,12 @@
 import { SEEKER, STORY, keptDef, nightDef } from './data';
 import { ask, choose, clock, deepen, enter, guide, leave, look, message, opts, probing, say, scene, step, tip, violate, type Cues } from './parts';
 import { HOLD_MAX, INSIDE, NIGHT_TIMES } from './rules';
-import type { CutId, Flow, KeptCard, KeptId, NightPerson, NotePage, Option, Outcome, State } from './types';
+import type { CutId, Flow, KeptCard, KeptId, NightPerson, NotePage, Option, Outcome, Probe, State } from './types';
 
 // ---------------------------------------------------------------- 컷씬이 뜨는 자리
 
 type NightCue = 'enter' | 'ends' | 'serve' | 'drawer' | 'broken' | 'tell' | 'tellEmpty' | 'tellAfter' | 'gone' | 'hide' | 'hidePaid' | 'back' | 'hold' | 'packed';
-type NightCues = Partial<Record<NightCue, Cues>>;
+type NightCues = Partial<Record<NightCue, Cues>> & { probe?: Partial<Record<Probe, Cues>> };
 const NIGHT_CUTS: Record<NightPerson, NightCues & { again?: NightCues }> = {
   baek: {
     drawer: { 0: 'baek_tag' }, broken: { 0: 'baek_frost' }, tell: { 0: 'baek_wear' }, tellAfter: { 1: 'frost_vial' },
@@ -43,15 +43,28 @@ const NIGHT_CUTS: Record<NightPerson, NightCues & { again?: NightCues }> = {
   actor: {
     ends: { 0: 'actor_stage', 1: 'actor_stage' }, drawer: { 0: 'actor_tape' }, tell: { 0: 'actor_wear' }, tellAfter: { 0: 'cue_sheet' },
     hide: { 0: 'actor_arm' }, hidePaid: { 0: 'actor_arm' }, back: { 0: 'actor_fold' }, hold: { 0: 'actor_light' },
+    again: { tell: { 0: 'actor_wear', 1: 'cue_sheet' }, back: { 0: 'actor_fold' }, hold: { 0: 'actor_wear' } },
   },
   rain: {
     enter: { 0: 'rain_enter' }, serve: { 0: 'rain_tea' }, drawer: { 0: 'rain_fold' }, tell: { 0: 'rain_open' }, tellAfter: { 0: 'rain_vial' },
     hide: { 0: 'rain_wipe' }, hidePaid: { 0: 'rain_vial' }, back: { 0: 'rain_back' }, hold: { 0: 'rain_hold' },
+    again: { tell: { 0: 'rain_fold', 1: 'rain_vial' }, back: { 0: 'rain_back' }, hold: { 0: 'rain_hold' } },
+  },
+  beyond: {
+    enter: { 0: 'beyond_enter' }, tell: { 0: 'beyond_take' }, tellAfter: { 0: 'sea_stone' }, hide: { 0: 'beyond_take' }, hidePaid: { 0: 'sea_stone' }, back: { 0: 'beyond_clear' }, hold: { 0: 'beyond_enter' },
+  },
+  cylinder: {
+    enter: { 0: 'cylinder_land' }, probe: { budget: { 1: 'star_map' }, watch: { 0: 'cylinder_tag' } }, drawer: { 0: 'cylinder_fit' },
+    tell: { 1: 'cylinder_zip' }, tellAfter: { 0: 'star_map' }, hidePaid: { 0: 'cylinder_zip', 1: 'star_map' }, back: { 0: 'cylinder_walk' },
+  },
+  cats: {
+    probe: { budget: { 1: 'whiskers' } }, packed: { 0: 'cats_eyes' }, tell: { 0: 'cats_key' }, tellAfter: { 0: 'whiskers' },
+    hide: { 0: 'cats_scratch' }, hidePaid: { 0: 'cats_key' }, back: { 0: 'cats_down' },
   },
 };
-const DEAL_MENU: Partial<Record<KeptId, string>> = { gloves: 'dealGloves', necklace: 'dealNecklace', tie: 'dealTie', pajama: 'dealPajama', coat: 'dealCoat', watch: 'dealWatch', box: 'dealBox', cape: 'dealCape', umbrella: 'dealUmbrella' };
+const DEAL_MENU: Partial<Record<KeptId, string>> = { gloves: 'dealGloves', necklace: 'dealNecklace', tie: 'dealTie', pajama: 'dealPajama', coat: 'dealCoat', watch: 'dealWatch', box: 'dealBox', cape: 'dealCape', umbrella: 'dealUmbrella', shoes: 'dealShoes', suitcase: 'dealSuitcase', key: 'dealKey' };
 /** 문밖에 서 있는 손님 */
-const DOOR_CUTS: Partial<Record<NightPerson, CutId>> = { sleeper: 'door_sleeper', faceless: 'door_faceless', heosu: 'door_heosu', corner: 'door_corner', colour: 'door_colour', actor: 'door_actor', rain: 'door_rain' };
+const DOOR_CUTS: Partial<Record<NightPerson, CutId>> = { sleeper: 'door_sleeper', faceless: 'door_faceless', heosu: 'door_heosu', corner: 'door_corner', colour: 'door_colour', actor: 'door_actor', rain: 'door_rain', beyond: 'beyond_enter', cylinder: 'door_cylinder', cats: 'door_cats' };
 
 // ---------------------------------------------------------------- 마감
 
@@ -107,8 +120,8 @@ function* arrive(s: State, id: NightPerson, at: string, sprite: string, again: b
   const p = nightDef(id);
   yield* clock(s, at);
   yield { type: 'sfx', id: p.sfx };
-  yield* scene(s, { mark: p.mark ? { kind: p.mark, level: 1 } : null });
-  yield* enter(s, id, sprite, { night: true, step: again ? 'close' : 'greet' });
+  yield* scene(s, { mark: p.mark ? { kind: p.mark, level: 1 } : null, ...(p.atDoor ? { breath: true } : {}) });
+  yield* enter(s, id, sprite, { night: true, step: again ? 'close' : 'greet', ...(p.atDoor ? { outside: true, whole: true } : {}) });
 }
 
 export function* nightVisit(s: State, id: NightPerson, at: string, pre = ''): Flow {
@@ -142,7 +155,8 @@ export function* nightVisit(s: State, id: NightPerson, at: string, pre = ''): Fl
     if (rule === undefined) return;
     yield* deepen(s);
     yield* violate(s, rule);
-  }, pre);
+  }, pre, cuts.probe);
+  if (p.must && !s.asked[id]?.includes(p.must.probe)) { yield* say(s, p.must.lines); yield* violate(s, p.must.rule); }
 
   yield* step(s, 'propose');
   yield* tip(s, 'drawer');
@@ -165,10 +179,12 @@ export function* nightVisit(s: State, id: NightPerson, at: string, pre = ''): Fl
     yield* say(s, p.fit[f as 'offer' | 'hand'], broken !== undefined ? cuts.broken : {});
     if (broken !== undefined) { yield* deepen(s); yield* violate(s, broken); }
   }
+  let boxed = false;
   if (s.day >= 2 && !p.plain) {
     // 2일차부터: 상자를 미리 펴 둔다. 수칙이 걸린 손님이 아니면 결과는 바뀌지 않는다
     yield* tip(s, 'pack');
     const b = yield* choose(`${pre}${id}.pack`, 'pack', opts('red', 'gold', 'none'));
+    boxed = b !== 'none';
     const wrong = p.packRule?.[b];
     yield* say(s, p.pack?.[b] ?? [], wrong !== undefined ? cuts.packed : {});
     if (wrong !== undefined) yield* violate(s, wrong);
@@ -176,8 +192,11 @@ export function* nightVisit(s: State, id: NightPerson, at: string, pre = ''): Fl
 
   yield* step(s, 'close');
   yield* guide(s, 'deal');
-  const d = yield* deal(s, id, pre);
-  yield* leave(s, p.leave);
+  const d = yield* deal(s, id, pre, boxed);
+  if (p.atDoor) yield* fogged(s, d);
+  const wipe = s.fog && s.deals.some((x) => x.day === s.day && x.who === 'beyond' && x.kind === 'tell') ? p.wipe : undefined;
+  yield* leave(s, [...(wipe?.turn ?? []), ...(p.leaveBy?.[d] ?? p.leave)]);
+  if (wipe) { yield* say(s, wipe.after, { 1: 'wipe_fog' }); yield* scene(s, { fog: false }); }
   if (id === 'colour') yield* gray(s, { light: true });
   if (d === 'tell' && p.gone) yield* say(s, p.gone, cuts.gone);
 }
@@ -200,8 +219,9 @@ function* holdOption(s: State, item: KeptId): Flow<Option[]> {
   return opts('hold');
 }
 
-function* deal(s: State, id: NightPerson, pre: string): Flow<Outcome> {
+function* deal(s: State, id: NightPerson, pre: string, boxed: boolean): Flow<Outcome> {
   const p = nightDef(id);
+  const words = boxed && p.boxed ? p.boxed : p;
   const item = p.wants;
   const cuts = NIGHT_CUTS[id];
   const hold = yield* holdOption(s, item);
@@ -220,13 +240,17 @@ function* deal(s: State, id: NightPerson, pre: string): Flow<Outcome> {
     if (p.pay && (d === 'tell' || d === 'hide')) s.ledger.push({ who: id, label: p.pay.label });
     if (d === 'tell') {
       const told = !!(card.whom ?? card.why ?? card.clue);
-      yield* say(s, told ? p.tell : p.tellEmpty, told ? cuts.tell : cuts.tellEmpty ?? cuts.tell);
+      const lines = told ? words.tell : words.tellEmpty;
+      const at = (told ? cuts.tell : cuts.tellEmpty ?? cuts.tell) ?? {};
+      yield* say(s, lines.slice(0, 1), at);
+      if (p.broke && s.violations.some((v) => v.day === s.day && v.rule === p.broke?.rule)) yield* say(s, p.broke.lines, at[1] ? { 0: at[1] } : {});
+      yield* say(s, lines.slice(1), shift(at));
       yield* say(s, p.tellAfter, cuts.tellAfter);
     }
     if (d === 'hide') {
-      yield* say(s, p.hide.slice(0, 1), cuts.hide);
+      yield* say(s, words.hide.slice(0, 1), cuts.hide);
       yield { type: 'sale', amount: keptDef(item).price };
-      yield* say(s, p.hide.slice(1), cuts.hidePaid);
+      yield* say(s, words.hide.slice(1), cuts.hidePaid);
     }
     return d;
   }
@@ -238,6 +262,7 @@ export function* nightAgain(s: State, id: NightPerson, at: string, pre = ''): Fl
   const a = p.again;
   if (!a) return;
   const cuts = NIGHT_CUTS[id].again ?? {};
+  if (id === 'actor') yield* gray(s, { light: true });
   yield* arrive(s, id, at, a.sprite, true);
   yield* say(s, a.enter);
   yield* scene(s, { slip: p.wants });
@@ -250,6 +275,9 @@ export function* nightAgain(s: State, id: NightPerson, at: string, pre = ''): Fl
   yield* say(s, a[d].slice(1), cuts[d]?.[1] ? { 0: cuts[d][1] } : {});
   yield* leave(s, p.leave);
 }
+
+/** 문 밖의 손님이 떠난 자리: 물건을 받아 갔으면 유리 한쪽 모서리에만 김이 남고, 아니면 맑아진다 */
+const fogged = (s: State, d: Outcome): Flow => scene(s, { breath: false, fog: d === 'tell' || d === 'hide' });
 
 /** 다섯 번째부터: 문 유리 너머로 첫마디만 듣는다. 숨기고 팔거나 미룰 수 없고, 어길 수칙도 없다 */
 function* nightOutside(s: State, id: NightPerson, at: string, pre: string): Flow {
@@ -267,8 +295,8 @@ function* nightOutside(s: State, id: NightPerson, at: string, pre: string): Flow
   record(s, id, p.wants, d);
   if (d === 'tell' && p.pay) s.ledger.push({ who: id, label: p.pay.label });
   yield* say(s, p.door?.[d] ?? p[d]);
+  if (p.atDoor) yield* fogged(s, d); else yield* scene(s, { breath: false });
   yield* leave(s, []);
-  yield* scene(s, { breath: false });
 }
 
 /** 아무도 오지 않는 밤 */

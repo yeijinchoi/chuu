@@ -3,7 +3,7 @@ import people from '../data/people.json';
 import products from '../data/products.json';
 import story from '../data/story.json';
 import templates from '../data/templates.json';
-import type { DayPerson, KeptId, NightPerson, PersonId, Product, TemplateId } from './types';
+import type { DayPerson, KeptId, NightPerson, Outcome, PersonId, Probe, Product, TemplateId } from './types';
 
 type Lines = string[];
 export interface PersonDef { name: string; sprite: string; enter: Lines; greet: Record<string, Lines>; probe: Record<string, Lines>; leave: Lines }
@@ -37,7 +37,7 @@ export interface DayDef extends PersonDef {
   keep?: { item: KeptId; ask: Lines; why: Lines; after: Lines; lookAfter: string; card: CardText };
   regular?: { yes: Lines; no: Lines };
   /** VIP가 되어 문자를 받고 다시 온 날 (docs/SCRIPT_V2_REVISIT.md §6). 접수(keep)는 이날 열린다 */
-  revisit?: { time: string; enter: Lines; small: Lines; paid: Lines };
+  revisit?: { time: string; enter: Lines; small: Lines; paid: Lines; /** 물건을 맡기고 나가는 모습이 첫 방문과 다를 때 */ leave?: Lines };
   /** 다른 직원에게 넘어간 날 */
   handover?: { enter: Lines; after: Lines; item: KeptId; what: string };
 }
@@ -60,6 +60,10 @@ export interface NightDef extends PersonDef {
   /** 관찰했을 때 접수 카드의 '왜' 칸에 보태지는 한 줄 */
   clue?: string;
   probeRule: Partial<Record<string, number>>;
+  /** 제안으로 넘어가기 전에 꼭 물어야 하는 것. 묻지 않으면 수칙을 어긴다 */
+  must?: { probe: Probe; rule: number; lines: Lines };
+  /** 매장에 들어오지 못하고 문밖에 선 채로 응대를 받는다 */
+  atDoor?: boolean;
   drawer: { right: Lines; wrong: Partial<Record<KeptId, Lines>>; none: Lines; /** 다른 물건을 꺼내면 어기는 수칙 */ wrongRule?: number };
   /** 시착도 포장도 묻지 않는다 */
   plain?: boolean;
@@ -76,6 +80,14 @@ export interface NightDef extends PersonDef {
   /** 밤손님이 많아 문밖에서 만나는 밤 */
   door?: { enter: Lines; tell: Lines; back: Lines };
   tell: Lines; tellEmpty: Lines; tellAfter: Lines; hide: Lines; back: Lines;
+  /** 이 수칙을 어긴 밤에 말하고 팔면 첫 줄 뒤에 끼어드는 말 */
+  broke?: { rule: number; lines: Lines };
+  /** 상자를 펴 두었을 때 달라지는 말 */
+  boxed?: { tell: Lines; tellEmpty: Lines; hide: Lines };
+  /** 고른 것에 따라 달라지는 퇴장 지문. 없으면 leave */
+  leaveBy?: Partial<Record<Outcome, Lines>>;
+  /** 문 유리에 남은 김을 보고 나갈 때 */
+  wipe?: { turn: Lines; after: Lines };
   /** 말하고 판 손님이 나간 뒤 */
   gone?: Lines;
   hold?: Lines;
@@ -99,9 +111,9 @@ export const productById = (id: string): Product => {
 export const STORY = story;
 export const TEMPLATES = templates as { id: TemplateId; name: string; text: string }[];
 /** 날마다 처음 오는 손님 */
-export const DAY_PEOPLE: Record<1 | 2 | 3 | 4, DayPerson[]> = { 1: ['hanyeoreum', 'kang', 'jin'], 2: ['oh', 'yoon', 'park'], 3: ['cha', 'song', 'do'], 4: ['lee', 'jamie', 'ma'] };
+export const DAY_PEOPLE: Record<1 | 2 | 3 | 4 | 5, DayPerson[]> = { 1: ['hanyeoreum', 'kang', 'jin'], 2: ['oh', 'yoon', 'park'], 3: ['cha', 'song', 'do'], 4: ['lee', 'jamie', 'ma'], 5: ['yeom', 'bang', 'noh'] };
 export const NIGHT_PEOPLE: NightPerson[] = ['baek', 'marsh'];
 /** 맡은 물건을 찾아오는 밤손님 */
-export const SEEKER: Partial<Record<KeptId, NightPerson>> = { gloves: 'baek', necklace: 'marsh', tie: 'heosu', pajama: 'sleeper', coat: 'faceless', watch: 'corner', box: 'colour', cape: 'actor', umbrella: 'rain' };
+export const SEEKER: Partial<Record<KeptId, NightPerson>> = { gloves: 'baek', necklace: 'marsh', tie: 'heosu', pajama: 'sleeper', coat: 'faceless', watch: 'corner', box: 'colour', cape: 'actor', umbrella: 'rain', shoes: 'beyond', suitcase: 'cylinder', key: 'cats' };
 /** 업무폰 명부에 처음부터 있는 손님. 한여름은 매장이 처음이라 응대가 끝난 뒤에 오른다 */
 export const FIRST_CONTACTS: DayPerson[] = ['jin'];

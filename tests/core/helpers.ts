@@ -18,7 +18,7 @@ export function answers(s: State, ask: Ask): string[] {
 }
 
 /** 어디까지 할까: 숫자 n = n일차를 마치고 다음 날 아침 장면까지, 물음 id = 그 물음 앞까지 */
-export type Until = 1 | 2 | 3 | 4 | string;
+export type Until = 1 | 2 | 3 | 4 | 5 | string;
 const reached = (s: State, ask: Ask, until: Until): boolean =>
   typeof until === 'number' ? s.day === until + 1 && !/^(d\d\.)?(returned|photo)\b/.test(ask.id) : ask.id === until;
 
@@ -29,7 +29,7 @@ export function play(pick: Picks, until: Until = 1): { g: Session; events: GameE
   const g = new Session(name, seed);
   const events = [...g.begin()];
   const queue = new Map(Object.entries(pick).map(([k, v]) => [k, Array.isArray(v) ? [...v] : [v]]));
-  for (let n = 0; n < 800 && g.ask && g.ask.kind !== 'end' && !reached(g.state, g.ask, until); n++) {
+  for (let n = 0; n < 1000 && g.ask && g.ask.kind !== 'end' && !reached(g.state, g.ask, until); n++) {
     const ask = g.ask;
     const all = answers(g.state, ask);
     const list = queue.get(ask.id) ?? queue.get(ask.id.replace(/\d+$/, ''));
@@ -44,7 +44,7 @@ export function play(pick: Picks, until: Until = 1): { g: Session; events: GameE
 /** 기본 답: 실수 없이 다 맞히는 길 */
 const BEST: Record<string, string> = {
   'hanyeoreum.greet': 'bright', 'kang.greet': 'direct', 'jin.greet': 'nod', 'jin.serve': 'water', 'baek.greet': 'nod', 'marsh.greet': 'nod',
-  'baek.fit': 'hand', 'marsh.fit': 'hand', 'baek.drawer': 'gloves', 'marsh.drawer': 'necklace', 'd2.reply': 'close', 'd3.reply': 'close', 'd4.reply': 'close', reply: 'close', act: 'done',
+  'baek.fit': 'hand', 'marsh.fit': 'hand', 'baek.drawer': 'gloves', 'marsh.drawer': 'necklace', 'd2.reply': 'close', 'd3.reply': 'close', 'd4.reply': 'close', 'd5.reply': 'close', reply: 'close', act: 'done',
   'oh.greet': 'bright', 'oh.serve': 'choco', 'yoon.greet': 'nod', 'park.greet': 'bright', 'heosu.greet': 'nod', 'heosu.fit': 'offer', 'heosu.drawer': 'tie', 'heosu.pack': 'none',
   'heosu.sure': 'yes', 'heosu.deal': 'back', 'baek.again': 'back', 'marsh.again': 'back', 'heosu.again': 'back',
   'cha.greet': 'direct', 'song.greet': 'direct', 'song.serve': 'water', 'do.greet': 'nod',
@@ -52,6 +52,10 @@ const BEST: Record<string, string> = {
   'sleeper.deal': 'back', 'faceless.deal': 'back', 'corner.deal': 'back', 'heosu.door': 'back', 'sleeper.door': 'back', 'faceless.door': 'back',
   'lee.greet': 'bright', 'jamie.greet': 'bright', 'ma.greet': 'direct', 'colour.greet': 'nod', 'colour.drawer': 'box', 'actor.greet': 'nod', 'actor.drawer': 'cape', 'rain.greet': 'nod', 'rain.tea': 'none', 'rain.talk': 'none', 'rain.drawer': 'umbrella',
   'sleeper.again': 'back', 'faceless.again': 'back', 'corner.again': 'back', 'colour.deal': 'back', 'actor.deal': 'back', 'rain.deal': 'back', 'colour.door': 'back', 'actor.door': 'back', 'rain.door': 'back',
+  'yeom.greet': 'nod', 'bang.greet': 'bright', 'noh.greet': 'direct', 'actor.again': 'back', 'rain.again': 'back',
+  'beyond.greet': 'nod', 'beyond.probe1': 'budget', 'beyond.drawer': 'shoes', 'beyond.deal': 'back', 'beyond.door': 'back',
+  'cylinder.greet': 'nod', 'cylinder.probe1': 'item', 'cylinder.probe2': 'watch', 'cylinder.drawer': 'suitcase', 'cylinder.deal': 'back', 'cylinder.door': 'back',
+  'cats.greet': 'nod', 'cats.drawer': 'key', 'cats.pack': 'gold', 'cats.deal': 'back', 'cats.door': 'back',
 };
 function DEFAULT(ask: Ask, all: string[]): string {
   if (ask.kind === 'texting') return 'finish';

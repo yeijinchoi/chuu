@@ -24,7 +24,7 @@ export const choose = (id: string, menu: string, options: Option[], prompt?: str
   ask({ id, kind: 'choice', menu, options, ...(prompt ? { prompt } : {}) });
 
 export function* clock(s: State, at: string): Flow { s.clock = at; yield { type: 'clock' }; }
-export function* scene(s: State, p: Partial<Pick<State, 'slip' | 'mark' | 'breath' | 'gray'>>): Flow { Object.assign(s, p); yield { type: 'scene' }; }
+export function* scene(s: State, p: Partial<Pick<State, 'slip' | 'mark' | 'breath' | 'fog' | 'gray'>>): Flow { Object.assign(s, p); yield { type: 'scene' }; }
 export function* step(s: State, to: Step): Flow { if (s.visitor) { s.visitor.step = to; yield { type: 'step', step: to }; } }
 export function* like(s: State, delta: number): Flow {
   const v = s.visitor;
@@ -33,8 +33,8 @@ export function* like(s: State, delta: number): Flow {
   yield { type: 'affinity', value: v.affinity, delta };
 }
 export function* look(s: State, id: string): Flow { if (s.visitor && s.visitor.look !== id) { s.visitor.look = id; yield { type: 'look', look: id }; } }
-export function* enter(s: State, id: PersonId, sprite: string, o: { affinity?: number; night?: boolean; passing?: boolean; step?: Step; outside?: boolean } = {}): Flow {
-  s.visitor = { id, look: sprite, step: o.step ?? 'greet', affinity: clamp(o.affinity ?? 0), night: o.night ?? false, passing: o.passing ?? false, ...(o.outside ? { outside: true } : {}) };
+export function* enter(s: State, id: PersonId, sprite: string, o: { affinity?: number; night?: boolean; passing?: boolean; step?: Step; outside?: boolean; whole?: boolean } = {}): Flow {
+  s.visitor = { id, look: sprite, step: o.step ?? 'greet', affinity: clamp(o.affinity ?? 0), night: o.night ?? false, passing: o.passing ?? false, ...(o.outside ? { outside: true } : {}), ...(o.whole ? { whole: true } : {}) };
   yield { type: 'enter', id, look: sprite };
 }
 /** 퇴장 지문은 손님이 있을 때, 속마음은 나간 뒤에 */
@@ -70,12 +70,12 @@ export function* tip(s: State, id: string): Flow {
 export function* guide(s: State, id: string): Flow { if (s.day === 1) yield* tip(s, id); }
 
 /** 넷 중 둘을 묻는다 */
-export function* probing(s: State, id: PersonId, answers: Record<string, string[]>, after: (q: Probe) => Flow, pre = ''): Flow {
+export function* probing(s: State, id: PersonId, answers: Record<string, string[]>, after: (q: Probe) => Flow, pre = '', cuts: Partial<Record<Probe, Cues>> = {}): Flow {
   const asked: Probe[] = (s.asked[id] = []);
   for (let i = 0; i < SCORE.probes; i++) {
     const options = (['item', 'use', 'budget', 'watch'] as Probe[]).map((q): Option => (asked.includes(q) ? { id: q, why: 'asked' } : { id: q }));
     const q = (yield* choose(`${pre}${id}.probe${i + 1}`, 'probe', options)) as Probe;
-    yield* say(s, answers[q] ?? []);
+    yield* say(s, answers[q] ?? [], cuts[q]);
     yield* after(q);
     asked.push(q);
   }

@@ -65,6 +65,27 @@
   "key": {
     "name": "놋쇠 열쇠",
     "owner": "ma",
+    "price": 30000,
+    "comp": 10000,
+    "returned": "고리에 방울이 다시 달려 있다."
+  },
+  "shoes": {
+    "name": "운동화 한 켤레",
+    "owner": "lee",
+    "price": 90000,
+    "comp": 30000,
+    "returned": "털어 낸 밑창에 흙이 다시 묻어 있다."
+  },
+  "suitcase": {
+    "name": "여행 가방",
+    "owner": "jamie",
+    "price": 180000,
+    "comp": 70000,
+    "returned": "손잡이에 잘린 태그 끈이 한 가닥 남아 있다. 지퍼 이빨 하나가 휘어 있다."
+  },
+  "earphone": {
+    "name": "이어폰 한 짝",
+    "owner": "noh",
     "price": 0,
     "comp": 0,
     "returned": ""

@@ -96,14 +96,19 @@ SHEET_IDS = {
     # 숨겨 판 물건을 들고 다시 온 3일차 밤손님: 잠옷을 안은 달 머리 아이 / 시계를 문 개
     'sleeper-pajama': [None, 'sleeper_pajama', None, None],
     'corner-watch': [None, None, None, 'corner_watch'],
+    # 5일차: 안경사·꽃집·보컬 트레이너 / 원통을 든 날개 손님(docs/concept/v2-09) / 숨겨 판 망토를 걸친 배우와 우산을 편 비 손님
+    'h': ['yeom', 'bang', 'noh'],
+    'cylinder': ['cylinder'],
+    'actor-cape': [None, None, None, 'actor_cape'],
+    'rain-umbrella': [None, None, None, 'rain_umbrella'],
     'night-g': ['nametag', 'nametag_2', 'nametag_3', 'nametag_4'],  # 명찰을 단 손님: 이음매가 드러난 마네킹. 방문마다 다른 어드바이저
 }
 BLINK_KEEP = {'jin', 'yeom', 'bang', 'noh'}  # 눈 상자 안에 머리카락이나 눈썹이 걸리는 손님: 달라지지 않은 곳은 건드리지 않는다
 BLINK_FROM = {'jin_bare': 'jin', 'jin_black': 'jin'}  # 같은 자리·같은 크기의 변형: 눈 감은 덧그림을 원래 그림에서 가져온다
-NO_BLINK = {'faceless_dress', 'corner', 'heosu_tie', 'marsh', 'marsh_necklace', 'faceless', 'actor', 'sleeper', 'sleeper_pajama', 'corner_watch'}  # 마시: 눈꺼풀이 없다. 얼굴 없는 여자·가면 배우: 눈이 안 보인다. 잠든 아이: 늘 감고 있다. 크리처 시트에는 눈 감은 그림이 없어 모두 깜빡이지 않는다
+NO_BLINK = {'faceless_dress', 'corner', 'heosu_tie', 'marsh', 'marsh_necklace', 'faceless', 'actor', 'actor_cape', 'sleeper', 'sleeper_pajama', 'corner_watch', 'cylinder', 'rain_umbrella'}  # 마시: 눈꺼풀이 없다. 얼굴 없는 여자·가면 배우: 눈이 안 보인다. 잠든 아이: 늘 감고 있다. 크리처 시트에는 눈 감은 그림이 없어 모두 깜빡이지 않는다
 TAUPE_OK = {'heosu', 'heosu_tie'}  # 피부가 없는 삼베 머리만 베이지를 쓴다
 # 사람 피부색을 쓰지 않는 크리처: 위에서부터 이 비율까지. 마시는 얼굴만이다(손은 컷씬과 같은 색)
-NO_SKIN = {'heosu': 1, 'heosu_tie': 1, 'corner': 1, 'corner_watch': 1, 'actor': 1, 'nametag': 1, 'nametag_2': 1, 'nametag_3': 1, 'nametag_4': 1}
+NO_SKIN = {'heosu': 1, 'heosu_tie': 1, 'corner': 1, 'corner_watch': 1, 'actor': 1, 'actor_cape': 1, 'cylinder': 1, 'nametag': 1, 'nametag_2': 1, 'nametag_3': 1, 'nametag_4': 1}
 SKIN_KEYS = {'skin-a', 'skin-b', 'skin-c'}
 
 
@@ -231,10 +236,10 @@ def match_to(img, src_stats, ref_stats):
 
 # 확장 시트는 시트마다 피부가 한 톤 어둡게 나와서(옷 색이 달라 전체 톤 맞춤만으로는 피부가 밀린다),
 # 피부처럼 보이는 픽셀만 시트 a의 피부 평균색으로 옮긴다. 기존 시트(a·b·c)는 건드리지 않는다.
-SKIN_FIX = {'d', 'rain', 'e', 'f'}
-TONE_FROM = {'actor': 'c', 'corner-watch': 'c', 'sleeper-pajama': 'f', 'rain': 'd', 'dress': 'c', 'corner': 'c', 'tie': 'e', 'back-baek': 'c', 'back-marsh': 'c', 'night-c': 'c', 'night-e': 'e', 'night-f': 'f', 'night-g': 'g'}
+SKIN_FIX = {'d', 'rain', 'e', 'f', 'h'}
+TONE_FROM = {'actor': 'c', 'actor-cape': 'c', 'cylinder': 'c', 'rain-umbrella': 'f', 'corner-watch': 'c', 'sleeper-pajama': 'f', 'rain': 'd', 'dress': 'c', 'corner': 'c', 'tie': 'e', 'back-baek': 'c', 'back-marsh': 'c', 'night-c': 'c', 'night-e': 'e', 'night-f': 'f', 'night-g': 'g'}
 # 옆 칸으로 조금 넘어간 인물의 가로 범위(시트 폭 비율)
-SPAN = {'cats': (0.476, 0.744)}
+SPAN = {'cats': (0.476, 0.744), 'rain_umbrella': (0.69, 1)}
 _REF_SKIN = None
 
 
@@ -453,7 +458,8 @@ if __name__ == '__main__':
             os.remove(os.path.join(OUT, f))
         manifest = {}
     for key, ids in SHEET_IDS.items():
-        if only and key not in only: continue
+        # 첫 시트(a)가 톤의 기준이다. 일부만 다시 만들 때도 먼저 읽어야 톤이 어긋나지 않는다
+        if only and key not in only and _REF_STATS is not None: continue
         process_sheet(key, ids, manifest)
     if not only or 'colour' in only: outside_colour(manifest)
     json.dump(manifest, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1, ensure_ascii=False)

@@ -391,5 +391,106 @@
     "n": 40,
     "fps": 10,
     "loop": "again"
+  },
+  "shoes_show": {
+    "n": 40,
+    "fps": 10
+  },
+  "suitcase_show": {
+    "n": 40,
+    "fps": 10
+  },
+  "key_show": {
+    "n": 23,
+    "fps": 10
+  },
+  "beyond_enter": {
+    "n": 40,
+    "fps": 10,
+    "loop": "sway"
+  },
+  "beyond_take": {
+    "n": 40,
+    "fps": 10
+  },
+  "beyond_clear": {
+    "n": 40,
+    "fps": 10
+  },
+  "cylinder_land": {
+    "n": 40,
+    "fps": 10
+  },
+  "cylinder_fit": {
+    "n": 40,
+    "fps": 10
+  },
+  "cylinder_zip": {
+    "n": 40,
+    "fps": 10
+  },
+  "cats_key": {
+    "n": 40,
+    "fps": 10
+  },
+  "cats_down": {
+    "n": 40,
+    "fps": 10
+  },
+  "wipe_fog": {
+    "n": 40,
+    "fps": 10
+  },
+  "sea_stone": {
+    "n": 1,
+    "fps": 10
+  },
+  "star_map": {
+    "n": 1,
+    "fps": 10
+  },
+  "whiskers": {
+    "n": 1,
+    "fps": 10
+  },
+  "cylinder_tag": {
+    "n": 1,
+    "fps": 10
+  },
+  "cats_eyes": {
+    "n": 1,
+    "fps": 10
+  },
+  "cats_scratch": {
+    "n": 1,
+    "fps": 10
+  },
+  "door_cylinder": {
+    "n": 1,
+    "fps": 10
+  },
+  "door_cats": {
+    "n": 1,
+    "fps": 10
+  },
+  "box_shoes": {
+    "n": 1,
+    "fps": 10
+  },
+  "box_suitcase": {
+    "n": 1,
+    "fps": 10
+  },
+  "box_key": {
+    "n": 1,
+    "fps": 10
+  },
+  "mop_line": {
+    "n": 1,
+    "fps": 10
+  },
+  "cylinder_walk": {
+    "n": 1,
+    "fps": 10
   }
 }

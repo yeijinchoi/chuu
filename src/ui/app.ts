@@ -99,7 +99,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
   const syncCounter = (): void => {
     const s = session?.state;
     if (!s) return;
-    renderer.setCounter({ mark: s.mark, breath: s.breath });
+    renderer.setCounter({ mark: s.mark, breath: s.breath ? (s.visitor?.whole ? 'full' : 'breath') : s.fog ? 'corner' : 'none' });
     renderer.setGray(s.gray);
     const card = s.cards.find((c) => c.item === s.slip);
     slip.hidden = !card;
@@ -217,7 +217,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
           if (closingMode) phone.turnOff();
           dialogue.show(e.line.who, e.line.text, KIND[e.line.kind], release);
           return 'wait';
-        case 'enter': showVisitor(); return 'continue';
+        case 'enter': showVisitor(); syncCounter(); return 'continue'; // 문밖에 선 손님이면 유리 전체에 김이 서린다
         case 'look': showVisitor(false); return 'continue';
         case 'leave': renderer.setCustomer(null); hud.hidden = true; syncDrawer(); return 'continue';
         case 'step': setStepper(e.step); return 'continue';
@@ -297,7 +297,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
   function showVisitor(fresh = true): void {
     const v = session?.state.visitor;
     renderer.setCustomer(v && !v.outside ? { id: v.look, form: 'humanoid', sprite: {} } : null);
-    hud.hidden = !v || v.passing || !!v.outside; // 응대하지 않고 지나가는 손님, 문밖에 선 손님
+    hud.hidden = !v || v.passing || (!!v.outside && !v.whole); // 응대하지 않고 지나가는 손님, 문밖에서 짧게 만나는 손님
     if (!v || !fresh) return;
     setStepper(v.step);
     setHearts(v.affinity, 0);

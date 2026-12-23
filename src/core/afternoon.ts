@@ -90,7 +90,7 @@ function* offering(s: State, id: DayPerson): Flow {
   const p = dayDef(id);
   const role = (pid: string): 'perfect' | 'near' | 'over' | 'wrong' =>
     pid === p.offers.perfect ? 'perfect' : pid === p.offers.near ? 'near' : pid === p.offers.over ? 'over' : 'wrong';
-  let products = shuffled(Object.values(p.offers), s.seed + (s.day - 1) * 104729 + DAY_PEOPLE[s.day as 1 | 2 | 3 | 4].indexOf(id) * 7919);
+  let products = shuffled(Object.values(p.offers), s.seed + (s.day - 1) * 104729 + DAY_PEOPLE[s.day as keyof typeof DAY_PEOPLE].indexOf(id) * 7919);
   for (let n = 1; ; n++) {
     const pick = yield* ask({ id: `${id}.offer${n}`, kind: 'offer', products });
     const r = role(pick);
@@ -166,6 +166,9 @@ const KEEP_CUTS: Partial<Record<KeptId, { first?: CutId; next?: CutId; third?: C
   box: { first: 'box_show', third: 'box_photo' },
   cape: { next: 'cape_show', after: 'song_zip' },
   umbrella: { first: 'umbrella_show', after: 'do_shoulder' },
+  shoes: { first: 'shoes_show' },
+  suitcase: { first: 'suitcase_show' },
+  key: { first: 'key_show' },
 };
 const at0 = (id?: CutId): Record<number, CutId> => (id ? { 0: id } : {});
 
@@ -218,7 +221,7 @@ export function* revisit(s: State, id: DayPerson, picking = false): Flow {
   yield* sell(s, id, [SMALL[a as 'cloth' | 'case']]);
   yield* say(s, r.paid);
   yield* keeping(s, id, false);
-  yield* leave(s, p.leave);
+  yield* leave(s, r.leave ?? p.leave);
 }
 
 /** 반지 케이스를 여는 줄, 지갑 상자를 가방에 넣는 줄 */

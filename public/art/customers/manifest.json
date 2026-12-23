@@ -302,5 +302,53 @@
   "h": 176,
   "breathSplit": 176,
   "blink": false
+ },
+ "yeom": {
+  "x": 269,
+  "y": 103,
+  "w": 102,
+  "h": 163,
+  "breathSplit": 143,
+  "blink": true
+ },
+ "bang": {
+  "x": 270,
+  "y": 115,
+  "w": 101,
+  "h": 151,
+  "breathSplit": 131,
+  "blink": true
+ },
+ "noh": {
+  "x": 273,
+  "y": 113,
+  "w": 94,
+  "h": 153,
+  "breathSplit": 133,
+  "blink": true
+ },
+ "cylinder": {
+  "x": 208,
+  "y": 93,
+  "w": 225,
+  "h": 173,
+  "breathSplit": 153,
+  "blink": false
+ },
+ "actor_cape": {
+  "x": 270,
+  "y": 72,
+  "w": 101,
+  "h": 194,
+  "breathSplit": 174,
+  "blink": false
+ },
+ "rain_umbrella": {
+  "x": 262,
+  "y": 68,
+  "w": 117,
+  "h": 198,
+  "breathSplit": 178,
+  "blink": false
  }
 }

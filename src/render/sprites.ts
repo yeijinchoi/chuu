@@ -152,7 +152,7 @@ export function spriteFor(id: string, s: CustomerSprite, mood: Mood, blink = fal
     if (!rgb) {
       // 노란 옷은 회색 조명 아래에서도 노랗다. 컷씬 속 배우와 같은 규칙으로 어두워진다
       const near = nearestKey(r, g, b);
-      const k = id === 'actor' ? cutKey(near, mood) : resolveKey(near, mood);
+      const k = id.startsWith('actor') ? cutKey(near, mood) : resolveKey(near, mood);
       const n = parseInt(PALETTE[k].slice(1), 16);
       rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
       memo.set(packed, rgb);

@@ -4,10 +4,10 @@
 export type Shift = 'afternoon' | 'dawn';
 export type Category = 'bag' | 'apparel' | 'jewelry';
 export type Color = 'beige' | 'pink' | 'black' | 'white';
-export type DayPerson = 'hanyeoreum' | 'kang' | 'jin' | 'oh' | 'yoon' | 'park' | 'cha' | 'song' | 'do' | 'lee' | 'jamie' | 'ma';
-export type NightPerson = 'baek' | 'marsh' | 'heosu' | 'sleeper' | 'faceless' | 'corner' | 'colour' | 'actor' | 'rain';
+export type DayPerson = 'hanyeoreum' | 'kang' | 'jin' | 'oh' | 'yoon' | 'park' | 'cha' | 'song' | 'do' | 'lee' | 'jamie' | 'ma' | 'yeom' | 'bang' | 'noh';
+export type NightPerson = 'baek' | 'marsh' | 'heosu' | 'sleeper' | 'faceless' | 'corner' | 'colour' | 'actor' | 'rain' | 'beyond' | 'cylinder' | 'cats';
 export type PersonId = DayPerson | NightPerson;
-export type KeptId = 'gloves' | 'necklace' | 'tie' | 'pajama' | 'coat' | 'watch' | 'box' | 'cape' | 'umbrella' | 'key';
+export type KeptId = 'gloves' | 'necklace' | 'tie' | 'pajama' | 'coat' | 'watch' | 'box' | 'cape' | 'umbrella' | 'shoes' | 'suitcase' | 'key' | 'earphone';
 export type Step = 'greet' | 'probe' | 'propose' | 'close';
 export type Probe = 'item' | 'use' | 'budget' | 'watch';
 export type TemplateId = 'arrival' | 'private' | 'greeting';
@@ -45,7 +45,7 @@ export interface State {
   shift: Shift;
   target: number;
   calm: number;
-  visitor: { id: PersonId; look: string; step: Step; affinity: number; night: boolean; /** 응대하지 않고 지나가는 손님 */ passing: boolean; /** 문밖에 서 있는 손님 */ outside?: boolean } | null;
+  visitor: { id: PersonId; look: string; step: Step; affinity: number; night: boolean; /** 응대하지 않고 지나가는 손님 */ passing: boolean; /** 문밖에 서 있는 손님 */ outside?: boolean; /** 문밖에 선 채로 인사부터 끝까지 응대한다 */ whole?: boolean } | null;
   /** 낮 판매. label은 상품 id나 덧붙인 물건 */
   sales: { day: number; who: DayPerson; label: string; amount: number }[];
   deals: Deal[];
@@ -84,6 +84,8 @@ export interface State {
   /** 지금 떠 있는 컷씬 창 */
   cut: CutId | null;
   mark: { kind: 'frost' | 'wet'; level: number } | null;
+  /** 문 유리 한쪽 모서리에 남은 김. 누가 닦거나 날이 밝으면 없어진다 */
+  fog: boolean;
   breath: boolean;
   /** 바깥에서 온 색이 가져간 색: 머무는 동안의 리본 · 그 뒤로 내내 명찰 · 그다음 장면의 조명 */
   gray: { ribbon: boolean; tag: boolean; light: boolean };
@@ -108,6 +110,10 @@ export const CUTS = [
   'actor_stage', 'actor_tape', 'actor_wear', 'cue_sheet', 'actor_arm', 'actor_fold', 'actor_light',
   'rain_enter', 'rain_tea', 'rain_fold', 'rain_open', 'rain_vial', 'rain_wipe', 'rain_back', 'rain_hold',
   'door_colour', 'door_actor', 'door_rain', 'box_cape', 'box_umbrella',
+  'shoes_show', 'suitcase_show', 'key_show', 'beyond_enter', 'beyond_take', 'beyond_clear', 'sea_stone',
+  'cylinder_land', 'cylinder_tag', 'cylinder_fit', 'cylinder_zip', 'cylinder_walk', 'star_map',
+  'cats_key', 'cats_eyes', 'cats_scratch', 'cats_down', 'whiskers', 'wipe_fog',
+  'door_cylinder', 'door_cats', 'box_shoes', 'box_suitcase', 'box_key', 'mop_line',
 ] as const;
 export type CutId = (typeof CUTS)[number];
 
@@ -137,7 +143,7 @@ export type GameEvent =
 
 export interface Option { id: string; /** 고를 수 없는 이유 (strings choices.why.<키>) */ why?: string }
 
-export type NotePage = 'manner' | 'dawn' | 'dawn2' | 'dawn3' | 'dawn4';
+export type NotePage = 'manner' | 'dawn' | 'dawn2' | 'dawn3' | 'dawn4' | 'dawn5';
 
 export type Ask =
   | { id: string; kind: 'note'; page: NotePage }

@@ -203,9 +203,12 @@ export function noteScreen(host: HTMLElement, o: { lines: string[]; action: stri
       cur.push(...block);
     }
     pages.push(cur);
-    // 두 장으로 나뉠 때 번호 붙은 줄이 한 장에 다 들어가면 인사말과 나눠 놓는다
     const first = rows.findIndex((r) => r.classList.contains('note__rule'));
-    if (pages.length === 2 && first > 0) {
+    // 마지막 장에 한두 줄만 남으면 앞 장의 줄을 넘겨 세 줄을 채운다
+    const [before, end] = pages.slice(-2);
+    while (first === 1 && before && end && end.length < 3 && before.length > 3) end.unshift(before.pop() as HTMLElement);
+    // 두 장으로 나뉠 때 번호 붙은 줄이 한 장에 다 들어가면 인사말과 나눠 놓는다. 인사말이 한 줄뿐이면 첫 장이 비어 보이므로 그대로 둔다
+    if (pages.length === 2 && first > 1) {
       body.replaceChildren(...rows.slice(first));
       if (body.scrollHeight <= body.clientHeight + 1) pages = [rows.slice(0, first), rows.slice(first)];
     }
@@ -257,7 +260,7 @@ function kvRow(box: HTMLElement, k: string, v: string, cls = ''): HTMLElement {
 /** 쪽지의 줄: 접객 매너, 새벽 근무 수칙, 다음 날 더해진 수칙 */
 export function noteLines(page: NotePage, name: string): string[] {
   const rules = (list: readonly { n: number; text: string }[]): string[] => list.map((r) => `${r.n}. ${r.text}`);
-  const n = STORY.note, d = STORY.dawnNote, e = page === 'dawn4' ? STORY.dawnNote4 : page === 'dawn3' ? STORY.dawnNote3 : STORY.dawnNote2;
+  const n = STORY.note, d = STORY.dawnNote, e = { dawn2: STORY.dawnNote2, dawn3: STORY.dawnNote3, dawn4: STORY.dawnNote4, dawn5: STORY.dawnNote5 }[page === 'manner' || page === 'dawn' ? 'dawn2' : page];
   const lines = page === 'manner' ? [n.to, ...n.body, ...rules(n.rules), n.from]
     : page !== 'dawn' ? [...e.body, ...rules(e.rules)] : [...d.body, ...rules(d.rules), d.foot];
   return lines.map((l) => l.replace(/\{name\}/g, name));
@@ -314,9 +317,9 @@ export function resultsScreen(host: HTMLElement, s: Readonly<State>, onNext: () 
 }
 
 /** 돌아온 물건의 모습 */
-const RETURNED_ICON: Partial<Record<KeptId, string>> = { gloves: 'kept_gloves_frost', necklace: 'kept_necklace_wet', tie: 'kept_tie_crumpled', pajama: 'kept_pajama_marks', coat: 'kept_coat_ice', watch: 'kept_watch_peel', cape: 'kept_cape_patch', umbrella: 'kept_umbrella_open' };
+const RETURNED_ICON: Partial<Record<KeptId, string>> = { gloves: 'kept_gloves_frost', necklace: 'kept_necklace_wet', tie: 'kept_tie_crumpled', pajama: 'kept_pajama_marks', coat: 'kept_coat_ice', watch: 'kept_watch_peel', cape: 'kept_cape_patch', umbrella: 'kept_umbrella_open', shoes: 'kept_shoes_dirt', suitcase: 'kept_suitcase_cut', key: 'kept_key' };
 /** 떼는 것이 아닌 물건은 안내 문장이 다르다 */
-const ACT_HINT: Partial<Record<KeptId, string>> = { tie: 'act.hintTie', coat: 'act.hintCoat', watch: 'act.hintWatch', umbrella: 'act.hintUmbrella' };
+const ACT_HINT: Partial<Record<KeptId, string>> = { tie: 'act.hintTie', coat: 'act.hintCoat', watch: 'act.hintWatch', umbrella: 'act.hintUmbrella', shoes: 'act.hintShoes', suitcase: 'act.hintSuitcase', key: 'act.hintKey' };
 
 /** 이튿날 아침의 반품 영수증: 크림색 종이. 비고 칸에는 접수 카드에 적힌 만큼만 있다 */
 export function returnedScreen(host: HTMLElement, o: { item: KeptId; amount: number; remark: string; first: boolean; onDone: () => void }): Overlay {
@@ -401,8 +404,10 @@ export function endScreen(host: HTMLElement, s: Readonly<State>, o: { onAgain: (
   const root = el('div', 'screen screen--ending screen--end');
   root.append(el('h2', 'ending__title', t(s.excluded ? 'ending.excludedTitle' : 'ending.title')), el('p', 'ending__text', t(s.excluded ? 'ending.excludedText' : 'ending.text')));
   const box = el('div', 'panel ledger end-sum');
-  for (let day = 1; day < s.day; day++) kvRow(box, t('ending.sum', { n: day }), won(total(s, day)), 'money');
-  for (const c of s.cards) kvRow(box, keptDef(c.item).name, t(`card.stamp.${c.stamp}`));
+  const days = el('div', 'ledger__col'), items = el('div', 'ledger__col');
+  for (let day = 1; day < s.day; day++) kvRow(days, t('ending.sum', { n: day }), won(total(s, day)), 'money');
+  for (const c of s.cards) kvRow(items, keptDef(c.item).name, t(`card.stamp.${c.stamp}`));
+  box.append(days, items);
   root.append(box);
   const menu = el('div', 'screen-menu');
   const again = keyBtn(t('title.keyEnter'), t('ending.again'), o.onAgain);

@@ -9,7 +9,7 @@ import { createFlicker, scanlines, type Flicker } from './effects';
 import { createLoop, type Loop } from './loop';
 import { clearSpriteCache, loadArt, neonFrame, spriteFor, type CustomerSprite } from './sprites';
 
-export interface CounterView { mark: { kind: 'frost' | 'wet'; level: number } | null; breath: boolean }
+export interface CounterView { mark: { kind: 'frost' | 'wet'; level: number } | null; /** 문 유리의 김: 입김 하나 · 유리 전체 · 한쪽 모서리 */ breath: 'none' | 'breath' | 'full' | 'corner' }
 const NONE: ReadonlySet<PaletteKey> = new Set();
 /** 카운터 위 자리 (화면 캔버스 640×360 기준): 물건은 손님 오른쪽, 자국은 카운터 앞 모서리를 따라 */
 const MARK_Y = 268;
@@ -246,13 +246,13 @@ export class Renderer {
   }
 
   // ───── 카운터 위의 자국
-  private counter: CounterView = { mark: null, breath: false };
+  private counter: CounterView = { mark: null, breath: 'none' };
   private counterArt = new Map<string, CustomerSprite | null>();
   /** 카운터에 번지는 서리·물(1~3단계), 문 유리의 입김 */
   setCounter(c: CounterView): void {
     this.counter = c;
     if (c.mark) for (let i = 1; i <= 3; i++) this.fetchArt(`marks/${c.mark.kind}${i}`);
-    if (c.breath) this.fetchArt('marks/breath');
+    if (c.breath !== 'none') this.fetchArt('marks/breath');
   }
   private fetchArt(id: string): void {
     if (this.counterArt.has(id)) return;
@@ -269,13 +269,19 @@ export class Renderer {
     if (m) g.drawImage(m.img, 320 - Math.round(m.sp.w / 2), MARK_Y - Math.round(m.sp.h / 2)); // 가운데에서 바깥으로 번진다
   }
   private drawBreath(g: CanvasRenderingContext2D): void {
-    const sp = this.counter.breath ? this.counterArt.get('marks/breath') : null;
+    const how = this.counter.breath;
+    const sp = how === 'none' ? null : this.counterArt.get('marks/breath');
     if (!sp) return;
-    const d = DOOR_GLASS;
-    g.save();
-    g.beginPath(); g.rect(d.x * 2, d.y * 2, d.w * 2, d.h * 2); g.clip();
-    g.drawImage(spriteFor('marks/breath', sp, this.mood), d.x * 2 + d.w - Math.round(sp.w / 2), d.y * 2 + 10);
-    g.restore();
+    const img = spriteFor('marks/breath', sp, this.mood);
+    for (const d of how === 'full' ? [DOOR_GLASS_LEFT, DOOR_GLASS] : [DOOR_GLASS]) {
+      const x = d.x * 2, y = d.y * 2, w = d.w * 2, h = d.h * 2;
+      g.save();
+      g.beginPath(); g.rect(x, y, w, h); g.clip();
+      if (how === 'breath') g.drawImage(img, x + d.w - Math.round(sp.w / 2), y + 10);
+      else if (how === 'corner') g.drawImage(img, x + w - Math.round(sp.w * 0.7), y - Math.round(sp.h * 0.2));
+      else for (let j = 0, dy = -10; dy < h; j++, dy += 10) for (let dx = j % 2 ? -12 : -6; dx < w; dx += 12) g.drawImage(img, x + dx, y + dy); // 겹쳐서 유리를 다 덮는다
+      g.restore();
+    }
   }
 
   /** 라이브2D 느낌의 대기 동작: 2.5~5.5초마다 0.12초 눈 감기, 3.2초 주기로 상체 1도트 숨쉬기 */

@@ -428,7 +428,7 @@ div.drawer__item:active { transform: none; }
 .receipt .kv__v { text-align: right; }
 .receipt__note { margin: 8px 0 0; line-height: 16px; }
 
-.end-sum { width: 360px; gap: 2px; padding: 10px 16px; border-width: 8px; border-image: var(--fr-minor) 8 / 8px / 0 stretch; }
+.end-sum { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 0 32px; width: 560px; padding: 10px 16px; border-width: 8px; border-image: var(--fr-minor) 8 / 8px / 0 stretch; }
 .screen--end .ending__text { margin-bottom: 0; }
 
 /* ---------- 1일차 튜토리얼: 로즈의 쪽지 ---------- */

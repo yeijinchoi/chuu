@@ -115,6 +115,10 @@ cut('items-v3/items-a-bag.png', ['bucket_ink', 'chain_clutch_pearl', 'coin_purse
 cut('items-v3/items-a-apparel.png', ['trench_three', 'silk_blouse_window', 'velvet_jacket_rose', 'leather_glove_night'])
 cut('items-v3/items-a-jewelry.png', ['cameo_letter', 'tennis_constellation', 'pearl_pin_morning', 'rosequartz_first'])
 
+cut('items-v3/items-e-sunglasses.png', ['sunglasses_noon', 'sunglasses_thick', 'sunglasses_gold'])
+cut('items-v3/items-e-muffler.png', ['muffler_fog', 'muffler_snow', 'shawl_fur'])
+cut('items-v3/items-e-loafer.png', ['loafer_slow', 'loafer_soft', 'loafer_buckle'])
+
 
 def strap(c):
     """시계 가죽 줄: 갈색을 컷씬과 같은 적갈색으로 보낸다. 금색 테두리(더 노란 쪽)는 그대로 둔다"""
@@ -172,6 +176,12 @@ cut_alpha('v2-kept/umbrella.png', ['', 'coin_purse_night'], 340, only='coin_purs
 cut_alpha('v2-kept/umbrella-states.png', ['kept_umbrella', 'kept_umbrella_bare', 'kept_umbrella_open'], 290)  # 도민혁의 접이식 우산. 젖은 것 / 물기를 닦은 것 / 펴진 채 돌아온 것
 cut_alpha('v2-kept/cape-states.png', ['kept_cape', 'kept_cape_bare', 'kept_cape_patch'], 270)  # 이름 테이프 있음 / 뗌 / 테이프 자리가 하얗게 뜸
 cut_alpha('v2-kept/boxkey-states.png', ['kept_box', 'kept_key'], 240)
+cut_alpha('v2-kept/shoes-states.png', ['kept_shoes', 'kept_shoes_bare', 'kept_shoes_dirt'], 300)  # 밑창에 마른 흙 / 흙을 턴 것 / 흙이 다시 묻은 것
+cut_alpha('v2-kept/suitcase-states.png', ['kept_suitcase', 'kept_suitcase_bare', 'kept_suitcase_cut'], 230, tone=rosy)  # 태그 있음 / 뗌 / 잘린 끈과 휜 지퍼
+cut_alpha('v2-kept/keybare-earphone.png', ['kept_key_bare', 'kept_earphone'], 240)  # 방울을 뺀 열쇠 / 이어폰 한 짝
+for a, b in (('photo-jamie-one.png', 'jamie_one'), ('photo-jamie-two.png', 'jamie_two')): photo(a, b, tone=rosy)
+for a, b in (('photo-ma-hand.png', 'ma_hand'),): photo(a, b)
+photo('photo-ma-plan.png', 'ma_plan', tone=rosy)
 photo('photo-coat-back.png', 'coat_back', tone=rosy)
 photo('photo-frame-tie.png', 'frame_tie', tone=rosy)
 for a, b in (('photo-coat-tell.png', 'coat_tell'), ('photo-watch-tell.png', 'watch_tell'), ('photo-watch-back.png', 'watch_back')): photo(a, b)

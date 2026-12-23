@@ -230,5 +230,77 @@
     "kind": "펜던트",
     "color": "pink",
     "price": 1100000
+  },
+  {
+    "id": "sunglasses_noon",
+    "name": "선글라스 '정오'",
+    "category": "jewelry",
+    "kind": "선글라스",
+    "color": "black",
+    "price": 1900000
+  },
+  {
+    "id": "sunglasses_thick",
+    "name": "선글라스 '그늘'",
+    "category": "jewelry",
+    "kind": "선글라스",
+    "color": "black",
+    "price": 1700000
+  },
+  {
+    "id": "sunglasses_gold",
+    "name": "선글라스 '금빛 창'",
+    "category": "jewelry",
+    "kind": "선글라스",
+    "color": "black",
+    "price": 3400000
+  },
+  {
+    "id": "muffler_fog",
+    "name": "캐시미어 머플러 '안개'",
+    "category": "apparel",
+    "kind": "머플러",
+    "color": "beige",
+    "price": 2600000
+  },
+  {
+    "id": "muffler_snow",
+    "name": "캐시미어 머플러 '흰 숨'",
+    "category": "apparel",
+    "kind": "머플러",
+    "color": "white",
+    "price": 2400000
+  },
+  {
+    "id": "shawl_fur",
+    "name": "퍼 숄 '겨울 정원'",
+    "category": "apparel",
+    "kind": "숄",
+    "color": "beige",
+    "price": 5200000
+  },
+  {
+    "id": "loafer_slow",
+    "name": "로퍼 '느린 걸음'",
+    "category": "apparel",
+    "kind": "로퍼",
+    "color": "black",
+    "price": 3200000
+  },
+  {
+    "id": "loafer_soft",
+    "name": "로퍼 '낮은 구름'",
+    "category": "apparel",
+    "kind": "로퍼",
+    "color": "black",
+    "price": 2900000
+  },
+  {
+    "id": "loafer_buckle",
+    "name": "로퍼 '늦은 저녁'",
+    "category": "apparel",
+    "kind": "로퍼",
+    "color": "black",
+    "price": 4900000
   }
 ]
