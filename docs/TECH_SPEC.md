@@ -164,3 +164,13 @@ tools/         make_cuts · make_items · import_customer_sprites · make_bgm_lo
 - 곡 4개(`public/audio/loop-{title,afternoon,dawn,finale}.mp3`, 각 약 40~57초 반복). 타이틀·엔딩 = title, 오후 = afternoon, 새벽 = dawn, 04:44·마지막 밤 = finale. 장면이 바뀌면 1.6초 교차 페이드(`src/ui/bgm.ts`).
 - 브라우저 정책상 첫 클릭·키 입력 뒤에 시작한다. 음소거는 M 키 또는 구석의 ♪ 버튼이고 저장소에 기억한다.
 - 원곡은 Higgsfield의 ElevenLabs Music v2.5(연주곡, 반복용 프롬프트)로 만들었고, `tools/make_bgm_loops.py`가 처음 3초와 끝 3초를 겹쳐 끊김 없이 반복되게 한다. 곡을 바꾸려면 새 원곡을 같은 이름으로 넣고 이 스크립트를 다시 돌린다.
+
+## 9. 다른 사이트로 옮긴 다음 저장소를 비공개로 돌릴 때 (12-23, 사용자)
+지금은 저장소를 공개로 두고 GitHub Pages로 올린다. 게임을 다른 사이트에 먼저 올린 뒤 비공개로 바꾼다. 순서는 아래와 같다.
+1. `npm run build`로 나온 `dist`를 새 사이트에 올린다. 파일 주소가 상대 경로(`base: './'`)라 하위 폴더에 올려도 된다.
+2. `editor.html`(문구 편집기)도 `dist`에 들어 있다. 공개 사이트에 같이 올릴지 먼저 정한다.
+3. `index.html`의 `og:url`과 `og:image`를 새 주소로 바꾼다.
+4. 새 사이트에서 처음부터 끝까지 열리는지 확인한다.
+5. 저장소를 비공개로 바꾼다. GitHub Pages 주소는 요금제에 따라 닫힐 수 있다. 문구 편집기의 게시와 자동 배포가 되는지 다시 본다.
+
+진행 저장은 사이트 주소마다 따로 남는다. 옛 주소에서 하던 판은 새 주소로 넘어가지 않는다.
