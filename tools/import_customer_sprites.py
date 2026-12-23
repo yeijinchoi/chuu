@@ -16,7 +16,7 @@
 """
 import json, math, os, re
 from collections import deque
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -87,7 +87,7 @@ SHEET_IDS = {
     'back-marsh': ['marsh_necklace', None, None, None],
     # 사람처럼 멀쩡하던 밤손님을 크리처로 바꾼 시트(힉스필드에서 위 시트를 고친 것). 옛 시트(c·e·f·g)는 그 출발점으로 남긴다
     'night-c': [None, None, 'baek', None],  # 마시는 원래 스탠딩(시트 c)을 그대로 쓴다(사용자 지시) / 백설: 눈으로 깎은 얼굴. 옷과 손은 컷씬과 같다
-    'night-e': [None, None, None, 'heosu'],  # 허수: 강도윤의 얼굴을 실로 떠 놓은 허수아비
+    'night-e': [None, None, None, 'heosu'],  # 허수: 짚으로 엮은 사람. 눈가와 입이 실로 꿰매져 있다
     'night-f': [None, 'sleeper', 'cats', 'rain'],  # 달 머리 아이 / 고양이 아홉 마리에 파묻힌 노파 / 빗물로 된 손님
     # 3일차: 회색 원피스의 얼굴 없는 여자(시트 c에서 코트만 바꿈) / 벽 모서리에서 나온 개 / 매듭 없는 넥타이를 목에 건 허수(시트 night-e에 넥타이만 더함)
     'dress': [None, 'faceless_dress', None, None],
@@ -106,14 +106,21 @@ SHEET_IDS = {
     'night-h': ['shades', 'sprout', 'echo'],
     'cylinder-case': ['cylinder_case'],
     'cats-key': [None, None, 'cats_key', None],
+    'night-h-again': ['shades_again', 'sprout_again', 'echo_again'],  # 7일차 밤에 다시 온 세 손님: 안경을 겹쳐 쓴 신사 / 토분을 안은 노인 / 이어폰을 꽂은 메아리
     'night-g': ['nametag', 'nametag_2', 'nametag_3', 'nametag_4'],  # 명찰을 단 손님: 이음매가 드러난 마네킹. 방문마다 다른 어드바이저
+    # 7일차: 새 하얀 코트를 입은 한서진(시트 b에서 옷만 바꿈) / 브로치 없이 가방을 멘 황보선(시트 d를 고친 것) / 이름 칸이 빈 명찰을 단 손님(시트 g를 고친 것) / 거울 속 손님과 금이 간 거울
+    'seojin-white': [None, None, None, 'seojin_white'],
+    'hwangbo-bag': [None, None, 'hwangbo_bag', None],
+    'tag': [None, 'nametag_blank', None, None],
+    'glass': ['mirror_coat', 'mirror_crack'],
 }
 BLINK_KEEP = {'jin', 'lee', 'yeom', 'bang', 'noh', 'gitae', 'jang', 'shin'}  # 눈 상자 안에 머리카락이나 눈썹이 걸리는 손님: 달라지지 않은 곳은 건드리지 않는다
-BLINK_FROM = {'jin_bare': 'jin', 'jin_black': 'jin'}  # 같은 자리·같은 크기의 변형: 눈 감은 덧그림을 원래 그림에서 가져온다
-NO_BLINK = {'faceless_dress', 'corner', 'heosu_tie', 'marsh', 'marsh_necklace', 'faceless', 'actor', 'actor_cape', 'sleeper', 'sleeper_pajama', 'corner_watch', 'cylinder', 'rain_umbrella', 'shades', 'sprout', 'echo', 'cylinder_case', 'cats_key'}  # 마시: 눈꺼풀이 없다. 얼굴 없는 여자·가면 배우: 눈이 안 보인다. 잠든 아이: 늘 감고 있다. 크리처 시트에는 눈 감은 그림이 없어 모두 깜빡이지 않는다
-TAUPE_OK = {'heosu', 'heosu_tie', 'sprout'}  # 피부가 없는 삼베 머리와 나무껍질만 베이지를 쓴다
+BLINK_FROM = {'jin_bare': 'jin', 'jin_black': 'jin', 'seojin_white': 'seojin', 'hwangbo_bag': 'hwangbo'}  # 같은 자리·같은 크기의 변형: 눈 감은 덧그림을 원래 그림에서 가져온다
+NO_BLINK = {'faceless_dress', 'corner', 'heosu_tie', 'marsh', 'marsh_necklace', 'faceless', 'actor', 'actor_cape', 'sleeper', 'sleeper_pajama', 'corner_watch', 'cylinder', 'rain_umbrella', 'shades', 'sprout', 'echo', 'cylinder_case', 'cats_key', 'shades_again', 'sprout_again', 'echo_again', 'nametag_blank', 'mirror_coat', 'mirror_crack'}  # 마시: 눈꺼풀이 없다. 얼굴 없는 여자·가면 배우: 눈이 안 보인다. 잠든 아이: 늘 감고 있다. 크리처 시트에는 눈 감은 그림이 없어 모두 깜빡이지 않는다
+TAUPE_OK = {'heosu', 'heosu_tie', 'sprout', 'sprout_again'}  # 피부가 없는 짚과 나무껍질만 베이지를 쓴다
 # 사람 피부색을 쓰지 않는 크리처: 위에서부터 이 비율까지. 마시는 얼굴만이다(손은 컷씬과 같은 색)
-NO_SKIN = {'heosu': 1, 'heosu_tie': 1, 'corner': 1, 'corner_watch': 1, 'actor': 1, 'actor_cape': 1, 'cylinder': 1, 'shades': 1, 'sprout': 1, 'echo': 1, 'nametag': 1, 'nametag_2': 1, 'nametag_3': 1, 'nametag_4': 1}
+NO_SKIN = {'heosu': 1, 'heosu_tie': 1, 'corner': 1, 'corner_watch': 1, 'actor': 1, 'actor_cape': 1, 'cylinder': 1, 'shades': 1, 'sprout': 1, 'echo': 1, 'shades_again': 1, 'sprout_again': 1, 'echo_again': 1, 'nametag': 1, 'nametag_2': 1, 'nametag_3': 1, 'nametag_4': 1, 'nametag_blank': 1, 'mirror_coat': 1, 'mirror_crack': 1}
+STILL = {'mirror_coat', 'mirror_crack'}  # 거울 틀은 숨을 쉬지 않는다
 SKIN_KEYS = {'skin-a', 'skin-b', 'skin-c'}
 
 
@@ -241,9 +248,10 @@ def match_to(img, src_stats, ref_stats):
 
 # 확장 시트는 시트마다 피부가 한 톤 어둡게 나와서(옷 색이 달라 전체 톤 맞춤만으로는 피부가 밀린다),
 # 피부처럼 보이는 픽셀만 시트 a의 피부 평균색으로 옮긴다. 기존 시트(a·b·c)는 건드리지 않는다.
-SKIN_FIX = {'d', 'rain', 'e', 'f', 'h', 'i'}
+SKIN_FIX = {'d', 'hwangbo-bag', 'rain', 'e', 'f', 'h', 'i'}
 SKIN_EACH = {'i'}  # 시트 안에서도 피부가 서로 다른 시트: 사람마다 따로 옮긴다
-TONE_FROM = {'night-h': 'c', 'cylinder-case': 'c', 'cats-key': 'f', 'actor': 'c', 'actor-cape': 'c', 'cylinder': 'c', 'rain-umbrella': 'f', 'corner-watch': 'c', 'sleeper-pajama': 'f', 'rain': 'd', 'dress': 'c', 'corner': 'c', 'tie': 'e', 'back-baek': 'c', 'back-marsh': 'c', 'night-c': 'c', 'night-e': 'e', 'night-f': 'f', 'night-g': 'g'}
+POT_DARK = (0x84, 0x5d, 0x5c)  # 환경 램프 oxl: 진열 물건의 토분과 같은 그늘색
+TONE_FROM = {'night-h': 'c', 'night-h-again': 'c', 'cylinder-case': 'c', 'cats-key': 'f', 'actor': 'c', 'actor-cape': 'c', 'cylinder': 'c', 'rain-umbrella': 'f', 'corner-watch': 'c', 'sleeper-pajama': 'f', 'rain': 'd', 'dress': 'c', 'corner': 'c', 'tie': 'e', 'back-baek': 'c', 'back-marsh': 'c', 'night-c': 'c', 'night-e': 'e', 'night-f': 'f', 'night-g': 'g', 'tag': 'g', 'seojin-white': 'b', 'hwangbo-bag': 'd', 'glass': 'f'}
 # 옆 칸으로 조금 넘어간 인물의 가로 범위(시트 폭 비율)
 SPAN = {'cats': (0.476, 0.744), 'cats_key': (0.476, 0.744), 'rain_umbrella': (0.69, 1)}
 _REF_SKIN = None
@@ -307,10 +315,36 @@ def skin_each(img, alpha, zone, n):
     return img
 
 
+STRAW = {'heosu', 'heosu_tie'}  # 짚으로 엮은 살: 엮은 결이 뭉개지지 않게 또렷이 줄이고 밝기만 보고 짚색에 맞춘다
+STRAW_RAMP = ((24, 'shadow'), (37, 'hair'), (50, 'brass-dark'), (63, 'brass'), (999, 'brass-light'))
+
+
+def weave(keys, sharp):
+    px = sharp.load()
+    for (x, y), k in keys.items():
+        l, a, b = lab(px[x, y])
+        near_straw = any(lab(px[x + dx, y + dy])[2] > 24 for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)))
+        edge = any((x + dx, y + dy) not in keys for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        if near_straw and not edge and b > 12: keys[(x, y)] = next(n for m, n in STRAW_RAMP if l < m)
+    return keys
+
+
+UNTAN = {'hwangbo-bag'}  # 황갈색 코트: 시트 d에서 온 스탠딩과 컷씬처럼 회색으로
+
+
+def untan(img):
+    out = img.copy(); op = out.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            if 0.53 < y / img.height < 0.8 and 38 < lab(op[x, y])[0] < 62: op[x, y] = (round(sum(op[x, y]) / 3),) * 3  # 목 아래, 손 위
+    return out
+
+
 def process_sheet(key, ids, manifest):
     opened = Image.open(os.path.join(SHEETS, f'sheet-{key}-open.png')).convert('RGB')
     size = (round(opened.width * SCALE), round(opened.height * SCALE))
     small = opened.resize(size, Image.BOX)
+    if key in UNTAN: small = untan(small)
     global _REF_STATS
     alpha_full = os.path.join(SHEETS, f'sheet-{key}-alpha.png')
     if os.path.exists(alpha_full):
@@ -361,6 +395,10 @@ def process_sheet(key, ids, manifest):
         cmask = [[(x, y) in keep for x in range(w)] for y in range(h)]
         keys, allowed = convert_limited(small, cmask, x0, x1, taupe=cid in TAUPE_OK, no_skin=NO_SKIN.get(cid, 0))
         ckeys = convert_limited(small_closed, cmask, x0, x1, allowed)[0] if small_closed and cid not in NO_BLINK and cid not in BLINK_FROM else None
+        if cid in STRAW:
+            keys = weave(keys, opened.resize(size, Image.LANCZOS).filter(ImageFilter.UnsharpMask(1, 90, 0)))
+            if ckeys: ckeys = weave(ckeys, Image.open(closed_path).convert('RGB').resize(size, Image.LANCZOS).filter(ImageFilter.UnsharpMask(1, 90, 0)))
+        if cid == 'sprout_again': keys = {p: {'brass': 'skin-b', 'brass-dark': 'pot', 'rose-dark': 'bone', 'wine-dark': 'hair'}.get(k, k) for p, k in keys.items()}  # 품에 안은 토분은 진열 물건과 같은 흙색이고 라벨은 젖은 종이색이다
         xs = [x for x, _ in keys]; ys = [y for _, y in keys]
         bx0, by0, bx1, by1 = min(xs), min(ys), max(xs) + 1, max(ys) + 1
         sw, sh = bx1 - bx0, by1 - by0
@@ -368,7 +406,7 @@ def process_sheet(key, ids, manifest):
         blink = Image.new('RGBA', (sw, sh), (0, 0, 0, 0))
         sp, bp = sprite.load(), blink.load()
         for (x, y), k in keys.items():
-            sp[x - bx0, y - by0] = cols[k] + (255,)
+            sp[x - bx0, y - by0] = (POT_DARK if k == 'pot' else cols[k]) + (255,)
         # 깜빡임: 눈 두 곳만. 눈 높이(위 15~45%), 가운데 70% 폭에서 달라진 픽셀을 모아
         # 가장 큰 덩어리 두 개(양쪽 눈)를 찾고, 그 상자 안만 눈 감은 프레임으로 바꾼다.
         # 그 밖에서 미세하게 달라진 픽셀은 버린다(얼룩 방지).
@@ -414,7 +452,11 @@ def process_sheet(key, ids, manifest):
                     for x in range(ex0 - 4, ex1 + 4):
                         k = keys.get((x, y))
                         if k in SKIN: skin_counts[k] = skin_counts.get(k, 0) + 1
-                if not skin_counts: continue
+                if not skin_counts:  # 살색이 없는 손님: 눈 감은 그림을 그대로 덮는다
+                    for y in range(ey0, ey1):
+                        for x in range(ex0, ex1):
+                            if ckeys.get((x, y), keys.get((x, y))) != keys.get((x, y)): bp[x - bx0, y - by0] = cols[ckeys[(x, y)]] + (255,); blink_px += 1
+                    continue
                 skin = max(skin_counts, key=skin_counts.get)
                 # 뜬 눈 선 색: 기본 이미지의 눈 영역에서 가장 많이 쓰인 어두운(피부·흰자 아닌) 색
                 LIGHT = {'paper', 'bone'}
@@ -437,7 +479,7 @@ def process_sheet(key, ids, manifest):
                             blink_px += 1
         sprite.save(os.path.join(OUT, f'{cid}.png'))
         entry = {'x': CUSTOMER_X - sw // 2, 'y': COUNTER_Y + 2 - sh + DROP.get(cid, 0), 'w': sw, 'h': sh,
-                 'breathSplit': sh - HANDS_ROWS, 'blink': False}
+                 'breathSplit': sh if cid in STILL else sh - HANDS_ROWS, 'blink': False}
         if blink_px:
             blink.save(os.path.join(OUT, f'{cid}.blink.png'))
             entry['blink'] = True

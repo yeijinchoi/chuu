@@ -448,3 +448,53 @@ div.drawer__item:active { transform: none; }
 @keyframes guided { from { outline-color: var(--brass-light); } to { outline-color: var(--brass-dark); } }
 @media (prefers-reduced-motion: reduce) { .is-guided { animation: none; } }
 html[data-text='pad'] :is(.guide__line, .note__body) { font-size: var(--pad-fs); line-height: var(--pad-lh); }
+
+/* ---------- 7일차: 꺼진 업무폰, 주간 장부, 월요일 아침 ---------- */
+/* 폰이 꺼지거나 회수되면 날짜·매출을 장면 오른쪽 위 명판에서 본다 */
+html[data-layout='desktop'] .is-phone-dark .m-status { position: absolute; right: 304px; top: 32px; z-index: var(--z-hud); display: flex; align-items: center; gap: 12px; padding: 4px 10px; background: var(--color-surface);
+  border: 4px solid transparent; border-image: var(--fr-tiny-base) 4 / 4px / 0 stretch; image-rendering: pixelated; font-size: 11px; line-height: 13px; }
+html[data-layout='desktop'] .m-status.is-dark .battery { display: none; }
+html[data-layout='desktop'] .is-phone-dark .toasts { top: 64px; }
+
+.pair { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 2px 6px; border-bottom: 1px dotted var(--stone); }
+.pair__icon { flex: none; width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+.pair__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pair__who { line-height: 16px; }
+.pair__item { font-size: 11px; line-height: 14px; color: var(--color-text-muted); }
+.pair .kept-stamp { color: var(--ash); }
+.week__text { margin: 0; line-height: 16px; color: var(--color-text-muted); }
+.week__list { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 24px; }
+.week .btn { align-self: center; }
+
+.screen--caption, .screen--coda { z-index: 60; background: var(--ink); cursor: pointer; }
+.caption__text { margin: 0; max-width: calc(100% - 48px); font-size: 14px; line-height: 22px; color: var(--paper); text-align: center; word-break: keep-all; text-wrap: balance; animation: caption-in 640ms steps(5, end) both; }
+.caption__hint { position: absolute; left: 0; right: 0; bottom: 32px; font-family: var(--font-small); font-size: 9px; line-height: 12px; text-align: center; color: var(--ash); }
+@keyframes caption-in { from { opacity: 0; } }
+.coda { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
+.coda__list { display: grid; gap: 4px; width: 400px; max-width: calc(100% - 32px); }
+.coda__list[data-many='true'] { grid-template-columns: 1fr 1fr; gap: 4px 32px; width: 720px; }
+.coda__row { border-bottom: 0; animation: caption-in 640ms steps(5, end) both; }
+.coda__list.is-all .coda__row { animation: none; }
+.coda__cut { position: relative; width: 416px; max-width: calc(100% - 32px); border: 8px solid transparent; border-image: var(--fr-minor) 8 / 8px / 0 stretch; animation: caption-in 640ms steps(5, end) both; }
+.coda__art { display: block; width: 100%; image-rendering: pixelated; }
+.coda__text { margin: 0; max-width: calc(100% - 48px); font-size: 14px; line-height: 20px; text-align: center; color: var(--ash); word-break: keep-all; }
+
+/* 컷 위에 얹는 글자 칸 */
+.cut__frame { position: relative; }
+.cut__over { position: absolute; inset: 0; }
+.inset { position: absolute; color: var(--color-paper-ink); white-space: nowrap; }
+.inset--terminal { left: 35.6%; top: 52.6%; width: 29%; height: 6%; display: flex; align-items: center; justify-content: center; font-family: var(--font-small); font-size: 9px; line-height: 1; }
+.inset--form { left: 24%; top: 52.6%; height: 12%; display: flex; align-items: center; font-size: 14px; line-height: 1; font-weight: 700; }
+.inset--contact { left: 5%; bottom: 9%; width: 37%; display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--color-paper); border-left: 4px solid var(--rose-dark); }
+.inset--contact .avatar { flex: none; }
+.inset__name { min-height: 16px; font-size: 14px; line-height: 16px; font-weight: 700; }
+
+/* 월요일 아침: 매장도 폰도 없는 검은 화면에 컷과 대사만 */
+.is-monday .frame--display, .is-monday .frame--phone, .is-monday .m-status, .is-monday .m-tabbar, .is-monday .cartouche, .is-monday .viewport__canvas { visibility: hidden; }
+.is-monday .frame--serve { border-image: none; background: none; }
+.is-monday .viewport { background: none; }
+.is-monday .cut { background-image: none; }
+html[data-layout='desktop'] .is-monday { background: var(--ink); }
+html[data-layout='desktop'] .is-monday .frame--serve { left: 144px; top: 56px; }
+html[data-layout='desktop'] .is-monday .dialogue { left: 264px; top: 364px; }
+html[data-text='pad'] .is-monday .dialogue { top: 364px; bottom: auto; }

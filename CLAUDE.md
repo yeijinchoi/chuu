@@ -12,7 +12,7 @@
 이야기가 2판(유품을 맡아 주는 명품관)으로 바뀌었다. **옛 문서의 이야기와 대사는 폐기 대상이고, 아래 순서로 읽는다.**
 1. `docs/STORY_V2.md`: 규칙, 하루 루프, 결말. **이야기의 진실의 원천이다**
 2. `docs/PAIRS_V2.md`: 손님 15쌍의 사정과 다음 날 결과(대사 없음)
-3. `docs/SCRIPT_V2_DAY1.md`, `SCRIPT_V2_DAY2.md`, `SCRIPT_V2_DAY3.md`, `SCRIPT_V2_DAY4.md`, `SCRIPT_V2_DAY5.md`, `SCRIPT_V2_DAY6.md`, `SCRIPT_V2_DAY7.md`: 1~7일차 대본(게임에는 6일차까지 들어 있다. 5·6일차는 초안, 사용자 확인 전, 7일차는 옛 5일차 파일). **화면에 나오는 글은 새 대본이 기준이다.**
+3. `docs/SCRIPT_V2_DAY1.md`, `SCRIPT_V2_DAY2.md`, `SCRIPT_V2_DAY3.md`, `SCRIPT_V2_DAY4.md`, `SCRIPT_V2_DAY5.md`, `SCRIPT_V2_DAY6.md`, `SCRIPT_V2_DAY7.md`: 1~7일차 대본(게임에는 7일차와 월요일 결말까지 다 들어 있다. 5·6일차는 초안, 사용자 확인 전, 7일차는 옛 5일차 파일). **화면에 나오는 글은 새 대본이 기준이다.**
 3-1. `docs/WALKIN_VIP.md`, `docs/SCRIPT_V2_REVISIT.md`: 워크인과 VIP 구조(확정)와 재방문 열세 장면. 보관 접수와 밤손님은 재방문에서 열린다. 날짜별로 쓰인 밤·아침 목록은 이 문서의 상태 기준 규칙이 우선한다
 4. `docs/DESIGN_SYSTEM.md`: 토큰, 레이아웃, 컴포넌트 상태
 5. `docs/TECH_SPEC.md`: 2판 게임의 구조, 이야기가 흐르는 방식, 컷씬 만드는 법, 시험

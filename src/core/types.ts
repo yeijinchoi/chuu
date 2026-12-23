@@ -4,15 +4,18 @@
 export type Shift = 'afternoon' | 'dawn';
 export type Category = 'bag' | 'apparel' | 'jewelry';
 export type Color = 'beige' | 'pink' | 'black' | 'white' | 'brown' | 'gold' | 'silver';
-export type DayPerson = 'hanyeoreum' | 'kang' | 'jin' | 'oh' | 'yoon' | 'park' | 'cha' | 'song' | 'do' | 'lee' | 'jamie' | 'ma' | 'yeom' | 'bang' | 'noh' | 'gitae' | 'jang' | 'shin';
-export type NightPerson = 'baek' | 'marsh' | 'heosu' | 'sleeper' | 'faceless' | 'corner' | 'colour' | 'actor' | 'rain' | 'beyond' | 'cylinder' | 'cats' | 'shades' | 'sprout' | 'echo';
+export type DayPerson = 'hanyeoreum' | 'kang' | 'jin' | 'oh' | 'yoon' | 'park' | 'cha' | 'song' | 'do' | 'lee' | 'jamie' | 'ma' | 'yeom' | 'bang' | 'noh' | 'gitae' | 'jang' | 'shin' | 'hwangbo' | 'seojin' | 'jung';
+export type NightPerson = 'baek' | 'marsh' | 'heosu' | 'sleeper' | 'faceless' | 'corner' | 'colour' | 'actor' | 'rain' | 'beyond' | 'cylinder' | 'cats' | 'shades' | 'sprout' | 'echo' | 'tag' | 'mirror';
 export type PersonId = DayPerson | NightPerson;
-export type KeptId = 'gloves' | 'necklace' | 'tie' | 'pajama' | 'coat' | 'watch' | 'box' | 'cape' | 'umbrella' | 'shoes' | 'suitcase' | 'key' | 'glasses' | 'pot' | 'earphone';
+export type KeptId = 'gloves' | 'necklace' | 'tie' | 'pajama' | 'coat' | 'watch' | 'box' | 'cape' | 'umbrella' | 'shoes' | 'suitcase' | 'key' | 'glasses' | 'pot' | 'earphone' | 'nametag' | 'charger';
 export type Step = 'greet' | 'probe' | 'propose' | 'close';
 export type Probe = 'item' | 'use' | 'budget' | 'watch';
 export type TemplateId = 'arrival' | 'private' | 'greeting';
 /** 밤손님과의 끝: 사연을 말하고 팔기 · 숨기고 팔기 · 돌려보내기 · 다음 날 밤으로 미루기(2일차부터) */
 export type Outcome = 'tell' | 'hide' | 'back' | 'hold';
+
+/** 월요일 아침의 끝: 찾아 나간다 · 서랍이 열리지 않아 남는다 · 서랍은 열렸지만 남는다 · 새벽 근무에서 빠진다 */
+export type Ending = 'A' | 'B1' | 'B2' | 'C';
 
 export interface Product { id: string; name: string; category: Category; kind: string; color: Color; price: number }
 
@@ -75,6 +78,15 @@ export interface State {
   blamed: number[];
   /** 이틀 이어 그러면 새벽 근무에서 빠지고 업무폰을 돌려준다 */
   excluded: boolean;
+  /** 빠진 날. 업무폰은 이날까지만 손에 있다 */
+  excludedOn: number | null;
+  /** 업무폰 배터리(%). null이면 평정심이 배터리로 보이는 평소, 0이면 꺼져 있다 */
+  power: number | null;
+  /** 시착 거울에 간 금 */
+  cracks: number;
+  /** 매장 · 정유나의 월요일 */
+  stage: 'store' | 'monday';
+  ending: Ending | null;
   bookOpen: boolean;
   messages: Message[];
   /** 받은 팁 (업무폰 메모에 남는다) */
@@ -119,6 +131,13 @@ export const CUTS = [
   'sprout_pot', 'sprout_take', 'sprout_root', 'sprout_leaf', 'dry_soil', 'sprout_label',
   'echo_tap', 'echo_wear', 'echo_tip', 'echo_note',
   'door_shades', 'door_sprout', 'door_echo', 'box_glasses', 'box_pot', 'box_earphone', 'bang_phone',
+  'tag_show', 'charger_show', 'charger_plug', 'coat_button', 'coat_ticket',
+  'door_shades_again', 'door_sprout_again', 'door_echo_again',
+  'tag_trace', 'tag_timecard', 'tag_punched', 'tag_exit', 'tag_back', 'tag_row',
+  'mirror_button', 'mirror_take', 'mirror_shard', 'coat_rebutton', 'room_stand', 'charger_bag',
+  'drawer_shut', 'drawer_watch', 'drawer_touch', 'box_nametag', 'box_charger',
+  'mon_corridor', 'mon_terminal', 'mon_photo', 'mon_flower', 'mon_coat', 'mon_watch', 'mon_form', 'mon_phone', 'mon_back',
+  'mon_keys', 'mon_mannequins', 'mon_night', 'mon_receipt', 'mon_locked',
 ] as const;
 export type CutId = (typeof CUTS)[number];
 
@@ -144,11 +163,14 @@ export type GameEvent =
   | { type: 'cut' } // 컷씬 창이 열리거나 닫힌다
   | { type: 'shutter'; down: boolean; /** 새 쪽지가 오지 않는 날 */ quiet?: true }
   | { type: 'day' }
+  | { type: 'power' } // 업무폰이 켜지거나 꺼진다
+  | { type: 'scroll' } // 04:44 문자 목록이 5년 전까지 거슬러 간다
+  | { type: 'stage' } // 매장을 떠나 검은 화면으로
   | { type: 'sfx'; id: string };
 
 export interface Option { id: string; /** 고를 수 없는 이유 (strings choices.why.<키>) */ why?: string }
 
-export type NotePage = 'manner' | 'dawn' | 'dawn2' | 'dawn3' | 'dawn4' | 'dawn5';
+export type NotePage = 'manner' | 'dawn' | 'dawn2' | 'dawn3' | 'dawn4' | 'dawn5' | 'dawn6';
 
 export type Ask =
   | { id: string; kind: 'note'; page: NotePage }
@@ -160,6 +182,9 @@ export type Ask =
   | { id: string; kind: 'reply' }
   | { id: string; kind: 'report' }
   | { id: string; kind: 'returned'; item: KeptId; amount: number; remark: string; first: boolean }
+  | { id: string; kind: 'week' } // 주간 장부
+  | { id: string; kind: 'caption'; text: string } // 검은 화면의 자막
+  | { id: string; kind: 'coda' } // 닫힌 짝이 지나가는 마지막 화면
   | { id: string; kind: 'end' };
 
 export interface SaveV2 { v: 2; name: string; seed: number; log: [string, string][]; day: number; clock: string }

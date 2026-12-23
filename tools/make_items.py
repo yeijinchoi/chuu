@@ -103,6 +103,7 @@ def cut(sheet, ids, w=256, hole=False, tone=None):
         x += 1
     assert len(runs) >= len(ids), (sheet, runs)  # 시트 끝의 대금 그림은 쓰지 않는다 (컷씬이 보여 준다)
     for (s, e), pid in zip(runs, ids):
+        if not pid: continue
         s = max(0, s - 2); e = min(W, e + 2)
         ys = [y for y in range(H) if any(not seen[y][x] for x in range(s, e))]
         t, b = min(ys), base + 1
@@ -117,7 +118,7 @@ def save(pid, im):
 sizes = {}
 
 cut('v2-items-afternoon-bag.png', ['luna_tote_beige', 'luna_tote_rose', 'opera_shoulder', 'cloud_hobo', 'card_wallet'], hole=True)
-cut('v2-items-afternoon-apparel.png', ['tailored_suit', 'firstsnow_coat', 'knit_dress', 'garden_scarf'])
+cut('v2-items-afternoon-apparel.png', ['tailored_suit', '', 'knit_dress', 'garden_scarf'])
 cut('v2-items-afternoon-jewelry.png', ['moondrop_pearl', 'blackpearl_ear', 'petite_pearl_ring', 'chrono_onyx', 'rose_gold_band'])
 cut('items-v3/items-a-bag.png', ['bucket_ink', 'chain_clutch_pearl', 'coin_purse_peach', 'weekender_dune'], hole=True)
 cut('items-v3/items-a-apparel.png', ['trench_three', 'silk_blouse_window', 'velvet_jacket_rose', 'leather_glove_night'])
@@ -126,6 +127,7 @@ cut('items-v3/items-a-jewelry.png', ['cameo_letter', 'tennis_constellation', 'pe
 cut('items-v3/items-e-sunglasses.png', ['sunglasses_noon', 'sunglasses_thick', 'sunglasses_gold'])
 cut('items-v3/items-e-muffler.png', ['muffler_fog', 'muffler_snow', 'shawl_fur'])
 cut('items-v3/items-e-loafer.png', ['loafer_slow', 'loafer_soft', 'loafer_buckle'])
+cut('items-v3/items-g-sunday.png', ['firstsnow_coat', 'coat_short', 'cameo_dusk', 'blouse_sheer'])  # 7일차: 단추가 앞에 한 줄로 달린 긴 코트와 짧은 코트 / 색이 한 톤 어두운 카메오 / 얇은 블라우스
 cut('items-v3/items-f-briefcase.png', ['briefcase_monday', 'briefcase_brown', 'briefcase_croc'], hole=True, tone=clay)
 cut('items-v3/items-f-perfume.png', ['perfume_seven', 'perfume_one', 'perfume_crystal'])
 cut('items-v3/items-f-cufflinks.png', ['cuff_ginkgo', 'cuff_gold', 'cuff_diamond'])
@@ -192,6 +194,8 @@ cut_alpha('v2-kept/suitcase-states.png', ['kept_suitcase', 'kept_suitcase_bare',
 cut_alpha('v2-kept/keybare-earphone.png', ['kept_key_bare', 'kept_earphone'], 240)  # 방울을 뺀 열쇠 / 이어폰 한 짝
 cut_alpha('v2-kept/glasses-states.png', ['kept_glasses', 'kept_glasses_bare', 'kept_glasses_ink'], 300)  # 날짜 칸이 빈 스티커 / 칸을 지운 것 / 잉크가 번진 것
 cut_alpha('v2-kept/pot-states.png', ['kept_pot', 'kept_pot_bare', 'kept_pot_wet'], 240, tone=clay)  # 바닥에 이름 스티커 / 흰 라벨로 덮은 것 / 젖은 흙이 번진 것
+cut_alpha('v2-kept/nametag-states.png', ['kept_nametag', 'kept_nametag_back', 'kept_nametag_bare'], 330, tone=rosy)  # 이름 칸 / 뒷면의 사원 번호 / 번호를 줄로 긁은 것
+cut_alpha('v2-kept/charger-states.png', ['kept_charger', 'kept_charger_bare'], 250)  # 이름 스티커가 보이는 선 / 스티커가 안쪽으로 들어가게 감은 선
 cut_alpha('v2-kept/earphone-tip.png', ['kept_earphone_bare'], 152)  # 이어팁을 바꾼 이어폰
 for a, b in (('photo-yeom-tell.png', 'yeom_tell'), ('photo-yeom-back.png', 'yeom_back'), ('photo-bang-tell.png', 'bang_tell'), ('photo-noh-tell.png', 'noh_tell'), ('photo-noh-back.png', 'noh_back')): photo(a, b)
 for a, b in (('photo-jamie-one.png', 'jamie_one'), ('photo-jamie-two.png', 'jamie_two')): photo(a, b, tone=rosy)

@@ -5,7 +5,7 @@ import type { Ask, DayPerson, Flow, GameEvent, SaveV2, State } from './types';
 /** 이 물음에 할 수 있는 답인가 */
 export function valid(s: State, ask: Ask, a: string): boolean {
   switch (ask.kind) {
-    case 'note': case 'report': case 'returned': return a === 'ok';
+    case 'note': case 'report': case 'returned': case 'week': case 'caption': case 'coda': return a === 'ok';
     case 'end': return false;
     case 'texting': {
       if (a === 'finish') return true;

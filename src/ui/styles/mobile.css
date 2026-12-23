@@ -38,6 +38,7 @@ html[data-layout='mobile'] .m-status {
 }
 .m-status__money { color: var(--color-money); }
 .m-status__regs { color: var(--color-text-muted); }
+.m-status.is-dark .battery { visibility: hidden; }
 .m-status .battery { margin-left: auto; border-color: var(--color-text-muted); }
 .m-status .cell--on { background: var(--bone); }
 .m-status .battery[data-level='mid'] .cell--on { background: var(--brass); }
@@ -209,3 +210,12 @@ html[data-layout='mobile'] .guide__skip { min-height: var(--m-touch); font-famil
   html[data-layout='mobile'] .choices:has(.choice:nth-child(4)) .choice { min-width: 0; height: auto; min-height: var(--m-touch); padding-left: var(--space-2); padding-right: var(--space-2); }
   html[data-layout='mobile'] .choices:has(.choice:nth-child(4)) .choice__key { display: none; }
 }
+
+/* 7일차와 월요일 */
+html[data-layout='mobile'] .week__list, html[data-layout='mobile'] .coda__list[data-many='true'] { grid-template-columns: 1fr; width: 100%; }
+html[data-layout='mobile'] .pair__who, html[data-layout='mobile'] .coda__text, html[data-layout='mobile'] .caption__text { font-family: var(--font-m-body); font-size: var(--text-m-body); line-height: var(--lh-m-body); }
+html[data-layout='mobile'] .caption__hint { bottom: calc(var(--m-safe-bottom) + 32px); font-family: var(--font-body); font-size: var(--text-m-sub); line-height: var(--lh-m-sub); }
+html[data-layout='mobile'] .is-monday .m-status, html[data-layout='mobile'] .is-monday .m-tabbar { display: none; }
+html[data-layout='mobile'] .is-monday { justify-content: center; }
+html[data-layout='mobile'] .screen--caption > :first-child, html[data-layout='mobile'] .screen--coda > :first-child { margin: auto 0; }
+html[data-layout='mobile'] .is-monday .dialogue { flex: 0 1 auto; min-height: 128px; }

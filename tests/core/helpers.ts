@@ -6,7 +6,7 @@ import type { Ask, DayPerson, GameEvent, State } from '../../src/core/types';
 /** 이 물음에 고를 수 있는 답 전부 */
 export function answers(s: State, ask: Ask): string[] {
   switch (ask.kind) {
-    case 'note': case 'report': case 'returned': return ['ok'];
+    case 'note': case 'report': case 'returned': case 'week': case 'caption': case 'coda': return ['ok'];
     case 'texting': return ['finish', ...textable(s).flatMap((c) => ['arrival', 'private', 'greeting'].map((t) => `${c}:${t}`))];
     case 'choice': return ask.options.filter((o) => !o.why).map((o) => o.id);
     case 'offer': return ask.products;
@@ -44,7 +44,7 @@ export function play(pick: Picks, until: Until = 1): { g: Session; events: GameE
 /** 기본 답: 실수 없이 다 맞히는 길 */
 const BEST: Record<string, string> = {
   'hanyeoreum.greet': 'bright', 'kang.greet': 'direct', 'jin.greet': 'nod', 'jin.serve': 'water', 'baek.greet': 'nod', 'marsh.greet': 'nod',
-  'baek.fit': 'hand', 'marsh.fit': 'hand', 'baek.drawer': 'gloves', 'marsh.drawer': 'necklace', 'd2.reply': 'close', 'd3.reply': 'close', 'd4.reply': 'close', 'd5.reply': 'close', 'd6.reply': 'close', reply: 'close', act: 'done',
+  'baek.fit': 'hand', 'marsh.fit': 'hand', 'baek.drawer': 'gloves', 'marsh.drawer': 'necklace', 'd2.reply': 'close', 'd3.reply': 'close', 'd4.reply': 'close', 'd5.reply': 'close', 'd6.reply': 'close', 'd7.reply': 'close', reply: 'close', act: 'done',
   'oh.greet': 'bright', 'oh.serve': 'choco', 'yoon.greet': 'nod', 'park.greet': 'bright', 'heosu.greet': 'nod', 'heosu.fit': 'offer', 'heosu.drawer': 'tie', 'heosu.pack': 'none',
   'heosu.sure': 'yes', 'heosu.deal': 'back', 'baek.again': 'back', 'marsh.again': 'back', 'heosu.again': 'back',
   'cha.greet': 'direct', 'song.greet': 'direct', 'song.serve': 'water', 'do.greet': 'nod',
@@ -59,6 +59,10 @@ const BEST: Record<string, string> = {
   'gitae.greet': 'direct', 'jang.greet': 'bright', 'shin.greet': 'nod', 'beyond.again': 'back', 'cylinder.again': 'back', 'cats.again': 'back',
   'shades.greet': 'nod', 'shades.fit': 'hand', 'shades.drawer': 'glasses', 'shades.deal': 'back', 'shades.door': 'back',
   'sprout.greet': 'bright', 'sprout.pack': 'soil', 'sprout.drawer': 'pot', 'sprout.deal': 'back', 'sprout.door': 'back',
+  'shades.again': 'back', 'sprout.again': 'back', 'echo.again': 'back',
+  'hwangbo.greet': 'nod', 'seojin.greet': 'nod', 'jung.greet': 'nod',
+  'tag.greet': 'nod', 'tag.probe1': 'item', 'tag.probe2': 'watch', 'tag.drawer': 'nametag', 'tag.deal': 'back',
+  'mirror.greet': 'nod', 'mirror.probe1': 'item', 'mirror.probe2': 'use', 'mirror.drawer': 'charger', 'mirror.deal': 'back',
   'echo.greet': 'direct', 'echo.talk': 'none', 'echo.drawer': 'earphone', 'echo.deal': 'back', 'echo.door': 'back',
 };
 function DEFAULT(ask: Ask, all: string[]): string {
@@ -67,7 +71,7 @@ function DEFAULT(ask: Ask, all: string[]): string {
   if (ask.kind === 'act') return 'done';
   const id = ask.id.replace(/\d+$/, '').replace(/^d\d\.(?=[a-z]+\.)/, '');
   if (id === 'jin.addon') return 'none';
-  if (id === 'gitae.close') return 'pay';
+  if (id === 'gitae.close' || id === 'jung.close') return 'pay';
   if (id.endsWith('.close')) return 'red';
   return BEST[ask.id] ?? BEST[id] ?? all[0] as string;
 }

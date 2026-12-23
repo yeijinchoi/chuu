@@ -21,12 +21,20 @@ export const man = (n: number): string => `${Math.round(n / 10000).toLocaleStrin
 /** 새벽인데 아직 오늘 목표에 모자라다 */
 export const isShort = (s: Readonly<State>): boolean => s.shift === 'dawn' && total(s) < s.target;
 
+/** 폰 배터리에 보일 값: 평소에는 평정심이고, 충전 단자가 문제인 일요일에는 진짜 배터리다 */
+export const charge = (s: Readonly<State>): number => s.power ?? s.calm;
+/** 업무폰을 돌려준 뒤다 */
+export const phoneGone = (s: Readonly<State>): boolean => s.excludedOn !== null && s.day > s.excludedOn;
+/** 폰 화면에서 볼 것이 없다: 꺼졌거나 돌려줬다 */
+export const phoneDark = (s: Readonly<State>): boolean => s.power === 0 || phoneGone(s);
+
 export function fillMobileStatus(root: HTMLElement, s: Readonly<State>, hit = 0): void {
+  root.classList.toggle('is-dark', phoneDark(s)); // 폰이 꺼져 있으면 배터리 칸은 비운다
   root.replaceChildren(
     el('span', 'm-status__day num', `${t('hud.day')} ${s.day}`),
     el('span', 'm-status__clock num', s.clock),
     el('span', `m-status__money num${isShort(s) ? ' is-short' : ''}`, won(total(s))),
     el('span', 'm-status__regs', s.target > 0 ? `${t('hud.target')} ${man(s.target)}` : ''),
-    batteryEl(s.calm, hit),
+    batteryEl(charge(s), hit),
   );
 }

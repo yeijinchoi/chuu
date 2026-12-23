@@ -1,6 +1,6 @@
-import { STORY, keptDef, personName } from '../core/data';
-import { reportOf, total } from '../core/results';
-import type { KeptId, NotePage, State } from '../core/types';
+import { SEEKER, STORY, keptDef, personName } from '../core/data';
+import { codaOf, reportOf, total } from '../core/results';
+import type { KeptCard, KeptId, NotePage, State } from '../core/types';
 import { itemImg, stampEl } from './card';
 import { button, el, t, won } from './dom';
 import { sfx } from './sfx';
@@ -260,7 +260,7 @@ function kvRow(box: HTMLElement, k: string, v: string, cls = ''): HTMLElement {
 /** 쪽지의 줄: 접객 매너, 새벽 근무 수칙, 다음 날 더해진 수칙 */
 export function noteLines(page: NotePage, name: string): string[] {
   const rules = (list: readonly { n: number; text: string }[]): string[] => list.map((r) => `${r.n}. ${r.text}`);
-  const n = STORY.note, d = STORY.dawnNote, e = { dawn2: STORY.dawnNote2, dawn3: STORY.dawnNote3, dawn4: STORY.dawnNote4, dawn5: STORY.dawnNote5 }[page === 'manner' || page === 'dawn' ? 'dawn2' : page];
+  const n = STORY.note, d = STORY.dawnNote, e = { dawn2: STORY.dawnNote2, dawn3: STORY.dawnNote3, dawn4: STORY.dawnNote4, dawn5: STORY.dawnNote5, dawn6: STORY.dawnNote6 }[page === 'manner' || page === 'dawn' ? 'dawn2' : page];
   const lines = page === 'manner' ? [n.to, ...n.body, ...rules(n.rules), n.from]
     : page !== 'dawn' ? [...e.body, ...rules(e.rules)] : [...d.body, ...rules(d.rules), d.foot];
   return lines.map((l) => l.replace(/\{name\}/g, name));
@@ -304,7 +304,7 @@ export function resultsScreen(host: HTMLElement, s: Readonly<State>, onNext: () 
   foot.append(el('div', 'ledger__line', `${t('results.manner')} ${r.manner} · ${t('results.violations')} ${r.violations} · ${t('results.calm')} ${r.calm}`));
   sheet.append(cols, foot);
   if (r.handover) sheet.append(el('p', 'ledger__comment', STORY.missed));
-  if (s.excluded) for (const x of STORY.excluded.notice) sheet.append(el('p', 'ledger__comment', x));
+  if (s.excludedOn === s.day) for (const x of STORY.excluded.notice) sheet.append(el('p', 'ledger__comment', x));
   const next = keyBtn(t('title.keyEnter'), t('results.next'), onNext);
   const menu = el('div', 'screen-menu');
   menu.append(next);
@@ -317,9 +317,11 @@ export function resultsScreen(host: HTMLElement, s: Readonly<State>, onNext: () 
 }
 
 /** 돌아온 물건의 모습 */
-const RETURNED_ICON: Partial<Record<KeptId, string>> = { gloves: 'kept_gloves_frost', necklace: 'kept_necklace_wet', tie: 'kept_tie_crumpled', pajama: 'kept_pajama_marks', coat: 'kept_coat_ice', watch: 'kept_watch_peel', cape: 'kept_cape_patch', umbrella: 'kept_umbrella_open', shoes: 'kept_shoes_dirt', suitcase: 'kept_suitcase_cut', key: 'kept_key', glasses: 'kept_glasses_ink', pot: 'kept_pot_wet', earphone: 'kept_earphone' };
+const RETURNED_ICON: Partial<Record<KeptId, string>> = { gloves: 'kept_gloves_frost', necklace: 'kept_necklace_wet', tie: 'kept_tie_crumpled', pajama: 'kept_pajama_marks', coat: 'kept_coat_ice', watch: 'kept_watch_peel', cape: 'kept_cape_patch', umbrella: 'kept_umbrella_open', shoes: 'kept_shoes_dirt', suitcase: 'kept_suitcase_cut', key: 'kept_key', glasses: 'kept_glasses_ink', pot: 'kept_pot_wet', earphone: 'kept_earphone', nametag: 'kept_nametag_back', charger: 'kept_charger' };
+/** 떼는 동안 보이는 모습. 명찰은 뒷면을 긁는다 */
+const ACT_ICON: Partial<Record<KeptId, string>> = { nametag: 'kept_nametag_back' };
 /** 떼는 것이 아닌 물건은 안내 문장이 다르다 */
-const ACT_HINT: Partial<Record<KeptId, string>> = { tie: 'act.hintTie', coat: 'act.hintCoat', watch: 'act.hintWatch', umbrella: 'act.hintUmbrella', shoes: 'act.hintShoes', suitcase: 'act.hintSuitcase', key: 'act.hintKey', glasses: 'act.hintGlasses', pot: 'act.hintPot', earphone: 'act.hintEarphone' };
+const ACT_HINT: Partial<Record<KeptId, string>> = { tie: 'act.hintTie', coat: 'act.hintCoat', watch: 'act.hintWatch', umbrella: 'act.hintUmbrella', shoes: 'act.hintShoes', suitcase: 'act.hintSuitcase', key: 'act.hintKey', glasses: 'act.hintGlasses', pot: 'act.hintPot', earphone: 'act.hintEarphone', nametag: 'act.hintNametag', charger: 'act.hintCharger' };
 
 /** 이튿날 아침의 반품 영수증: 크림색 종이. 비고 칸에는 접수 카드에 적힌 만큼만 있다 */
 export function returnedScreen(host: HTMLElement, o: { item: KeptId; amount: number; remark: string; first: boolean; onDone: () => void }): Overlay {
@@ -347,7 +349,7 @@ export function actScreen(host: HTMLElement, o: { item: KeptId; reduced: boolean
   const grip = el('button', 'act__item');
   grip.type = 'button';
   grip.setAttribute('aria-label', keptDef(o.item).name);
-  const img = itemImg(`kept_${o.item}`, 'act__img');
+  const img = itemImg(ACT_ICON[o.item] ?? `kept_${o.item}`, 'act__img');
   grip.append(img);
   const bar = el('div', 'act__bar');
   bar.setAttribute('role', 'progressbar');
@@ -399,13 +401,100 @@ export function actScreen(host: HTMLElement, o: { item: KeptId; reduced: boolean
   return ov;
 }
 
-/** 여기까지: 만든 데까지 왔다는 것과 날마다 남긴 것을 보여 준다 */
+/** 낮손님과 밤손님 한 쌍. 밤손님이 찾아오지 않은 물건에는 낮손님 이름만 있다 */
+function pairRow(s: Readonly<State>, c: KeptCard, cls: string): HTMLElement {
+  const row = el('div', cls);
+  const night = s.deals.some((d) => d.item === c.item) ? SEEKER[c.item] : undefined;
+  const text = el('div', 'pair__text');
+  text.append(el('span', 'pair__who', night ? t('coda.pair', { day: personName(c.who), night: personName(night) }) : personName(c.who)), el('span', 'pair__item', keptDef(c.item).name));
+  row.append(itemImg(`kept_${c.item}`, 'pair__icon'), text, stampEl(c.stamp));
+  return row;
+}
+
+/** 일요일 정산 뒤의 주간 장부 */
+export function weekScreen(host: HTMLElement, s: Readonly<State>, onNext: () => void): Overlay {
+  const root = el('div', 'screen screen--week');
+  const sheet = el('div', 'panel ledger week');
+  sheet.append(el('h2', 'ledger__title', t('week.title')), el('p', 'week__text', t('week.text')));
+  const list = el('div', 'week__list');
+  for (const c of s.cards) list.append(pairRow(s, c, 'pair'));
+  if (s.cards.length === 0) list.append(el('div', 'empty', t('week.empty')));
+  const next = keyBtn(t('title.keyEnter'), t('week.next'), onNext);
+  const menu = el('div', 'screen-menu');
+  menu.append(next);
+  sheet.append(list, menu);
+  root.append(sheet);
+  const ov = mount(host, root);
+  next.focus();
+  onEnter(ov, onNext);
+  return ov;
+}
+
+/** 누르면 넘어가는 검은 화면 */
+function pressOn(ov: Overlay, run: () => void): Overlay {
+  ov.root.addEventListener('click', run);
+  ov.key = (e) => { if (e.key !== 'Enter' && e.key !== ' ') return false; e.preventDefault(); if (!e.repeat) run(); return true; };
+  return ov;
+}
+
+/** 검은 화면의 자막 한 줄 */
+export function captionScreen(host: HTMLElement, o: { text: string; onDone: () => void }): Overlay {
+  const root = el('div', 'screen screen--caption');
+  const text = el('p', 'caption__text', o.text);
+  text.setAttribute('role', 'status');
+  root.append(text, el('div', 'caption__hint', t('caption.next')));
+  return pressOn(mount(host, root), o.onDone);
+}
+
+/** 마지막 화면: 닫힌 짝이 한 줄씩 지나가고, 명단 줄이 한 번 더 비치고, 일요일에 숨겨 판 물건이 상자에 담겨 온다 */
+export function codaScreen(host: HTMLElement, s: Readonly<State>, o: { reduced: boolean; onDone: () => void }): Overlay {
+  const c = codaOf(s);
+  const root = el('div', 'screen screen--coda');
+  const page = el('div', 'coda');
+  root.append(page, el('div', 'caption__hint', t('caption.next')));
+  const cut = (id: string): HTMLElement => {
+    const box = el('div', 'coda__cut');
+    const img = el('img', 'coda__art');
+    img.src = `art/cuts/${id}.png`;
+    img.alt = '';
+    box.append(img);
+    return box;
+  };
+  const pages: (() => void)[] = [];
+  if (c.rows.length > 0) pages.push(() => {
+    const list = el('div', 'coda__list');
+    list.dataset.many = String(c.rows.length > 7);
+    c.rows.forEach((x, i) => { const r = pairRow(s, x, 'pair coda__row'); if (!o.reduced) r.style.animationDelay = `${i * 700}ms`; list.append(r); });
+    page.replaceChildren(list);
+  });
+  pages.push(() => { const box = cut('mon_terminal'); box.append(terminalRow(c.roster)); page.replaceChildren(box); });
+  for (const item of c.boxes) pages.push(() => page.replaceChildren(cut(`box_${item}`), el('p', 'coda__text', keptDef(item).returned)));
+  let at = -1;
+  let since = 0;
+  const next = (): void => {
+    const list = page.querySelector('.coda__list');
+    // 줄이 다 지나가기 전에 누르면 남은 줄이 먼저 나온다
+    if (list && !list.classList.contains('is-all') && !o.reduced && performance.now() - since < c.rows.length * 700) { list.classList.add('is-all'); return; }
+    at++;
+    since = performance.now();
+    const p = pages[at];
+    if (p) p(); else o.onDone();
+  };
+  const ov = pressOn(mount(host, root), next);
+  next();
+  return ov;
+}
+
+/** 단말기 화면의 맨 아래 줄 */
+export function terminalRow(text: string): HTMLElement { return el('div', 'inset inset--terminal', text); }
+
+/** 끝 화면: 날마다 남긴 것을 보여 준다 */
 export function endScreen(host: HTMLElement, s: Readonly<State>, o: { onAgain: () => void; onTitle: () => void }): Overlay {
   const root = el('div', 'screen screen--ending screen--end');
-  root.append(el('h2', 'ending__title', t(s.excluded ? 'ending.excludedTitle' : 'ending.title')), el('p', 'ending__text', t(s.excluded ? 'ending.excludedText' : 'ending.text')));
+  root.append(el('h2', 'ending__title', t('ending.title')), el('p', 'ending__text', t('ending.text')));
   const box = el('div', 'panel ledger end-sum');
   const days = el('div', 'ledger__col'), items = el('div', 'ledger__col');
-  for (let day = 1; day < s.day; day++) kvRow(days, t('ending.sum', { n: day }), won(total(s, day)), 'money');
+  for (let day = 1; day <= s.day; day++) kvRow(days, t('ending.sum', { n: day }), won(total(s, day)), 'money');
   for (const c of s.cards) kvRow(items, keptDef(c.item).name, t(`card.stamp.${c.stamp}`));
   box.append(days, items);
   root.append(box);

@@ -1,5 +1,5 @@
 import { DAY_PEOPLE, TEMPLATES, dayDef, productById } from './data';
-import { ask, choose, clock, enter, guide, leave, like, look, message, opts, probing, say, scene, shuffled, step, tip, type Cues } from './parts';
+import { ask, choose, clock, enter, guide, leave, like, look, message, opts, power, probing, say, scene, shuffled, step, tip, type Cues } from './parts';
 import { SCORE, SMALL, VIP_START } from './rules';
 import type { CutId, DayPerson, Flow, KeptCard, KeptId, Option, Probe, State, TemplateId } from './types';
 
@@ -9,9 +9,9 @@ import type { CutId, DayPerson, Flow, KeptCard, KeptId, Option, Probe, State, Te
 export const textedToday = (s: State, id: DayPerson): boolean => s.sent[id]?.day === s.day;
 /** 다시 부를 수 있는 VIP: 아직 맡긴 물건이 없는 손님 */
 const recallable = (s: State, id: DayPerson): boolean => s.vips.includes(id) && !!dayDef(id).revisit && !s.cards.some((c) => c.who === id);
-/** 지금 문자를 보낼 수 있는 손님. 첫날은 고정 손님, 다음 날부터는 다시 부를 VIP */
+/** 지금 문자를 보낼 수 있는 손님. 첫날은 고정 손님, 다음 날부터는 다시 부를 VIP, 마지막 날은 그날 오는 고정 손님뿐이다 */
 export const textable = (s: State): DayPerson[] =>
-  s.textsLeft > 0 ? s.contacts.filter((id) => !textedToday(s, id) && !!dayDef(id).contact?.reply && (s.day === 1 || recallable(s, id))) : [];
+  s.textsLeft > 0 ? s.contacts.filter((id) => !textedToday(s, id) && !!dayDef(id).contact?.reply && (s.day === 1 || (s.day === 7 ? DAY_PEOPLE[7].includes(id) : recallable(s, id)))) : [];
 
 export function* texting(s: State, id: string, tipId: string): Flow {
   yield* tip(s, tipId);
@@ -29,6 +29,7 @@ export function* texting(s: State, id: string, tipId: string): Flow {
     const reply = tpl === c.likes ? today.good : tpl === c.dislikes ? c.bad : today.ok;
     yield* message(s, { with: who, dir: 'out', text, ...(reply ? {} : { read: true }) });
     if (reply) yield* message(s, { with: who, dir: 'in', text: reply }, true);
+    if (s.power !== null && textable(s).length === 0) return; // 배터리가 1%인 아침: 마지막 문자를 보내면 화면이 꺼진다
   }
 }
 /** 문자를 받고 오늘 다시 오는 손님. 싫어하는 문자를 받으면 오지 않는다 */
@@ -73,6 +74,7 @@ export function* dayVisit(s: State, id: DayPerson): Flow {
   yield* step(s, 'close');
   yield* guide(s, 'close');
   const added = yield* checkout(s, id);
+  if (p.dress) yield* dressing(s, p.dress);
   if (p.fixed && p.keep) yield* keeping(s, id, added);
 
   const v = s.visitor;
@@ -83,7 +85,7 @@ export function* dayVisit(s: State, id: DayPerson): Flow {
   }
   const vip = !p.fixed && !p.once && !!v && v.affinity >= SCORE.vip && !s.mannerSlips.some((x) => x.who === id);
   yield* leave(s, p.leave);
-  if (p.fixed && !s.contacts.includes(id)) { s.contacts.push(id); yield { type: 'toast', key: 'contact', vars: { name: p.name } }; }
+  if (p.fixed && !s.contacts.includes(id) && !s.excluded) { s.contacts.push(id); yield { type: 'toast', key: 'contact', vars: { name: p.name } }; }
   if (vip) { s.vips.push(id); yield { type: 'toast', key: 'vip', vars: { name: p.name } }; }
 }
 
@@ -149,6 +151,13 @@ function* checkout(s: State, id: DayPerson): Flow<boolean> {
   if (p.overnight) { yield* say(s, p.overnight); yield { type: 'toast', key: 'overnight' }; }
   return added;
 }
+/** 새 코트로 갈아입는다. 단추 줄만 크게 보인다 */
+function* dressing(s: State, d: { look: string; lines: string[] }): Flow {
+  yield* say(s, d.lines.slice(0, 1));
+  yield* look(s, d.look);
+  yield { type: 'sfx', id: 'cloth' };
+  yield* say(s, d.lines.slice(1), { 0: 'coat_button', 2: 'coat_ticket' });
+}
 function* sell(s: State, who: DayPerson, items: { label: string; amount: number }[]): Flow {
   s.sales.push(...items.map((x) => ({ day: s.day, who, ...x })));
   yield { type: 'sfx', id: 'register' };
@@ -174,6 +183,8 @@ const KEEP_CUTS: Partial<Record<KeptId, { first?: CutId; next?: CutId; third?: C
   glasses: { first: 'glasses_show' },
   pot: { first: 'pot_show' },
   earphone: { first: 'earphone_show' },
+  nametag: { first: 'tag_show' },
+  charger: { first: 'charger_show' },
 };
 const at0 = (id?: CutId): Record<number, CutId> => (id ? { 0: id } : {});
 
@@ -197,9 +208,18 @@ function* keeping(s: State, id: DayPerson, closed: boolean): Flow {
     stamp: 'kept',
   };
   if (a === 'ask') { yield* say(s, k.why); yield* like(s, SCORE.askKept); }
+  if (k.plug && !s.excluded) yield* charging(s, k.plug);
   yield* store(s, card);
   yield* say(s, k.after, at0(cuts?.after));
   yield* scene(s, { slip: null });
+}
+/** 꺼져 있던 업무폰에 선을 꽂는다: 켜지면서 04:44 문자 목록이 5년 전까지 거슬러 간다 */
+function* charging(s: State, plug: { in: string[]; out: string[] }): Flow {
+  yield* say(s, plug.in, { 1: 'charger_plug' });
+  yield* power(s, 10);
+  yield { type: 'sfx', id: 'phone_buzz' };
+  yield { type: 'scroll' };
+  yield* say(s, plug.out);
 }
 /** 카드를 쓰고 물건을 서랍에 넣는다 */
 function* store(s: State, card: KeptCard): Flow {

@@ -25,6 +25,8 @@ export const choose = (id: string, menu: string, options: Option[], prompt?: str
 
 export function* clock(s: State, at: string): Flow { s.clock = at; yield { type: 'clock' }; }
 export function* scene(s: State, p: Partial<Pick<State, 'slip' | 'mark' | 'breath' | 'fog' | 'gray'>>): Flow { Object.assign(s, p); yield { type: 'scene' }; }
+/** 업무폰의 배터리를 바꾼다 */
+export function* power(s: State, to: number | null): Flow { s.power = to; yield { type: 'power' }; }
 export function* step(s: State, to: Step): Flow { if (s.visitor) { s.visitor.step = to; yield { type: 'step', step: to }; } }
 export function* like(s: State, delta: number): Flow {
   const v = s.visitor;

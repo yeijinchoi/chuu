@@ -92,7 +92,7 @@
     "fps": 10
   },
   "tie_touch": {
-    "n": 26,
+    "n": 40,
     "fps": 10,
     "loop": "sway"
   },
@@ -551,6 +551,10 @@
     "n": 1,
     "fps": 10
   },
+  "door_shades_again": {
+    "n": 1,
+    "fps": 10
+  },
   "sprout_root": {
     "n": 1,
     "fps": 10
@@ -571,6 +575,10 @@
     "n": 1,
     "fps": 10
   },
+  "door_sprout_again": {
+    "n": 1,
+    "fps": 10
+  },
   "echo_tip": {
     "n": 1,
     "fps": 10
@@ -580,6 +588,10 @@
     "fps": 10
   },
   "door_echo": {
+    "n": 1,
+    "fps": 10
+  },
+  "door_echo_again": {
     "n": 1,
     "fps": 10
   },
@@ -601,6 +613,150 @@
   },
   "key_flower": {
     "n": 23,
+    "fps": 10
+  },
+  "tag_show": {
+    "n": 40,
+    "fps": 10
+  },
+  "charger_show": {
+    "n": 40,
+    "fps": 10
+  },
+  "charger_plug": {
+    "n": 40,
+    "fps": 10
+  },
+  "coat_button": {
+    "n": 50,
+    "fps": 10
+  },
+  "coat_rebutton": {
+    "n": 50,
+    "fps": 10
+  },
+  "charger_bag": {
+    "n": 40,
+    "fps": 10
+  },
+  "coat_ticket": {
+    "n": 1,
+    "fps": 10
+  },
+  "tag_trace": {
+    "n": 1,
+    "fps": 10
+  },
+  "tag_timecard": {
+    "n": 1,
+    "fps": 10
+  },
+  "tag_punched": {
+    "n": 1,
+    "fps": 10
+  },
+  "tag_exit": {
+    "n": 1,
+    "fps": 10
+  },
+  "tag_row": {
+    "n": 1,
+    "fps": 10
+  },
+  "tag_back": {
+    "n": 1,
+    "fps": 10
+  },
+  "mirror_shard": {
+    "n": 1,
+    "fps": 10
+  },
+  "room_stand": {
+    "n": 1,
+    "fps": 10
+  },
+  "drawer_shut": {
+    "n": 1,
+    "fps": 10
+  },
+  "drawer_watch": {
+    "n": 1,
+    "fps": 10
+  },
+  "drawer_touch": {
+    "n": 1,
+    "fps": 10
+  },
+  "box_nametag": {
+    "n": 1,
+    "fps": 10
+  },
+  "box_charger": {
+    "n": 1,
+    "fps": 10
+  },
+  "mon_corridor": {
+    "n": 1,
+    "fps": 10
+  },
+  "mon_terminal": {
+    "n": 1,
+    "fps": 10
+  },
+  "mon_photo": {
+    "n": 1,
+    "fps": 10
+  },
+  "mon_flower": {
+    "n": 1,
+    "fps": 10
+  },
+  "mon_coat": {
+    "n": 1,
+    "fps": 10
+  },
+  "mon_watch": {
+    "n": 1,
+    "fps": 10
+  },
+  "mon_form": {
+    "n": 1,
+    "fps": 10
+  },
+  "mon_phone": {
+    "n": 1,
+    "fps": 10
+  },
+  "mon_back": {
+    "n": 1,
+    "fps": 10
+  },
+  "mon_keys": {
+    "n": 1,
+    "fps": 10
+  },
+  "mon_mannequins": {
+    "n": 1,
+    "fps": 10
+  },
+  "mon_night": {
+    "n": 1,
+    "fps": 10
+  },
+  "mon_receipt": {
+    "n": 1,
+    "fps": 10
+  },
+  "mon_locked": {
+    "n": 1,
+    "fps": 10
+  },
+  "mirror_button": {
+    "n": 50,
+    "fps": 10
+  },
+  "mirror_take": {
+    "n": 40,
     "fps": 10
   }
 }

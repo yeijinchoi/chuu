@@ -1,11 +1,11 @@
 import { SEEKER, STORY, keptDef, nightDef, type NightDef } from './data';
 import { ask, choose, clock, deepen, enter, guide, leave, look, message, opts, probing, say, scene, step, tip, violate, type Cues } from './parts';
-import { HOLD_MAX, INSIDE, NIGHT_TIMES } from './rules';
+import { HOLD_MAX, INSIDE, NIGHT_TIMES, SUNDAY } from './rules';
 import type { CutId, Flow, KeptCard, KeptId, NightPerson, NotePage, Option, Outcome, Probe, State } from './types';
 
 // ---------------------------------------------------------------- 컷씬이 뜨는 자리
 
-type NightCue = 'enter' | 'ends' | 'serve' | 'drawer' | 'broken' | 'fit' | 'tell' | 'tellEmpty' | 'tellAfter' | 'gone' | 'hide' | 'hidePaid' | 'back' | 'hold' | 'packed';
+type NightCue = 'afterTell' | 'afterHide' | 'afterBack' | 'enter' | 'ends' | 'serve' | 'drawer' | 'broken' | 'fit' | 'tell' | 'tellEmpty' | 'tellAfter' | 'gone' | 'hide' | 'hidePaid' | 'back' | 'hold' | 'packed';
 type NightCues = Partial<Record<NightCue, Cues>> & { probe?: Partial<Record<Probe, Cues>> };
 const NIGHT_CUTS: Record<NightPerson, NightCues & { again?: NightCues }> = {
   baek: {
@@ -67,19 +67,32 @@ const NIGHT_CUTS: Record<NightPerson, NightCues & { again?: NightCues }> = {
   shades: {
     enter: { 1: 'shades_wipe' }, probe: { budget: { 1: 'shades_lens' } }, broken: { 0: 'shades_look' }, fit: { 0: 'shades_case' },
     tell: { 1: 'shades_on' }, tellAfter: { 0: 'shades_lens' }, hidePaid: { 0: 'shades_case', 1: 'shades_lens' }, back: { 0: 'shades_wipe' }, hold: { 0: 'shades_wipe' },
+    again: { tell: { 0: 'shades_on', 1: 'shades_lens' }, back: { 0: 'shades_wipe' } },
   },
   sprout: {
     probe: { budget: { 1: 'dry_soil' } }, drawer: { 0: 'sprout_pot' }, packed: { 0: 'sprout_root' },
     tell: { 0: 'sprout_take' }, tellAfter: { 0: 'dry_soil' }, hidePaid: { 0: 'sprout_label', 1: 'dry_soil' }, back: { 1: 'sprout_leaf' },
+    again: { tell: { 0: 'sprout_take', 1: 'dry_soil' }, back: { 1: 'sprout_leaf' } },
   },
   echo: {
     enter: { 0: 'echo_tap' }, probe: { budget: { 1: 'echo_note' } }, tell: { 0: 'echo_wear' }, tellAfter: { 0: 'echo_note' },
     hide: { 0: 'echo_tip' }, hidePaid: { 1: 'echo_note' }, back: { 0: 'echo_tap' }, hold: { 0: 'echo_tap' },
+    again: { tell: { 0: 'echo_wear', 1: 'echo_note' }, back: { 0: 'echo_tap' } },
+  },
+  tag: {
+    probe: { budget: { 1: 'tag_timecard' } }, drawer: { 0: 'tag_trace' }, tell: { 1: 'tag_exit' }, tellAfter: { 0: 'tag_punched' },
+    hide: { 0: 'tag_back' }, hidePaid: { 0: 'tag_timecard' }, afterBack: { 0: 'tag_row' },
+  },
+  mirror: {
+    enter: { 2: 'mirror_button', 3: 'mirror_button' }, probe: { budget: { 0: 'mirror_shard' } }, tell: { 1: 'mirror_take' }, tellAfter: { 0: 'mirror_shard' },
+    hide: { 0: 'mirror_take' }, hidePaid: { 0: 'mirror_shard' }, afterTell: { 0: 'coat_rebutton', 1: 'coat_rebutton' }, afterHide: { 0: 'room_stand' }, afterBack: { 1: 'charger_bag' },
   },
 };
-const DEAL_MENU: Partial<Record<KeptId, string>> = { gloves: 'dealGloves', necklace: 'dealNecklace', tie: 'dealTie', pajama: 'dealPajama', coat: 'dealCoat', watch: 'dealWatch', box: 'dealBox', cape: 'dealCape', umbrella: 'dealUmbrella', shoes: 'dealShoes', suitcase: 'dealSuitcase', key: 'dealKey', glasses: 'dealGlasses', pot: 'dealPot', earphone: 'dealEarphone' };
+const DEAL_MENU: Partial<Record<KeptId, string>> = { gloves: 'dealGloves', necklace: 'dealNecklace', tie: 'dealTie', pajama: 'dealPajama', coat: 'dealCoat', watch: 'dealWatch', box: 'dealBox', cape: 'dealCape', umbrella: 'dealUmbrella', shoes: 'dealShoes', suitcase: 'dealSuitcase', key: 'dealKey', glasses: 'dealGlasses', pot: 'dealPot', earphone: 'dealEarphone', nametag: 'dealNametag', charger: 'dealCharger' };
 /** 문밖에 서 있는 손님 */
 const DOOR_CUTS: Partial<Record<NightPerson, CutId>> = { sleeper: 'door_sleeper', faceless: 'door_faceless', heosu: 'door_heosu', corner: 'door_corner', colour: 'door_colour', actor: 'door_actor', rain: 'door_rain', beyond: 'beyond_enter', cylinder: 'door_cylinder', cats: 'door_cats', shades: 'door_shades', sprout: 'door_sprout', echo: 'door_echo' };
+/** 걸치고 온 모습 그대로 문밖에 선 손님 */
+const DOOR_AGAIN: Partial<Record<NightPerson, CutId>> = { shades: 'door_shades_again', sprout: 'door_sprout_again', echo: 'door_echo_again' };
 
 // ---------------------------------------------------------------- 마감
 
@@ -125,6 +138,7 @@ const gray = (s: State, p: Partial<State['gray']>): Flow => scene(s, { gray: { .
 
 /** 한 손님씩 30분 간격으로 온다. 넷이 넘으면 나머지는 문밖에서 만난다 */
 export function* nightGuests(s: State): Flow {
+  if (s.day === 7) { yield* sundayGuests(s); return; }
   const list = guests(s);
   for (const [i, g] of list.entries()) {
     const at = NIGHT_TIMES[Math.min(i, NIGHT_TIMES.length - 1)] as string;
@@ -132,6 +146,34 @@ export function* nightGuests(s: State): Flow {
     yield* (i >= INSIDE ? nightOutside : g.again ? nightAgain : nightVisit)(s, g.who, at, g.held ? `d${s.day}.` : '');
   }
   if (list.length === 0) yield* emptyNight(s);
+}
+/** 일요일 밤: 돌아온 손님과 미룬 손님 → 명찰을 단 손님 → 거울 속 손님 → 내 서랍 */
+function* sundayGuests(s: State): Flow {
+  const fixed: NightPerson[] = ['tag', 'mirror'];
+  for (const [i, g] of guests(s).filter((x) => !fixed.includes(x.who)).entries()) {
+    const at = SUNDAY.late[Math.min(i, SUNDAY.late.length - 1)] as string;
+    const pre = g.held ? 'd7.' : '';
+    if (i > 0) yield* nightOutside(s, g.who, at, pre, g.again);
+    else yield* (g.again ? nightAgain : nightVisit)(s, g.who, at, pre);
+  }
+  for (const id of fixed) yield* nightVisit(s, id, nightDef(id).time);
+  yield* myDrawer(s);
+}
+/** 카운터 맨 안쪽의 내 서랍. 충전기를 돌려보낸 밤에만 열린다. 무엇을 골라도 결말은 바뀌지 않는다 */
+function* myDrawer(s: State): Flow {
+  const m = STORY.mine;
+  yield* clock(s, SUNDAY.drawer);
+  yield* say(s, m.enter, { 0: 'drawer_shut' });
+  if (s.outcomes.charger !== 'back') { yield* say(s, m.shut, { 0: 'drawer_shut' }); return; }
+  yield* say(s, m.open, { 0: 'drawer_watch', 1: 'drawer_watch', 2: 'drawer_watch' });
+  if ((yield* choose('mine.drawer', 'mine', opts('touch', 'shut'))) === 'touch') yield* say(s, m.touch, { 0: 'drawer_touch' });
+  else yield* say(s, m.close, { 0: 'drawer_shut' });
+}
+/** 거울에 금이 하나 더 가거나, 하나가 아문다 */
+function* crack(s: State, p: NightDef, by: 1 | -1): Flow {
+  if (!p.crack) return;
+  s.cracks += by;
+  yield* look(s, s.cracks > 0 ? p.crack.look : p.sprite);
 }
 
 function* arrive(s: State, id: NightPerson, at: string, sprite: string, again: boolean): Flow {
@@ -154,8 +196,9 @@ export function* nightVisit(s: State, id: NightPerson, at: string, pre = ''): Fl
   const g = yield* choose(`${pre}${id}.greet`, 'greet', opts('bright', 'nod', 'direct'));
   if (g === 'bright') yield* deepen(s);
   const ends = p.greetEnds === g;
-  yield* say(s, p.greet[g] ?? [], ends ? cuts.ends : {});
   const rude = p.greetRule?.[g];
+  if (rude !== undefined) yield* crack(s, p, 1);
+  yield* say(s, p.greet[g] ?? [], ends ? cuts.ends : {});
   if (rude !== undefined) yield* violate(s, rude);
   if (ends) { record(s, id, p.wants, 'hold'); yield* leave(s, []); return; }
   if (p.serve) {
@@ -172,6 +215,7 @@ export function* nightVisit(s: State, id: NightPerson, at: string, pre = ''): Fl
     const rule = p.probeRule[q];
     if (rule === undefined) return;
     yield* deepen(s);
+    yield* crack(s, p, 1);
     yield* violate(s, rule);
   }, pre, cuts.probe);
   if (p.must && !s.asked[id]?.includes(p.must.probe)) { yield* say(s, p.must.lines); yield* violate(s, p.must.rule); }
@@ -190,6 +234,7 @@ export function* nightVisit(s: State, id: NightPerson, at: string, pre = ''): Fl
     if (t === 'mimic' && p.mimic) { yield* say(s, p.mimic.lines); yield* deepen(s); yield* violate(s, p.mimic.rule); }
     if (t === 'read') {
       yield* say(s, p.talk);
+      if (p.crack && s.cracks > 0) { yield* say(s, p.crack.heal); yield* crack(s, p, -1); }
       if (p.talkRule !== undefined) { yield* deepen(s); yield* violate(s, p.talkRule); }
     }
   }
@@ -218,6 +263,23 @@ export function* nightVisit(s: State, id: NightPerson, at: string, pre = ''): Fl
   yield* wiped(s, p, p.leaveBy?.[d] ?? p.leave);
   if (id === 'colour') yield* gray(s, { light: true });
   if (d === 'tell' && p.gone) yield* say(s, p.gone, cuts.gone);
+  if (p.after) yield* afterwards(s, p, d, cuts);
+}
+/** 나간 뒤에 이어지는 장면. 거울 앞이었으면 거울에 남은 금까지 */
+function* afterwards(s: State, p: NightDef, d: Outcome, cuts: NightCues): Flow {
+  const a = p.after?.[d];
+  const cue = d === 'tell' ? cuts.afterTell : d === 'hide' ? cuts.afterHide : cuts.afterBack;
+  if (a?.sound) yield { type: 'sfx', id: a.sound };
+  if (p.crack && d === 'back') {
+    s.drawer = s.drawer.filter((x) => x !== 'charger'); // 한서진이 그 밤에 직접 꺼내 간다
+    // 물러난 거울에는 금도 남지 않는다
+    yield* say(s, a?.lines.slice(0, 1) ?? [], cue);
+    if (s.cracks > 0) { s.cracks = 0; yield* say(s, p.crack.gone); }
+    yield* say(s, a?.lines.slice(1) ?? [], shift(cue));
+    return;
+  }
+  yield* say(s, a?.lines ?? [], cue);
+  if (p.crack) yield* say(s, s.cracks > 0 ? p.crack.left : p.crack.clear);
 }
 
 /** 나간다. 사연을 말하고 판 문 밖의 손님이 유리에 김을 남겼으면, 노파가 돌아보고 나간 뒤에 누가 닦는다 */
@@ -239,6 +301,7 @@ function record(s: State, who: NightPerson, item: KeptId, kind: Outcome): KeptCa
 /** 둔다: 2일차 밤부터, 한 짝에 두 번까지 */
 function* holdOption(s: State, item: KeptId): Flow<Option[]> {
   const n = holds(s, item);
+  if (s.day === 7) return [{ id: 'hold', why: 'lastDay' }]; // 일요일에는 미룰 수 없다
   if (s.day < 2 || n >= HOLD_MAX) return [];
   if (n > 0) yield* tip(s, 'lastHold');
   else if (s.drawer.includes(item)) yield* tip(s, 'hold'); // 걸치고 온 물건은 서랍에 없다
@@ -307,21 +370,23 @@ export function* nightAgain(s: State, id: NightPerson, at: string, pre = ''): Fl
 const fogged = (s: State, d: Outcome): Flow => scene(s, { breath: false, fog: d === 'tell' || d === 'hide' });
 
 /** 다섯 번째부터: 문 유리 너머로 첫마디만 듣는다. 숨기고 팔거나 미룰 수 없고, 어길 수칙도 없다 */
-function* nightOutside(s: State, id: NightPerson, at: string, pre: string): Flow {
+function* nightOutside(s: State, id: NightPerson, at: string, pre: string, again = false): Flow {
   const p = nightDef(id);
-  const cut = DOOR_CUTS[id];
+  const a = again && p.again?.door ? p.again : null; // 걸치고 온 모습 그대로
+  const door = a?.door ?? p.door;
+  const cut = a ? DOOR_AGAIN[id] : DOOR_CUTS[id];
   if (id === 'colour') yield* gray(s, { tag: true });
   yield* clock(s, at);
   yield { type: 'sfx', id: 'glass_tap' };
   yield* scene(s, { breath: true });
-  yield* enter(s, id, p.sprite, { night: true, step: 'close', outside: true });
-  yield* say(s, p.door?.enter ?? p.enter, cut ? { 0: cut, 1: cut } : {});
+  yield* enter(s, id, a?.sprite ?? p.sprite, { night: true, step: 'close', outside: true });
+  yield* say(s, a?.enter ?? p.door?.enter ?? p.enter, cut ? { 0: cut, 1: cut } : {});
   yield* tip(s, 'door');
   yield* scene(s, { slip: p.wants });
-  const d = (yield* choose(`${pre}${id}.door`, DEAL_MENU[p.wants] as string, [{ id: 'tell' }, { id: 'hide', why: 'door' }, { id: 'back' }, { id: 'hold', why: 'door' }])) as 'tell' | 'back';
+  const d = (yield* choose(`${pre}${id}.door`, DEAL_MENU[p.wants] as string, [{ id: 'tell' }, { id: 'hide', why: 'door' }, { id: 'back' }, { id: 'hold', why: s.day === 7 ? 'lastDay' : 'door' }])) as 'tell' | 'back';
   record(s, id, p.wants, d);
   if (d === 'tell' && p.pay) s.ledger.push({ who: id, label: p.pay.label });
-  yield* say(s, p.door?.[d] ?? p[d]);
+  yield* say(s, door?.[d] ?? p[d]);
   if (p.atDoor) yield* fogged(s, d); else yield* scene(s, { breath: false });
   yield* leave(s, []);
 }

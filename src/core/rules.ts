@@ -21,7 +21,7 @@ export const SCORE = {
 /** 새벽 수칙을 하나 어길 때마다 깎이는 평정심 */
 export const VIOLATION = 15;
 /** 날마다의 매출 목표 (원) */
-export const TARGET: Record<1 | 2 | 3 | 4 | 5 | 6, number> = { 1: 13_600_000, 2: 5_090_000, 3: 8_320_000, 4: 13_780_000, 5: 8_000_000, 6: 10_600_000 };
+export const TARGET: Record<1 | 2 | 3 | 4 | 5 | 6 | 7, number> = { 1: 13_600_000, 2: 5_090_000, 3: 8_320_000, 4: 13_780_000, 5: 8_000_000, 6: 10_600_000, 7: 8_250_000 };
 /** VIP가 다시 왔을 때의 호감 (docs/SCRIPT_V2_REVISIT.md §6) */
 export const VIP_START = 55;
 /** 재방문에서 고르는 작은 소품. 1일차에 덧붙여 권하던 물건과 같은 값이다 */
@@ -30,6 +30,8 @@ export const SMALL: Record<'cloth' | 'case', { label: string; amount: number }> 
 export const NIGHT_TIMES = ['02:50', '03:20', '03:50', '04:20', '04:30', '04:38', '04:42'] as const;
 /** 인사부터 끝까지 응대하는 밤손님 수. 늘 문밖에 서 있는 손님도 한 자리를 차지한다 */
 export const INSIDE = 4;
+/** 일요일 밤: 첫 손님만 안에서 받고, 나머지는 자리가 정해진 두 손님이 오기 전에 문밖에서 만난다 */
+export const SUNDAY = { late: ['02:50', '03:05', '03:10', '03:15'], drawer: '04:20' } as const;
 /** 한 짝을 미룰 수 있는 횟수 */
 export const HOLD_MAX = 2;
 export const clamp = (n: number): number => Math.max(0, Math.min(100, n));

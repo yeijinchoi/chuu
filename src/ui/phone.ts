@@ -1,5 +1,5 @@
 import { textable, textedToday } from '../core/afternoon';
-import { STORY, TEMPLATES, dayDef, personName, productById } from '../core/data';
+import { DAY_PEOPLE, STORY, TEMPLATES, dayDef, personName, productById } from '../core/data';
 import { total } from '../core/results';
 import type { Session } from '../core/session';
 import type { DayPerson, Message, PersonId, Shift, TemplateId } from '../core/types';
@@ -8,7 +8,7 @@ import { button, el, t, won } from './dom';
 import { Notifier } from './notify';
 import { phoneGlyph, type PhoneGlyph } from './phoneIcons';
 import { sfx } from './sfx';
-import { batteryEl, fillMobileStatus, isShort, man } from './status';
+import { batteryEl, charge, fillMobileStatus, isShort, man, phoneDark, phoneGone } from './status';
 
 /** 업무폰의 앱 화면. card는 연락처 앱 안의 「접수 카드」 탭, ledger는 검은 아이콘의 「새벽 장부」다. */
 export type PhoneTab = 'messages' | 'contacts' | 'card' | 'notes' | 'ledger';
@@ -85,6 +85,8 @@ export class Phone {
   private unreadKeys = new Set<string>();
   private pulseNow = new Set<AppId>();
   private lastBadge = false;
+  /** 04:44 문자 목록이 거슬러 올라가는 중이거나 멈춰 있다 */
+  private dates: HTMLElement | null = null;
   /** 입력줄을 눌러 템플릿 패널(키보드 자리)이 올라와 있다 */
   private panelOpen = false;
   private readonly root: HTMLElement;
@@ -193,6 +195,49 @@ export class Phone {
     this.screenOff = false;
     if (on) { this.tab = 'messages'; this.home = false; this.view = ME; this.unreadKeys.delete(ME); this.refresh(); } else this.openHome();
   }
+  /** 충전기를 꽂은 순간: 04:44 문자 목록이 어제에서 5년 전까지 내려간다. 맨 아래에는 닿지 않는다 */
+  scrollDates(done: () => void): void {
+    const box = el('div', 'dates');
+    const year = el('div', 'dates__year num', t('phone.yearNow'));
+    const view = el('div', 'dates__view');
+    const list = el('div', 'dates__list');
+    view.append(list);
+    box.append(year, view);
+    const years = [t('phone.yearNow'), t('phone.yearLast'), ...[2, 3, 4, 5].map((n) => t('phone.yearAgo', { n }))];
+    const rows: { y: number; node: HTMLElement }[] = [];
+    const add = (y: number, when: string): void => {
+      const row = el('div', 'dates__row');
+      const text = el('span', 'dates__text');
+      text.append(el('span', 'dates__name', t('phone.me')), el('span', 'dates__when num', `${when} · ${kTime('04:44')}`));
+      row.append(avatar(t('phone.me')), text);
+      list.append(row);
+      rows.push({ y, node: row });
+    };
+    for (const k of ['day1', 'day2', 'week', 'month'] as const) add(0, t(`phone.ago.${k}`));
+    for (let y = 1; y < years.length; y++) for (let i = 0; i < 9; i++) add(y, years[y] as string);
+    for (let i = 0; i < 8; i++) add(5, years[5] as string); // 목록은 화면 아래로 더 이어진다
+    this.dates = box;
+    this.refresh();
+    const stop = (rows.find((r) => r.y === 5) as { node: HTMLElement }).node.offsetTop + 60;
+    const paint = (y: number): void => {
+      list.style.transform = `translateY(${-Math.round(y)}px)`;
+      const top = rows.filter((r) => r.node.offsetTop <= y + 8).at(-1);
+      year.textContent = years[top?.y ?? 0] as string;
+    };
+    if (this.opts.reduced) { paint(stop); this.later(done, 150); return; }
+    const MS = 6200;
+    const start = performance.now();
+    const timer = window.setInterval(() => {
+      const k = Math.min(1, (performance.now() - start - 700) / MS);
+      if (k <= 0) return;
+      paint(stop * (k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k)));
+      if (k < 1) return;
+      window.clearInterval(timer);
+      this.later(done, 700);
+    }, 50);
+  }
+  endDates(): void { if (this.dates) { this.dates = null; this.refresh(); } }
+
   /** 폰 화면이 꺼진다 */
   turnOff(): void { this.screenOff = true; this.refresh(); }
 
@@ -217,6 +262,7 @@ export class Phone {
   reset(): void {
     this.closing = false;
     this.screenOff = false;
+    this.dates = null;
     this.chipStage.clear();
     this.hold = null;
     this.sending = null;
@@ -293,10 +339,12 @@ export class Phone {
   /** 폰 전체 다시 그리기 (상태가 바뀔 때마다) */
   refresh(): void {
     if (!this.s) { this.screen.dataset.off = '1'; this.body.replaceChildren(); this.foot.replaceChildren(); this.dock.hidden = true; this.bar.hidden = true; this.money.hidden = true; return; }
+    if (phoneDark(this.s)) { this.dark(this.s); return; }
     delete this.screen.dataset.off;
+    this.root.classList.remove('phone--dark', 'phone--gone');
     const top = this.body.scrollTop;
     const stick = this.body.scrollHeight - this.body.clientHeight - top < 40;
-    this.root.classList.toggle('phone--home', this.home);
+    this.root.classList.toggle('phone--home', this.home && !this.dates);
     this.root.classList.toggle('phone--facedown', this.screenOff);
     this.root.classList.toggle('phone--closing', this.closing);
     this.renderStatus();
@@ -304,7 +352,7 @@ export class Phone {
     this.renderBody();
     this.renderDock();
     this.renderFoot();
-    this.nav.hidden = this.closing; // 04:44에는 폰에서 나갈 수 없다
+    this.nav.hidden = this.closing || this.dates !== null; // 04:44에는 폰에서 나갈 수 없다
     const sig = `${this.home}|${this.tab}|${this.view}|${this.contactKey}|${this.noteFolder}|${this.noteSel}`;
     const n = this.s.messages.length + (this.hold ? 1 : 0);
     if (sig !== this.lastSig) this.body.scrollTop = this.view !== null ? this.body.scrollHeight : 0;
@@ -318,6 +366,28 @@ export class Phone {
     if (badge !== this.lastBadge) { this.lastBadge = badge; this.opts.onBadge(badge); }
   }
 
+  /** 꺼진 화면: 전원 버튼을 눌러도 켜지지 않는다. 돌려준 뒤에는 폰이 없다 */
+  private dark(s: NonNullable<Phone['s']>): void {
+    this.screen.dataset.off = '1';
+    this.root.classList.add('phone--dark');
+    this.root.classList.toggle('phone--gone', phoneGone(s));
+    this.root.classList.remove('phone--home', 'phone--closing', 'phone--facedown');
+    for (const x of [this.bar, this.money, this.dock, this.nav]) x.hidden = true;
+    this.status.replaceChildren();
+    this.foot.replaceChildren();
+    this.body.dataset.tab = 'off';
+    const power = button('phone__power', t('phone.power'), () => {
+      sfx.play('icon_shake');
+      if (this.opts.reduced) return;
+      power.classList.remove('is-shake');
+      void power.offsetWidth;
+      power.classList.add('is-shake');
+    });
+    this.body.replaceChildren(...(phoneGone(s) ? [] : [power]));
+    fillMobileStatus(this.opts.mirror, s);
+    if (this.lastBadge) { this.lastBadge = false; this.opts.onBadge(false); }
+  }
+
   // ---------------------------------------------------------------- 상태줄과 대화방 머리
 
   private renderStatus(): void {
@@ -325,11 +395,12 @@ export class Phone {
     if (!s) return;
     const hit = this.hit && performance.now() < this.hit.until ? this.hit.delta : 0;
     const sys = el('span', 'phone__sys');
-    sys.append(phoneGlyph('signal', 'pico pico--signal'), phoneGlyph('wifi', 'pico pico--wifi'), batteryEl(s.calm, hit));
+    // 배터리를 숫자로 보일 때는 신호 막대가 카메라 자리에 가려지지 않게 뺀다
+    sys.append(...(s.power === null ? [phoneGlyph('signal', 'pico pico--signal')] : []), phoneGlyph('wifi', 'pico pico--wifi'), ...(s.power !== null ? [el('span', 'phone__charge num', `${s.power}%`)] : []), batteryEl(charge(s), hit));
     this.status.replaceChildren(el('span', 'phone__time num', s.clock), sys);
     this.money.replaceChildren(el('span', 'phone__day num', `${t('hud.day')} ${s.day}`), el('span', `num${isShort(s) ? ' is-short' : ''}`, won(total(s)).replace('₩', '₩ ')));
     if (s.target > 0) this.money.append(el('span', 'phone__sub', `${t('hud.target')} ${man(s.target)}`));
-    this.money.hidden = this.home || this.view !== null;
+    this.money.hidden = this.home || this.view !== null || this.dates !== null;
     fillMobileStatus(this.opts.mirror, s, hit);
   }
 
@@ -337,8 +408,8 @@ export class Phone {
   private renderBar(): void {
     this.bar.replaceChildren();
     const key = this.view;
-    this.bar.hidden = this.home || key === null;
-    if (this.home || key === null) return;
+    this.bar.hidden = this.home || key === null || this.dates !== null;
+    if (this.home || key === null || this.dates) return;
     const name = this.titleOf(key);
     const who = el('div', 'bar__who');
     who.append(avatar(name, 'avatar--sm'), el('span', 'bar__name', name));
@@ -347,6 +418,7 @@ export class Phone {
 
   private renderBody(): void {
     this.body.replaceChildren();
+    if (this.dates) { this.body.dataset.tab = 'dates'; this.body.dataset.view = 'list'; this.body.append(this.dates); return; }
     this.body.dataset.tab = this.home ? 'home' : this.tab;
     this.body.dataset.view = this.view !== null ? 'thread' : 'list';
     if (this.home) { this.homeScreen(); return; }
@@ -358,8 +430,8 @@ export class Phone {
   private renderDock(): void {
     this.dock.replaceChildren();
     const key = this.view;
-    this.dock.hidden = this.home || key === null;
-    if (this.home || key === null) return;
+    this.dock.hidden = this.home || key === null || this.dates !== null;
+    if (this.home || key === null || this.dates) return;
     if (key === ME) { if (this.closing) this.dock.append(this.closingInput()); return; }
     const id = key as DayPerson;
     if (this.asking === 'texting' || this.hold || this.sending) this.dock.append(this.counter());
@@ -590,6 +662,8 @@ export class Phone {
     return reply || m.read ? t('phone.read', { time: kTime(reply?.at ?? m.at) }) : t('phone.delivered');
   }
 
+  /** 일요일에는 VIP를 부를 수 없다 */
+  private locked(id: DayPerson): boolean { return this.s?.day === 7 && !DAY_PEOPLE[7].includes(id); }
   private canText(id: DayPerson): boolean { return !!this.s && this.asking === 'texting' && textable(this.s).includes(id); }
 
   /** 입력줄: + (템플릿 패널), 입력칸(누르면 패널), 보내기 화살표 */
@@ -638,7 +712,7 @@ export class Phone {
   private panel(id: DayPerson): HTMLElement {
     const box = el('div', 'tpl-panel');
     if (!this.canText(id)) {
-      box.append(el('div', 'hint', t(this.s && textedToday(this.s, id) ? 'phone.block.sent' : this.s?.textsLeft === 0 ? 'phone.block.noneLeft' : 'phone.composeClosed')));
+      box.append(el('div', 'hint', t(this.locked(id) ? 'phone.locked' : this.s && textedToday(this.s, id) ? 'phone.block.sent' : this.s?.textsLeft === 0 ? 'phone.block.noneLeft' : 'phone.composeClosed')));
       return box;
     }
     box.append(el('div', 'compose__h', t('phone.composeSales')));
@@ -671,7 +745,7 @@ export class Phone {
   }
 
   /** 연락처: 처음부터 있던 손님, 응대가 끝난 한여름, VIP가 된 다음 날부터 그 손님 */
-  private get people(): DayPerson[] { return this.s?.contacts ?? []; }
+  private get people(): DayPerson[] { const all = this.s?.contacts ?? []; return [...all.filter((x) => !this.locked(x)), ...all.filter((x) => this.locked(x))]; }
 
   private book(): void {
     if (this.contactKey !== null) { this.contactDetail(this.contactKey); return; }
@@ -680,9 +754,10 @@ export class Phone {
     if (this.host.game()?.ask?.kind === 'texting') list.append(el('div', 'hint', t('phone.pickContact')));
     for (const id of this.people) {
       const row = el('div', 'contact');
+      if (this.locked(id)) row.classList.add('is-locked');
       const head = button('contact__head', '', () => { this.contactKey = id; this.cardAct = null; this.refresh(); });
       const text = el('span', 'contact__text');
-      text.append(el('span', 'contact__name', personName(id)), el('span', 'contact__memo', this.memoOf(id)));
+      text.append(el('span', 'contact__name', personName(id)), el('span', 'contact__memo', this.locked(id) ? t('phone.locked') : this.memoOf(id)));
       head.append(avatar(personName(id)), text);
       const chip = this.chip(id);
       if (chip) head.append(chip);
@@ -764,7 +839,7 @@ export class Phone {
     if (folder === 'rules') {
       const out: NoteItem[] = [];
       const fresh = this.dawnNew;
-      for (const [day, note] of [[5, STORY.dawnNote5], [4, STORY.dawnNote4], [3, STORY.dawnNote3], [2, STORY.dawnNote2]] as const) {
+      for (const [day, note] of [[6, STORY.dawnNote6], [5, STORY.dawnNote5], [4, STORY.dawnNote4], [3, STORY.dawnNote3], [2, STORY.dawnNote2]] as const) {
         if (s.dawnRules >= day) out.push({ id: `dawn${day}`, title: t('phone.rulesDawn2'), lines: note.rules, day, shift: 'dawn', at: '18:00', fresh: fresh && s.dawnRules === day });
       }
       if (s.dawnRules) out.push({ id: 'dawn', title: t('phone.rulesDawn'), lines: STORY.dawnNote.rules, day: 1, shift: 'dawn', at: '18:00', fresh: fresh && s.dawnRules === 1 });

@@ -1,5 +1,6 @@
 import { STORY, keptDef, personName } from '../core/data';
 import { worn } from '../core/dawn';
+import { rosterRow } from '../core/results';
 import { Session, readSave, writeSave } from '../core/session';
 import type { Ask, GameEvent, Line, Message, Step } from '../core/types';
 import type { Mood } from '../render/palette';
@@ -15,11 +16,12 @@ import { applyFrames } from './frames';
 import { Notifier } from './notify';
 import { openingScreen } from './opening';
 import { ME, Phone } from './phone';
-import { actScreen, endScreen, guideScreen, nameScreen, noteLines, noteScreen, resultsScreen, returnedScreen, titleScreen, type Overlay } from './screens';
+import { actScreen, captionScreen, codaScreen, endScreen, guideScreen, nameScreen, noteLines, noteScreen, resultsScreen, returnedScreen, terminalRow, titleScreen, weekScreen, type Overlay } from './screens';
 import { sfx } from './sfx';
 import type { SheetId } from './sheets';
 import { Shutter } from './shutter';
 import type { Stage } from './stage';
+import { phoneDark, phoneGone } from './status';
 
 const STEPS: readonly Step[] = ['greet', 'probe', 'propose', 'close'];
 const BREACH_MS = 1200;
@@ -76,7 +78,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
   /** 낮은 평온. 새벽은 불안에서 시작해 평정심이 떨어질수록 짙어진다 */
   const baseMood = (): Mood => {
     const s = session?.state;
-    if (!s || s.shift === 'afternoon') return 'calm';
+    if (!s || s.shift === 'afternoon' || s.stage === 'monday') return 'calm';
     return s.calm >= 70 ? 'uneasy' : s.calm >= 40 ? 'dread' : 'collapse';
   };
   const setMood = (m: Mood): void => {
@@ -94,7 +96,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
   /** 장면에 맞는 곡: 오후 · 새벽 · 04:44 · 타이틀 */
   const syncBgm = (): void => {
     const s = session?.state;
-    bgm.set(!s ? 'title' : closingMode ? 'finale' : s.shift === 'dawn' ? 'dawn' : 'afternoon');
+    bgm.set(!s || s.stage === 'monday' ? 'title' : closingMode ? 'finale' : s.shift === 'dawn' ? 'dawn' : 'afternoon');
   };
   const syncCounter = (): void => {
     const s = session?.state;
@@ -111,7 +113,44 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     const id = session?.state.cut ?? null;
     if (id) serveNotif.hide();
     stage.stage.classList.toggle('has-cut', id !== null);
-    cutscene.show(id, baseMood(), session?.state.gray.light ?? false);
+    cutscene.show(id, baseMood(), session?.state.gray.light ?? false, () => inset(id));
+  };
+  /** 월요일 컷에 글자로 얹는 것: 명단 맨 아래 줄, 비상 연락처 칸, 연락처의 이름 */
+  const inset = (id: string | null): HTMLElement | null => {
+    const s = session?.state;
+    if (!s || s.stage !== 'monday') return null;
+    if (id === 'mon_terminal') return terminalRow(rosterRow(s));
+    if (id === 'mon_form') { const x = el('div', 'inset inset--form'); typeIn(x, STORY.monday.name, 700); return x; }
+    if (id !== 'mon_phone') return null;
+    const row = el('div', 'inset inset--contact');
+    const face = el('span', 'avatar', STORY.monday.from), name = el('span', 'inset__name', STORY.monday.from);
+    row.append(face, name);
+    window.setTimeout(() => { face.textContent = ''; name.textContent = ''; }, opts.reduced ? 0 : 1300);
+    typeIn(name, STORY.monday.name, 1900, () => { face.textContent = STORY.monday.name.charAt(0); });
+    return row;
+  };
+  /** 한 자씩 적힌다 */
+  const typeIn = (box: HTMLElement, text: string, wait: number, done?: () => void): void => {
+    [...text].forEach((_, i) => window.setTimeout(() => { box.textContent = text.slice(0, i + 1); if (i === text.length - 1) done?.(); }, opts.reduced ? 1 : wait + i * 520));
+  };
+  /** 꺼지거나 돌려준 폰: 날짜와 매출은 장면 위 명판에 뜬다 */
+  const syncPhone = (): void => {
+    const s = session?.state;
+    stage.stage.classList.toggle('is-phone-dark', !!s && phoneDark(s));
+    stage.tabbar.phone.setAttribute('aria-disabled', String(!!s && phoneGone(s)));
+    phone.refresh();
+  };
+  /** 월요일 아침: 매장과 폰이 사라지고 검은 화면에 컷과 대사만 남는다 */
+  const goMonday = (): void => {
+    setClosing(false);
+    sheets.close();
+    dialogue.hide();
+    toasts.replaceChildren();
+    renderer.setCustomer(null);
+    hud.hidden = true;
+    setShift('afternoon');
+    stage.stage.classList.add('is-monday');
+    syncBgm();
   };
 
   /** 토스트는 한 번에 하나: 새것이 옛것을 바꾼다 */
@@ -179,7 +218,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
   });
   stage.tabbar.serve.addEventListener('click', () => sheets.close());
   stage.tabbar.display.addEventListener('click', () => sheets.toggle('display'));
-  stage.tabbar.phone.addEventListener('click', () => sheets.toggle('phone'));
+  stage.tabbar.phone.addEventListener('click', () => { if (stage.tabbar.phone.getAttribute('aria-disabled') !== 'true') sheets.toggle('phone'); });
   stage.layout.onChange(() => { phone.setVisible(!mobile() || sheets.open === 'phone'); wantKey = ''; if (bridge && !bridge.busy) onIdle(); });
 
   const phone = new Phone(stage.phone, {
@@ -191,7 +230,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     mirror: stage.mStatus,
     onExit: () => { if (mobile()) sheets.close(); },
     onBadge: (on) => stage.tabbar.phone.classList.toggle('has-dot', on),
-    onClosing: (reply) => { if (!reply) renderer.setSilhouette(0, 4); },
+    onClosing: (reply) => { if (!reply && session?.state.day !== 7) renderer.setSilhouette(0, 4); },
   });
 
   /** 04:44: 폰이 강제로 열리고 문 유리의 실루엣이 짙어진다. 폰은 반쯤만 올려 실루엣이 보이게 한다 */
@@ -201,11 +240,27 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     stage.phone.classList.toggle('is-half', on);
     stage.frames.phone.classList.toggle('is-half', on);
     phone.setClosing(on);
-    if (on) { dialogue.hide(); choices.clear(); showSheet('phone'); autoSheet = 'phone'; }
+    if (on) { dialogue.hide(); choices.clear(); stage.stage.classList.remove('has-cut'); cutscene.show(null); showSheet('phone'); autoSheet = 'phone'; }
     const day = session?.state.day ?? 1;
-    renderer.setOtherFace(day >= 6 ? 'bowFace' : day >= 4 ? 'mirrorFace' : null);
+    window.clearTimeout(awayTimer);
+    renderer.setOtherFace(day === 7 ? 'mirrorFace' : day >= 6 ? 'bowFace' : day >= 4 ? 'mirrorFace' : null);
     renderer.setSilhouette(on ? 1 : 0, on ? (day >= 6 ? 2 : 4) : 0);
     syncBgm();
+  };
+
+  /** 7일차 04:44: 유리 가까이 있던 얼굴이 돌아서서 복도로 멀어지고, 유리에는 매장만 남는다 */
+  let awayTimer = 0;
+  const turnAway = (): void => {
+    const steps: [number, () => void][] = [
+      [900, () => renderer.setOtherFace('awayNear')],
+      [2200, () => renderer.setOtherFace('awayFar')],
+      [1800, () => renderer.setSilhouette(0, 1.6)],
+    ];
+    const run = (i: number): void => {
+      const x = steps[i];
+      if (x) awayTimer = window.setTimeout(() => { x[1](); run(i + 1); }, x[0]);
+    };
+    run(0);
   };
 
   // ------------------------------------------------------------ 코어가 보내는 일
@@ -257,11 +312,19 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
         case 'day':
           setClosing(false);
           phone.reset();
+          syncPhone();
           setShift('afternoon');
           display.showCatalog();
           syncCounter();
           syncBgm();
           return 'continue';
+        case 'power': syncPhone(); return 'continue';
+        case 'scroll':
+          dialogue.hide();
+          showSheet('phone');
+          phone.scrollDates(release);
+          return 'wait';
+        case 'stage': goMonday(); return 'continue';
         case 'sfx':
           sfx.play(e.id);
           if (e.id === 'phone_buzz') phone.buzz();
@@ -270,6 +333,8 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     },
     onIdle,
     onAnswer() {
+      // 월요일 아침은 끊지 않고 보는 장면이라, 도중에 나가면 처음 자막부터 다시 본다
+      if (session?.log.at(-1)?.[0].startsWith('mon.')) return;
       if (session && !writeSave(storage, session.save())) toast(t('toast.saveFail'), 5000);
     },
   };
@@ -277,7 +342,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
   function onBreach(rule: number): Flow {
     if (rule !== 3) { breach(); return 'continue'; }
     // 04:44에 답장했다: 실루엣이 유리에 손바닥을 댄 다음 화면이 흔들린다
-    renderer.setSilhouette(1, 0, true);
+    if (session?.state.day !== 7) renderer.setSilhouette(1, 0, true); // 7일차에는 이미 돌아서서 갔다
     sfx.play('glass_tap');
     window.setTimeout(() => { breach(); window.setTimeout(release, opts.reduced ? 100 : BREACH_MS + 300); }, opts.reduced ? 100 : 900);
     return 'wait';
@@ -294,7 +359,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     // 6일차 04:44에는 빛을 받은 얼굴이 다 떠오른 뒤에 문자가 온다
     const wait = m.with === ME && m.day >= 6 ? 3600 : slow ? 2100 + Math.random() * 1500 : 950;
     phone.receive(m, wait, () => {
-      if (m.with === ME && closingMode) renderer.dimOtherFace(); // 문자가 도착하면 얼굴을 비추던 빛이 꺼진다
+      if (m.with === ME && closingMode) { if (m.day === 7) turnAway(); else renderer.dimOtherFace(); } // 문자가 도착하면 얼굴을 비추던 빛이 꺼진다
       release();
     });
     return 'wait';
@@ -377,9 +442,11 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     syncCounter();
     syncDrawer();
     syncBgm();
-    if (g.ask?.kind === 'reply') setClosing(true);
+    syncPhone();
+    if (s.stage === 'monday') goMonday();
+    if (g.ask?.kind === 'reply') { setClosing(true); if (s.day === 7) turnAway(); }
     const last = s.lastLine;
-    if (last && g.ask) dialogue.show(last.who, last.text, KIND[last.kind], () => {});
+    if (last && g.ask && s.stage !== 'monday') dialogue.show(last.who, last.text, KIND[last.kind], () => {});
     bridge.start();
   }
 
@@ -418,6 +485,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     syncCut(); // 물음이 나오면 컷씬 창을 닫고 손님을 보여 준다
     if (a.kind !== 'offer' && a.kind !== 'drawer') { if (display.proposing) display.showCatalog(); syncDrawer(); }
     if (a.kind !== 'texting') phone.hideTip();
+    phone.endDates();
     phone.refresh();
     syncSheets(a);
     const answer = answerOnce();
@@ -471,6 +539,18 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
         dialogue.hide();
         showOverlay(returnedScreen(mobile() ? stage.stage : stage.viewport, { ...a, onDone: () => answer('ok') }));
         break;
+      case 'week':
+        dialogue.hide();
+        showOverlay(weekScreen(stage.stage, s, () => answer('ok')));
+        break;
+      case 'caption':
+        dialogue.hide();
+        showOverlay(captionScreen(stage.stage, { text: a.text, onDone: () => answer('ok') }));
+        break;
+      case 'coda':
+        dialogue.hide();
+        showOverlay(codaScreen(stage.stage, s, { reduced: opts.reduced, onDone: () => answer('ok') }));
+        break;
       case 'end':
         sheets.close();
         dialogue.hide();
@@ -505,6 +585,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
       return;
     }
     if (ev.key === 'm' || ev.key === 'M') { bgm.toggle(); return; }
+    if (session?.state.stage === 'monday') return;
     if (ev.key === 'Backspace' || ev.key === 'Escape') { // 업무폰 한 단계 뒤로. 모바일은 홈에서 시트를 내린다
       if (mobile() && sheets.open !== 'phone') sheets.close(); else if (!phone.home || mobile()) phone.back();
       ev.preventDefault();

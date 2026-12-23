@@ -36,9 +36,11 @@ export interface DayDef extends PersonDef {
   paid: Lines;
   /** 산 물건을 하루 맡기고 간다. 접수가 아니라서 카드도 서랍 칸도 없다 */
   overnight?: Lines;
+  /** 산 옷을 바로 입고 간다 */
+  dress?: { look: string; lines: Lines };
   /** 어제 산 물건을 찾으러 온 날. handed: 다른 직원이 응대했던 손님이면 그 직원이 건넨다. 없으면 오지 않는다 */
   pickup?: { time: string; enter: Lines; leave: Lines; handed?: Lines };
-  keep?: { item: KeptId; ask: Lines; why: Lines; after: Lines; lookAfter: string; card: CardText };
+  keep?: { item: KeptId; ask: Lines; why: Lines; after: Lines; lookAfter: string; card: CardText; /** 서랍에 넣기 전에 업무폰에 꽂아 본다 */ plug?: { in: Lines; out: Lines } };
   regular?: { yes: Lines; no: Lines };
   /** VIP가 되어 문자를 받고 다시 온 날 (docs/SCRIPT_V2_REVISIT.md §6). 접수(keep)는 이날 열린다 */
   revisit?: { time: string; enter: Lines; small: Lines; paid: Lines; /** 물건을 맡기고 나가는 모습이 첫 방문과 다를 때 */ leave?: Lines; /** 그날만 다른 모습과 첫마디 */ on?: Partial<Record<string, { sprite: string; enter: Lines }>> };
@@ -46,7 +48,7 @@ export interface DayDef extends PersonDef {
   handover?: { enter: Lines; after: Lines; /** 맡기는 물건이 없는 손님이면 카드도 없다 */ item?: KeptId; what?: string };
 }
 /** 반품된 물건을 걸치고 다시 온 밤 */
-export interface AgainDef { sprite: string; enter: Lines; tell: Lines; back: Lines; hold: Lines; pay: { label: string } }
+export interface AgainDef { sprite: string; enter: Lines; tell: Lines; back: Lines; hold: Lines; pay: { label: string }; /** 문밖에서 만날 때도 걸치고 온 모습 그대로인 손님 */ door?: { tell: Lines; back: Lines } }
 export interface NightDef extends PersonDef {
   time: string;
   wants: KeptId;
@@ -96,6 +98,10 @@ export interface NightDef extends PersonDef {
   boxed?: { tell: Lines; tellEmpty: Lines; hide: Lines };
   /** 고른 것에 따라 달라지는 퇴장 지문. 없으면 leave */
   leaveBy?: Partial<Record<Outcome, Lines>>;
+  /** 나간 뒤에 이어지는 장면. sound는 멀리서 나는 소리 */
+  after?: Partial<Record<Outcome, { sound?: string; lines: Lines }>>;
+  /** 수칙을 어길 때마다 금이 가는 거울 */
+  crack?: { look: string; heal: Lines; left: Lines; gone: Lines; clear: Lines };
   /** 문 유리에 남은 김을 보고 나갈 때 */
   wipe?: { turn: Lines; after: Lines };
   /** 말하고 판 손님이 나간 뒤 */
@@ -121,9 +127,14 @@ export const productById = (id: string): Product => {
 export const STORY = story;
 export const TEMPLATES = templates as { id: TemplateId; name: string; text: string }[];
 /** 날마다 처음 오는 손님 */
-export const DAY_PEOPLE: Record<1 | 2 | 3 | 4 | 5 | 6, DayPerson[]> = { 1: ['hanyeoreum', 'kang', 'jin'], 2: ['oh', 'yoon', 'park'], 3: ['cha', 'song', 'do'], 4: ['lee', 'jamie', 'ma'], 5: ['yeom', 'bang', 'noh'], 6: ['gitae', 'jang', 'shin'] };
+export const DAY_PEOPLE: Record<1 | 2 | 3 | 4 | 5 | 6 | 7, DayPerson[]> = { 1: ['hanyeoreum', 'kang', 'jin'], 2: ['oh', 'yoon', 'park'], 3: ['cha', 'song', 'do'], 4: ['lee', 'jamie', 'ma'], 5: ['yeom', 'bang', 'noh'], 6: ['gitae', 'jang', 'shin'], 7: ['hwangbo', 'seojin', 'jung'] };
 export const NIGHT_PEOPLE: NightPerson[] = ['baek', 'marsh'];
 /** 맡은 물건을 찾아오는 밤손님 */
-export const SEEKER: Partial<Record<KeptId, NightPerson>> = { gloves: 'baek', necklace: 'marsh', tie: 'heosu', pajama: 'sleeper', coat: 'faceless', watch: 'corner', box: 'colour', cape: 'actor', umbrella: 'rain', shoes: 'beyond', suitcase: 'cylinder', key: 'cats', glasses: 'shades', pot: 'sprout', earphone: 'echo' };
+export const SEEKER: Partial<Record<KeptId, NightPerson>> = { gloves: 'baek', necklace: 'marsh', tie: 'heosu', pajama: 'sleeper', coat: 'faceless', watch: 'corner', box: 'colour', cape: 'actor', umbrella: 'rain', shoes: 'beyond', suitcase: 'cylinder', key: 'cats', glasses: 'shades', pot: 'sprout', earphone: 'echo', nametag: 'tag', charger: 'mirror' };
+/** 사연을 말하고 파는 것과 돌려보내는 것 중 어느 쪽이 풀림인가. 상자는 어느 쪽도 아니다 (docs/PAIRS_V2.md) */
+export const RELEASE: Partial<Record<KeptId, 'tell' | 'back'>> = {
+  gloves: 'tell', pajama: 'tell', watch: 'tell', cape: 'tell', suitcase: 'tell', glasses: 'tell', earphone: 'tell', nametag: 'tell',
+  tie: 'back', necklace: 'back', coat: 'back', umbrella: 'back', shoes: 'back', key: 'back', pot: 'back', charger: 'back',
+};
 /** 업무폰 명부에 처음부터 있는 손님. 한여름은 매장이 처음이라 응대가 끝난 뒤에 오른다 */
 export const FIRST_CONTACTS: DayPerson[] = ['jin'];

@@ -480,12 +480,13 @@ describe('4일차', () => {
     expect(told.lines).toContain('도민혁의 왼쪽 어깨는 말라 있다');
     expect(end({ 'colour.deal': 'hold', 'actor.deal': 'hide', 'rain.deal': 'hide' })).toMatchObject({ photos: [], visit: [] });
   });
-  it('4일차에 새벽 근무에서 빠지면 문자 네 줄이 남아 있고 5일차 아침에서 끝난다', () => {
+  it('4일차에 새벽 근무에서 빠지면 문자 네 줄이 남아 있고, 남은 날은 낮만 지나간다', () => {
     const pick = { ...TO3, 'heosu.deal': 'hide', 'd3.texting': ['oh:arrival', 'yoon:private', 'finish'], 'oh.small': 'case', 'sleeper.deal': 'hide', 'd4.texting': ['cha:arrival', 'finish'], 'cha.small': 'case' };
     const s = s4(pick);
     expect([s.blamed, s.excluded]).toEqual([[3, 4], true]);
     const { g, events } = play(pick, 'end');
-    expect(g.state.day).toBe(5);
+    expect([g.state.day, g.state.ending]).toEqual([7, 'C']);
+    expect(g.state.deals.filter((d) => d.day > 4)).toEqual([]);
     expect(text(events)).toContain('04:44 문자 네 줄');
   });
 });
@@ -623,14 +624,14 @@ describe('5일차', () => {
     expect([g.state.day, g.state.drawer]).toEqual([6, ['shoes']]);
     expect(g.state.contacts.slice(-3)).toEqual(['yeom', 'bang', 'noh']);
   });
-  it('5일차에 새벽 근무에서 빠지면 문자 다섯 줄이 남아 있고 6일차 아침에서 끝난다', () => {
+  it('5일차에 새벽 근무에서 빠지면 문자 다섯 줄이 남아 있고, 남은 날은 낮만 지나간다', () => {
     const pick = { ...TO4, 'faceless.deal': 'hide', 'rain.deal': 'hide', 'd5.texting': ['lee:greeting', 'finish'], 'lee.small': 'case' };
     const s = s5(pick);
     expect([s.blamed, s.excluded]).toEqual([[4, 5], true]);
     const { g, events } = play(pick, 'end');
-    expect([g.state.day, g.ask?.kind]).toEqual([6, 'end']);
+    expect([g.state.day, g.state.ending, g.ask?.kind]).toEqual([7, 'C', 'end']);
     expect(text(events)).toContain(STORY.excluded.after5[0]!.slice(2, 20));
-    expect(g.state.messages.filter((m) => m.day === 6)).toEqual([]);
+    expect(g.state.messages.filter((m) => m.day >= 6)).toEqual([]);
   });
 });
 
@@ -760,10 +761,10 @@ describe('6일차', () => {
     const s = play({ ...ALL6, ...hid }, 6).g.state;
     const r = STORY.morning.receipt;
     expect(s.returned.filter((x) => x.day === 7).map((x) => [x.item, remark(s, x.item)])).toEqual([['glasses', `${r.glasses.name} / ${r.glasses.why}`], ['pot', r.pot.name], ['earphone', r.earphone.name]]);
-    const { g } = play({ ...ALL6, 'echo.deal': 'hold' }, 'end');
-    expect([g.state.day, g.state.drawer, g.ask?.kind]).toEqual([7, ['earphone'], 'end']);
+    const { g } = play({ ...ALL6, 'echo.deal': 'hold' }, 6);
+    expect([g.state.day, g.state.drawer, g.ask?.id]).toEqual([7, ['earphone'], 'd7.texting']);
   });
-  it('6일차에 새벽 근무에서 빠지면 문자 여섯 줄이 남아 있고 7일차 아침에서 끝난다', () => {
+  it('6일차에 새벽 근무에서 빠지면 문자 여섯 줄이 남아 있고, 7일차는 낮만 지나간다', () => {
     const pick = { ...TO5, 'actor.deal': 'hide', 'beyond.deal': 'hide', 'd6.texting': ['yeom:private', 'finish'], 'yeom.small': 'case' };
     const { g, events } = play(pick, 'end');
     expect([g.state.blamed.slice(-2), g.state.excluded, g.state.day]).toEqual([[5, 6], true, 7]);
@@ -798,14 +799,17 @@ describe('저장', () => {
     expect(g.state.day).toBe(3);
     expect(g.ask?.id).toBe('d3.texting');
   });
-  it('예전에 끝 화면이던 4일차 아침에서 멈춘 저장은 4일차로 이어지고, 새벽 근무에서 빠진 저장은 그대로 끝난다', () => {
+  it('예전에 끝 화면이던 4일차 아침에서 멈춘 저장은 4일차로 이어지고, 새벽 근무에서 빠진 채 끝났던 저장은 낮만 이어진다', () => {
     const { log } = play({ 'jin.addon': 'case' }, 4).g;
     const old = { ...play({}).g.save(), log: log.slice(0, log.findIndex(([id]) => id === 'd4.texting')) };
     const g = Session.resume(old);
     expect([g.state.day, g.ask?.id]).toEqual([4, 'd4.texting']);
     const out = play({ 'jin.addon': 'case', 'd2.texting': ['kang:arrival', 'finish'], 'kang.small': 'case', 'marsh.deal': 'hide', 'heosu.deal': 'hide', 'd3.texting': ['oh:arrival', 'yoon:private', 'finish'], 'oh.small': 'case', 'yoon.small': 'cloth' }, 'end').g;
-    expect([out.state.excluded, out.state.day, out.ask?.kind]).toEqual([true, 4, 'end']);
+    expect([out.state.excluded, out.state.excludedOn, out.state.day, out.state.ending, out.ask?.kind]).toEqual([true, 3, 7, 'C', 'end']);
     expect(Session.resume(out.save()).ask?.kind).toBe('end');
+    const cut = out.log.findIndex(([id]) => id === 'd3.report') + 1;
+    const on = Session.resume({ ...out.save(), log: out.log.slice(0, cut) });
+    expect([on.state.day, on.ask?.id]).toEqual([4, 'lee.greet']);
   });
   it('예전에 끝 화면이던 5일차 아침에서 멈춘 저장은 5일차로 이어진다', () => {
     const { log } = play({ 'jin.addon': 'case', 'd4.texting': ['kang:arrival', 'finish'] }, 5).g;
@@ -858,6 +862,7 @@ describe('아무렇게나 해도 끝까지 간다', () => {
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) % n;
     };
+    const endings = new Set<string>();
     for (let i = 0; i < 1000; i++) {
       const g = new Session('정연', i);
       g.begin();
@@ -872,13 +877,17 @@ describe('아무렇게나 해도 끝까지 간다', () => {
       }
       expect(g.ask?.kind).toBe('end');
       const s = g.state;
-      expect(s.day).toBe(s.excluded ? (s.blamed.at(-1) as number) + 1 : 7);
+      expect([s.day, s.stage, s.power === null]).toEqual([7, 'monday', s.excludedOn !== null && s.excludedOn < 7]);
+      expect(s.ending === 'C').toBe(s.excluded);
+      endings.add(s.ending as string);
+      expect(s.deals.every((d) => !s.excludedOn || d.day <= s.excludedOn)).toBe(true);
       // 접수한 물건에는 모두 밤손님이 찾아왔고, 다른 직원이 받은 물건만 찾는 이가 없다
-      expect(Object.keys(s.outcomes).sort()).toEqual(s.cards.filter((c) => !c.byStaff).map((c) => c.item).sort());
-      expect(s.drawer.every((x) => s.cards.find((c) => c.item === x)?.byStaff || s.outcomes[x] === 'hold')).toBe(true);
+      expect(Object.keys(s.outcomes).sort()).toEqual(s.cards.filter((c) => !c.byStaff && !(s.excludedOn && c.day > s.excludedOn)).map((c) => c.item).sort());
+      expect(s.drawer.every((x) => s.cards.find((c) => c.item === x)?.byStaff || s.outcomes[x] === 'hold' || s.outcomes[x] === 'back' || s.excluded)).toBe(true);
       expect(s.cards.length).toBe(new Set(s.cards.map((c) => c.item)).size);
       for (const item of Object.keys(s.outcomes)) expect(s.deals.filter((d) => d.item === item && d.kind === 'hold').length).toBeLessThanOrEqual(2);
     }
+    expect(endings.size).toBeGreaterThan(1);
   });
 });
 

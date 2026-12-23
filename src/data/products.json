@@ -374,5 +374,29 @@
     "kind": "커프스",
     "color": "silver",
     "price": 18000000
+  },
+  {
+    "id": "coat_short",
+    "name": "캐시미어 코트 '이른 눈'",
+    "category": "apparel",
+    "kind": "코트",
+    "color": "white",
+    "price": 4600000
+  },
+  {
+    "id": "cameo_dusk",
+    "name": "카메오 브로치 '저녁 편지'",
+    "category": "jewelry",
+    "kind": "브로치",
+    "color": "brown",
+    "price": 1500000
+  },
+  {
+    "id": "blouse_sheer",
+    "name": "실크 블라우스 '얇은 커튼'",
+    "category": "apparel",
+    "kind": "블라우스",
+    "color": "white",
+    "price": 1100000
   }
 ]

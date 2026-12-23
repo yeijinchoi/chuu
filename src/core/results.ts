@@ -1,5 +1,5 @@
-import { keptDef, personName } from './data';
-import type { Deal, KeptCard, State } from './types';
+import { RELEASE, STORY, keptDef, personName } from './data';
+import type { Deal, Ending, KeptCard, KeptId, State } from './types';
 
 const sum = (list: readonly { day: number; amount: number }[], day: number): number => list.reduce((n, x) => n + (x.day === day ? x.amount : 0), 0);
 /** 그날 낮에 판 값 */
@@ -42,10 +42,36 @@ export function reportOf(s: State): Report {
     night: today(s.deals).map((d) => ({ card: s.cards.find((c) => c.item === d.item) as KeptCard, name: keptDef(d.item).name, kind: d.kind, amount: d.amount, comp: d.comp })),
     sum: t,
     missed,
-    handover: missed && !forgiven && s.day !== 6, // 7일차의 마지막 낮손님은 다른 직원에게 넘어가지 않는다
+    handover: missed && !forgiven && s.day < 6, // 7일차의 마지막 낮손님은 다른 직원에게 넘어가지 않는다
     blamed,
     manner: today(s.mannerSlips).length,
     violations: today(s.violations).length,
     calm: s.calm,
   };
+}
+
+// ---------------------------------------------------------------- 결말
+
+/** 이 짝이 풀렸는가 */
+export const released = (s: State, item: KeptId): boolean => !!RELEASE[item] && s.outcomes[item] === RELEASE[item];
+/** 결말의 기준: 접수가 있었던 짝 가운데 풀림이 절반 이상(올림), 최소 셋. 차은호와 한서진의 짝은 세지 않는다 (docs/WALKIN_VIP.md §3) */
+export function tally(s: State): { pairs: number; freed: number; need: number } {
+  const pairs = s.cards.filter((c) => c.item !== 'box' && c.item !== 'charger');
+  return { pairs: pairs.length, freed: pairs.filter((c) => released(s, c.item)).length, need: Math.max(3, Math.ceil(pairs.length / 2)) };
+}
+export function endingOf(s: State): Ending {
+  if (s.excluded) return 'C';
+  if (!released(s, 'charger')) return 'B1'; // 서랍은 충전기를 돌려보낸 밤에만 열린다
+  const n = tally(s);
+  return n.freed >= n.need ? 'A' : 'B2';
+}
+/** 명단 맨 아래 줄 */
+export const rosterRow = (s: State): string => STORY.monday.row[released(s, 'nametag') ? 'done' : 'still'];
+/** 마지막 화면: 반대쪽으로 닫힌 짝과, 풀리지 않은 채 일요일 밤을 지난 짝. 숨겨 판 일요일의 물건은 상자로 돌아온다 */
+export function codaOf(s: State): { rows: KeptCard[]; roster: string; boxes: KeptId[] } {
+  const shut = (c: KeptCard): boolean => {
+    const o = s.outcomes[c.item];
+    return !!RELEASE[c.item] && !released(s, c.item) && (c.day === s.day || o === 'tell' || o === 'back');
+  };
+  return { rows: s.cards.filter(shut), roster: rosterRow(s), boxes: s.deals.filter((d) => d.day === s.day && d.kind === 'hide').map((d) => d.item) };
 }

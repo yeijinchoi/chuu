@@ -141,6 +141,23 @@ def bow_face(manifest):
         print(kind, manifest[kind])
 
 
+def away(manifest):
+    """7일차 04:44: 거울 속 얼굴이 한 걸음 물러나 뒷모습으로 돌아서고(awayNear) 어두운 복도로 멀어진다(awayFar)"""
+    im = Image.open(os.path.join(SHEETS, 'horror-away-open.png')).convert('RGB')
+    alpha = Image.open(os.path.join(SHEETS, 'horror-away-alpha.png')).convert('L')
+    x, y = ITEMS[('a', 3)]['at']
+    for kind, bb, h in zip(('awayNear', 'awayFar'), element_boxes(im, alpha, 2), (84, 62)):
+        w = round((bb[2] - bb[0]) * h / (bb[3] - bb[1]))
+        ap = alpha.crop(bb).resize((w, h), Image.BOX).load()
+        mask = [[ap[i, j] > 140 for i in range(w)] for j in range(h)]
+        keys, _ = cust.convert_limited(im.crop(bb).resize((w, h), Image.BOX), mask, 0, w, max_keys=10)
+        out = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+        for p, k in keys.items(): out.putpixel(p, cust.cols[k] + (255,))
+        out.save(os.path.join(OUT, f'{kind}.png'))
+        manifest[kind] = {'x': x - w // 2, 'y': y + 42 - h, 'w': w, 'h': h}
+        print(kind, manifest[kind])
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     manifest = {}
@@ -208,6 +225,7 @@ def main():
                 print('  lids', len(boxes), 'eyes', len(half), len(full), 'px')
             print(item['kind'], manifest[item['kind']])
     bow_face(manifest)
+    away(manifest)
     json.dump(manifest, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1)
 
 

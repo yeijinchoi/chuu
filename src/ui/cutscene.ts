@@ -53,6 +53,8 @@ export class Cutscene {
   private readonly g: CanvasRenderingContext2D | null;
   private readonly sheets = new Map<string, HTMLImageElement>();
   private id: CutId | null = null;
+  /** 그림 위에 얹는 글자 칸 (명단 줄, 서류의 이름) */
+  private readonly over = el('div', 'cut__over');
   private timer = 0;
 
   constructor(private readonly host: HTMLElement, private readonly reduced: boolean) {
@@ -62,7 +64,7 @@ export class Cutscene {
     this.canvas.height = CUT_H;
     this.g = this.canvas.getContext('2d');
     const box = el('div', 'cut__frame');
-    box.append(this.canvas);
+    box.append(this.canvas, this.over);
     this.root.append(box);
     host.append(this.root);
   }
@@ -81,13 +83,13 @@ export class Cutscene {
     return img;
   }
 
-  show(id: CutId | null, mood: Mood = 'calm', gray = false): void {
+  show(id: CutId | null, mood: Mood = 'calm', gray = false, inset: (() => HTMLElement | null) | null = null): void {
     if (id === this.id) return;
     this.id = id;
     window.clearTimeout(this.timer);
     if (!id) { this.close(); return; }
     const img = this.sheet(id);
-    const open = (): void => { if (this.id === id) this.play(id, tint(img, mood, gray)); };
+    const open = (): void => { if (this.id !== id) return; const x = inset?.(); this.over.replaceChildren(...(x ? [x] : [])); this.play(id, tint(img, mood, gray)); };
     if (img.complete && img.naturalWidth > 0) open(); else img.addEventListener('load', open, { once: true });
   }
 

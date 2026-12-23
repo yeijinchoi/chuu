@@ -201,18 +201,18 @@
  },
  "heosu": {
   "x": 274,
-  "y": 100,
+  "y": 101,
   "w": 93,
-  "h": 166,
-  "breathSplit": 146,
-  "blink": false
+  "h": 165,
+  "breathSplit": 145,
+  "blink": true
  },
  "heosu_tie": {
   "x": 274,
-  "y": 99,
+  "y": 101,
   "w": 93,
-  "h": 167,
-  "breathSplit": 147,
+  "h": 165,
+  "breathSplit": 145,
   "blink": false
  },
  "sleeper": {
@@ -422,5 +422,69 @@
   "h": 154,
   "breathSplit": 134,
   "blink": true
+ },
+ "seojin_white": {
+  "x": 273,
+  "y": 110,
+  "w": 94,
+  "h": 156,
+  "breathSplit": 136,
+  "blink": true
+ },
+ "hwangbo_bag": {
+  "x": 278,
+  "y": 112,
+  "w": 85,
+  "h": 154,
+  "breathSplit": 134,
+  "blink": true
+ },
+ "nametag_blank": {
+  "x": 274,
+  "y": 104,
+  "w": 92,
+  "h": 162,
+  "breathSplit": 142,
+  "blink": false
+ },
+ "mirror_coat": {
+  "x": 261,
+  "y": 95,
+  "w": 119,
+  "h": 171,
+  "breathSplit": 171,
+  "blink": false
+ },
+ "mirror_crack": {
+  "x": 261,
+  "y": 95,
+  "w": 119,
+  "h": 171,
+  "breathSplit": 171,
+  "blink": false
+ },
+ "shades_again": {
+  "x": 261,
+  "y": 91,
+  "w": 118,
+  "h": 175,
+  "breathSplit": 155,
+  "blink": false
+ },
+ "sprout_again": {
+  "x": 258,
+  "y": 87,
+  "w": 125,
+  "h": 179,
+  "breathSplit": 159,
+  "blink": false
+ },
+ "echo_again": {
+  "x": 262,
+  "y": 100,
+  "w": 117,
+  "h": 166,
+  "breathSplit": 146,
+  "blink": false
  }
 }

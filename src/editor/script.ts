@@ -18,6 +18,7 @@ const LATER: Record<string, string[]> = {
   cha: ['revisit', 'keep'], song: ['revisit', 'keep'], do: ['pickup', 'revisit', 'keep'], sleeper: ['again'], faceless: ['again'], corner: ['again'],
   lee: ['revisit', 'keep'], jamie: ['revisit', 'keep'], ma: ['revisit', 'keep'], actor: ['again'], rain: ['again'],
   yeom: ['revisit', 'keep'], bang: ['revisit', 'keep'], noh: ['revisit', 'keep'], beyond: ['again'], cylinder: ['again'], cats: ['again'],
+  shades: ['again'], sprout: ['again'], echo: ['again'],
 };
 
 export function buildScript(data: DataSet, leaves: readonly Leaf[]): { chapters: ScriptChapter[]; rest: string[] } {
@@ -105,12 +106,28 @@ export function buildScript(data: DataSet, leaves: readonly Leaf[]): { chapters:
       { key: 'evening6', title: '20:00 저녁 문자', sub: '어젯밤에 여행 가방이나 열쇠가 어떻게 됐는지에 따라 온다. 열쇠를 돌려받은 마은재의 문자도 저녁에 온다', lines: morning('jamie', 'ma') },
       later('beyond', '운동화를 숨겨 판 다음 밤'), later('cylinder', '여행 가방을 숨겨 판 다음 밤'), later('cats', '열쇠를 숨겨 판 다음 밤'),
       { ...person('shades'), sub: '염가람이 안경 케이스를 맡긴 밤에만 온다' }, { ...person('sprout'), sub: '방미경이 토분을 맡긴 밤에만 온다' }, { ...person('echo'), sub: '노가영이 이어폰을 맡긴 밤에만 온다' },
-      { key: '0444-6', title: '04:44 문자', lines: take('story', ['at0444'], '"나"의 문자', 'text') },
-      { key: 'excluded6', title: '05:00 정산', sub: '반품 때문에 이틀 이어 목표를 못 채웠을 때', lines: take('story', ['excluded'], '정산서', 'note') },
+      { key: '0444-6', title: '04:44 문자', lines: take('story', ['at0444', 'message6'], '"나"의 문자', 'text') },
+      { key: 'excluded6', title: '05:00 정산', sub: '반품 때문에 이틀 이어 목표를 못 채웠을 때', lines: take('story', ['excluded', 'after6'], '정산서', 'note') },
     ] },
-    { key: 'day7', title: '7일차 아침', scenes: [
-      { key: 'morning7', title: '이레째 아침', sub: '어젯밤에 고른 것에 따라 갈린다', lines: [...take('story', ['morning'], '', 'text'), ...take('kept', [], '맡은 물건', 'ui')] },
-      { key: 'end', title: '여기까지 화면', lines: take('strings', ['ending'], '화면', 'ui') },
+    { key: 'day7', title: '7일차', scenes: [
+      { key: 'morning7', title: '이레째 아침', sub: '어젯밤에 고른 것에 따라 갈린다', lines: [...morning('yeom', 'bang', 'noh'), ...returned('glasses', 'pot', 'earphone'), ...take('story', ['power'])] },
+      { key: 'texting7', title: '문자 영업', sub: '황보선과 한서진만 부를 수 있다', lines: ['hwangbo', 'seojin'].flatMap((id) => take('people', [id, 'contact'], '', 'text')) },
+      person('hwangbo'), person('seojin'), person('jung'),
+      { key: 'dawn7', title: '18:00 영업 종료 · 새벽 근무 수칙 (추가)', lines: take('story', ['dawnNote6'], '쪽지(로즈)', 'note') },
+      later('shades', '안경 케이스를 숨겨 판 다음 밤'), later('sprout', '토분을 숨겨 판 다음 밤'), later('echo', '이어폰을 숨겨 판 다음 밤'),
+      { ...person('tag'), sub: '황보선이 명찰을 맡긴 밤에만 온다' }, { ...person('mirror'), sub: '한서진이 충전기를 맡긴 밤에만 온다' },
+      { key: 'mine', title: '04:20 이름이 붙은 서랍', sub: '충전기를 돌려보냈을 때만 열린다', lines: take('story', ['mine']) },
+      { key: '0444-7', title: '04:44 문자', lines: take('story', ['at0444'], '"나"의 문자', 'text') },
+      { key: 'excluded7', title: '05:00 정산', sub: '반품 때문에 이틀 이어 목표를 못 채웠을 때', lines: take('story', ['excluded'], '정산서', 'note') },
+      { key: 'week', title: '주간 장부', lines: take('strings', ['week'], '화면', 'ui') },
+    ] },
+    { key: 'monday', title: '월요일 아침', scenes: [
+      { key: 'monday', title: '08:50 출근길', sub: '정유나의 눈으로 본다. 명찰과 충전기가 어떻게 됐는지에 따라 갈린다', lines: ['caption', 'hall', 'list', 'row', 'done', 'still', 'submit', 'room', 'flower', 'bare', 'coat', 'name', 'from'].flatMap((k) => take('story', ['monday', k])) },
+      { key: 'endA', title: '결말 A', sub: '충전기를 돌려보냈고 풀린 짝이 절반 이상일 때', lines: take('story', ['monday', 'A']) },
+      { key: 'endB1', title: '결말 B1', sub: '충전기를 돌려보내지 않았을 때', lines: take('story', ['monday', 'B1']) },
+      { key: 'endB2', title: '결말 B2', sub: '충전기는 돌려보냈지만 풀린 짝이 모자랄 때', lines: take('story', ['monday', 'B2']) },
+      { key: 'endC', title: '결말 C', sub: '새벽 근무에서 빠졌을 때', lines: take('story', ['monday', 'C']) },
+      { key: 'end', title: '마지막 화면', lines: [...take('strings', ['coda'], '화면', 'ui'), ...take('strings', ['ending'], '화면', 'ui')] },
     ] },
   ];
   return { chapters, rest: leaves.map((l) => leafId(l.file, l.path)).filter((id) => !used.has(id)) };

@@ -135,25 +135,26 @@ export const PERSON_KEYS: Record<string, [string, Record<string, string>?]> = {
   offer: ['제안', { perfect: '맞는 상품', near: '비슷한 상품', over: '예산을 넘는 상품', wrong: '다른 상품' }],
   close: ['클로징', { try: '시착', red: '빨간 상자', gold: '금색 상자', pay: '바로 결제' }], goldAfterUse: ['클로징'],
   gift: ['선물 카드', { ask: '묻는 말', yes: '넣어 드릴 때' }], addon: ['덧붙여 권하기', { cloth: '천 세트', case: '보관 상자' }],
-  paid: ['결제'], keep: ['보관 접수', { ask: '맡기는 말', why: '어떤 물건인지 물었을 때', after: '접수 직후', card: '접수 카드' }],
+  paid: ['결제'], keep: ['보관 접수', { ask: '맡기는 말', why: '어떤 물건인지 물었을 때', after: '접수 직후', plug: '충전기를 꽂을 때', card: '접수 카드' }],
   overnight: ['하루 보관'], pickup: ['산 물건을 찾으러 온 날', { enter: '입장', leave: '퇴장', handed: '다른 직원이 건넬 때' }], revisit: ['문자 받고 다시 온 날', { enter: '입장', small: '소품', paid: '결제', leave: '퇴장', on: '예식 날 입장' }], handover: ['다른 직원에게 넘어간 날', { enter: '입장', what: '접수 카드', after: '속마음' }],
-  regular: ['단골 제안', { yes: '권했을 때', no: '권하지 않았을 때' }],
+  dress: ['새 코트로 갈아입기'], regular: ['단골 제안', { yes: '권했을 때', no: '권하지 않았을 때' }],
   drawer: ['서랍', { right: '맞는 물건', wrong: '다른 물건', none: '닫았을 때' }], talk: ['말 건네기'], mimic: ['말 건네기 (따라 했을 때)'], fit: ['시착 선택', { offer: '시착을 권했을 때', hand: '그대로 건넸을 때' }],
   pack: ['상자 준비', { red: '빨간 상자를 폈을 때', gold: '금색 상자를 폈을 때', none: '펴지 않았을 때' }],
   door: ['문밖 응대', { enter: '입장', tell: '사연을 말하고 판다', back: '돌려보낸다' }],
   tell: ['사연을 말하고 판다'], tellEmpty: ['사연을 말하고 판다'], tellAfter: ['사연을 말하고 판다'], broke: ['사연을 말하고 판다 (수칙을 어긴 밤)'], must: ['예산을 묻지 않았을 때'],
   boxed: ['상자를 펴 두었을 때', { tell: '사연을 말하고 판다', tellEmpty: '사연을 말하고 판다', hide: '숨기고 판다' }], leaveBy: ['퇴장', { back: '돌려보낸 뒤', hold: '둔 뒤' }], wipe: ['퇴장 (유리에 김이 남은 밤)'], hide: ['숨기고 판다'], back: ['돌려보낸다'], hold: ['둔다'],
-  again: ['반품된 다음 밤', { enter: '입장', tell: '사연을 말하고 판다', back: '돌려보낸다', hold: '둔다', pay: '놓고 간 값' }],
+  after: ['나간 뒤', { tell: '사연을 말하고 팔았을 때', hide: '숨기고 팔았을 때', back: '돌려보냈을 때' }], crack: ['거울의 금', { heal: '금이 아물 때', left: '금이 남았을 때', gone: '금이 사라졌을 때', clear: '금이 없을 때' }],
+  again: ['반품된 다음 밤', { enter: '입장', door: '문밖 응대', tell: '사연을 말하고 판다', back: '돌려보낸다', hold: '둔다', pay: '놓고 간 값' }],
   pay: ['밤손님이 놓고 간 값'], leave: ['퇴장'], gone: ['퇴장 뒤 (사연을 말하고 팔았을 때)'],
 };
 const STORY_KEYS: Record<string, string> = {
-  opening: '오프닝', arrive: '출근', note: '접객 매너 쪽지', phoneFound: '업무폰', phoneLocked: '업무폰', closing: '영업 종료', dawnNote: '새벽 근무 수칙', dawnNote2: '새벽 근무 수칙 (추가)', dawnNote3: '새벽 근무 수칙 (추가)', dawnNote4: '새벽 근무 수칙 (추가)', dawnNote5: '새벽 근무 수칙 (추가)', excluded: '새벽 근무 제외', packLedger: '포장 장부', emptyNight: '아무도 오지 않는 밤',
+  opening: '오프닝', arrive: '출근', note: '접객 매너 쪽지', phoneFound: '업무폰', phoneLocked: '업무폰', closing: '영업 종료', dawnNote: '새벽 근무 수칙', dawnNote2: '새벽 근무 수칙 (추가)', dawnNote3: '새벽 근무 수칙 (추가)', dawnNote4: '새벽 근무 수칙 (추가)', dawnNote5: '새벽 근무 수칙 (추가)', dawnNote6: '새벽 근무 수칙 (추가)', power: '업무폰 배터리', mine: '이름이 붙은 서랍', monday: '월요일 아침', excluded: '새벽 근무 제외', packLedger: '포장 장부', emptyNight: '아무도 오지 않는 밤',
   at0444: '04:44 문자', ledger: '정산 뒤', night: '정산 뒤', missed: '정산서', morning: '다음 날 아침',
 };
 const TOP_NAMES: Record<string, string> = {
   loading: '로딩', stage: '무대', unknown: '빈 칸', defaultPlayerName: '기본 이름', title: '타이틀', opening: '오프닝', frame: '프레임', hud: 'HUD', note: '쪽지 화면',
   stage_labels: '응대 단계 이름', stepper: '단계 표시', a11y: '접근성 라벨', mobile: '모바일', rotate: '화면 회전 안내', choices: '선택지 문구', display: '진열·서랍',
-  card: '접수 카드', act: '태그 떼기', phone: '업무폰', notify: '알림', tips: '로즈의 쪽지와 팁', tipNames: '쪽지·팁 제목', guide: '로즈의 쪽지 화면', toast: '토스트', results: '정산서', returned: '반품 영수증', ending: '여기까지 화면', debug: '디버그',
+  card: '접수 카드', act: '태그 떼기', phone: '업무폰', notify: '알림', tips: '로즈의 쪽지와 팁', tipNames: '쪽지·팁 제목', guide: '로즈의 쪽지 화면', toast: '토스트', results: '정산서', returned: '반품 영수증', ending: '끝 화면', week: '주간 장부', caption: '자막 화면', coda: '마지막 화면', debug: '디버그',
 };
 
 export interface Label {

@@ -93,6 +93,21 @@ describe('컷씬', () => {
     expect(flower).toContain('key_flower');
     expect(flower).not.toContain('key_show');
   });
+  it('7일차와 월요일의 컷씬', () => {
+    const ALL = { 'jin.addon': 'case', 'd2.texting': ['kang:arrival', 'finish'], 'kang.small': 'case', 'd3.texting': ['oh:arrival', 'yoon:private', 'park:greeting', 'finish'], 'd4.texting': ['cha:arrival', 'song:arrival', 'do:private', 'finish'], 'cha.small': 'case', 'd5.texting': ['lee:greeting', 'jamie:arrival', 'ma:private', 'finish'], 'lee.small': 'case', 'd6.texting': ['yeom:private', 'bang:greeting', 'noh:arrival', 'finish'] };
+    const from = (pick: Record<string, string | string[]>, first: CutId): CutId[] => { const all = cutsOf({ ...ALL, ...pick }, 'end'); return all.slice(all.indexOf(first)); };
+    const show = ['tag_show', 'coat_button', 'coat_ticket', 'charger_show', 'charger_plug'];
+    const hall = ['mon_corridor', 'mon_terminal'];
+    const stay = ['mon_coat', 'mon_keys', 'mon_mannequins', 'mon_night'];
+    expect(from({}, 'tag_show')).toEqual([...show, 'tag_trace', 'tag_row', 'mirror_button', 'charger_bag', 'drawer_shut', 'drawer_watch', 'drawer_touch', ...hall, 'mon_flower', ...stay]);
+    expect(from({ 'tag.deal': 'tell', 'mirror.deal': 'tell', 'tag.probe1': 'budget', 'mirror.probe1': 'budget' }, 'tag_show'))
+      .toEqual([...show, 'tag_timecard', 'tag_trace', 'tag_exit', 'tag_punched', 'mirror_button', 'mirror_shard', 'mirror_take', 'mirror_shard', 'coat_rebutton', 'drawer_shut', ...hall, 'mon_photo', ...stay]);
+    expect(from({ 'tag.deal': 'hide', 'mirror.deal': 'hide' }, 'tag_show')).toEqual([...show, 'tag_trace', 'tag_back', 'tag_timecard', 'mirror_button', 'mirror_take', 'mirror_shard', 'room_stand', 'drawer_shut', ...hall, 'mon_photo', ...stay]);
+    // 숨겨 판 셋이 다시 온 밤: 첫 손님만 안에서, 나머지는 걸치고 온 모습 그대로 문밖에서
+    expect(from({ 'shades.deal': 'hide', 'sprout.deal': 'hide', 'echo.deal': 'hide', 'shades.again': 'tell' }, 'charger_plug').slice(1, 5)).toEqual(['shades_on', 'shades_lens', 'door_sprout_again', 'door_echo_again']);
+    const tell = ['gloves:baek', 'watch:corner', 'cape:actor', 'suitcase:cylinder', 'glasses:shades', 'earphone:echo'].map((x) => [`${x.split(':')[1]}.deal`, 'tell']);
+    expect(from({ ...Object.fromEntries(tell), 'tag.deal': 'tell' }, 'mon_corridor')).toEqual([...hall, 'mon_flower', 'mon_coat', 'mon_watch', 'mon_form', 'mon_phone', 'mon_back']);
+  });
   it('컷씬 속 사람은 그 순간의 스탠딩과 같은 단계로 어두워지고 물건 색은 남는다', () => {
     for (const k of ['paper', 'bone', 'ash', 'skin-c', 'skin-a'] as const) for (const m of ['calm', 'uneasy', 'dread'] as const) expect(cutKey(k, m), `${k} ${m}`).toBe(k === 'ash' && m === 'dread' ? 'stone' : resolveKey(k, m));
     expect(cutKey('brass', 'dread')).toBe('brass');
