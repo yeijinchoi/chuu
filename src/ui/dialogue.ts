@@ -11,6 +11,8 @@ export class Dialogue {
   private plate = el('div', 'dialogue__plate');
   private text = el('div', 'dialogue__text');
   private arrow = el('span', 'dialogue__arrow', '▼');
+  /** 이미 본 대사일 때만 나오는 넘기기 버튼 */
+  readonly skip = el('button', 'dialogue__skip');
   private full = '';
   private shown = 0;
   private timer = 0;
@@ -25,7 +27,9 @@ export class Dialogue {
     this.root.hidden = true;
     this.root.setAttribute('role', 'log');
     this.root.setAttribute('aria-live', 'polite');
-    this.root.append(this.plate, this.text, this.arrow);
+    this.skip.type = 'button';
+    this.skip.hidden = true;
+    this.root.append(this.plate, this.text, this.arrow, this.skip);
   }
 
   get visible(): boolean { return !this.root.hidden; }

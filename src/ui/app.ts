@@ -17,9 +17,11 @@ import { Notifier } from './notify';
 import { openingScreen } from './opening';
 import { ME, Phone } from './phone';
 import { actScreen, captionScreen, codaScreen, endScreen, guideScreen, nameScreen, noteLines, noteScreen, resultsScreen, returnedScreen, terminalRow, titleScreen, weekScreen, type Overlay } from './screens';
+import { SeenLines } from './seen';
 import { sfx } from './sfx';
 import type { SheetId } from './sheets';
 import { Shutter } from './shutter';
+import { connectSounds } from './sounds';
 import type { Stage } from './stage';
 import { phoneDark, phoneGone } from './status';
 
@@ -27,6 +29,8 @@ const STEPS: readonly Step[] = ['greet', 'probe', 'propose', 'close'];
 const BREACH_MS = 1200;
 const TOAST_MS = 2600;
 const TIP_MS = 8000;
+/** 본 대사를 넘길 때 한 줄이 머무는 시간 */
+const SKIP_MS = 90;
 /** 설명은 안 봐도 괜찮아요를 눌렀는지. 새 판을 시작하면 지운다 */
 const GUIDE_KEY = 'lumiere.guide';
 const KIND: Record<Line['kind'], LineKind> = { say: 'speech', narr: 'narration', think: 'thought' };
@@ -63,6 +67,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
 
   const bgm = new Bgm();
   document.body.append(bgm.button);
+  connectSounds(() => bgm.audible);
   const display = new DisplayPanel(stage.display);
   const shutter = new Shutter([stage.viewport, stage.frames.display]); // 교대 셔터: 장면·진열을 함께 가린다
   const sheets = stage.sheets;
@@ -73,6 +78,36 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
   let closingMode = false;
   let breachTimer = 0;
   let toastTimer = 0;
+
+  // ------------------------------------------------------------ 본 대사 넘기기
+  const seen = new SeenLines(storage);
+  let skipping = false;
+  let skipTimer = 0;
+  dialogue.skip.textContent = t('skip.button');
+  dialogue.skip.title = t('skip.title');
+  const setSkipping = (on: boolean): void => {
+    window.clearTimeout(skipTimer);
+    skipping = on;
+    dialogue.skip.setAttribute('aria-pressed', String(on));
+    if (on) skipLine();
+  };
+  /** 처음 보는 대사나 물음이 나오면 멈춘다 */
+  const skipLine = (): void => {
+    if (!dialogue.waiting) return;
+    if (dialogue.typing) dialogue.advance();
+    skipTimer = window.setTimeout(() => { if (skipping) dialogue.advance(); }, SKIP_MS);
+  };
+  const toggleSkip = (): void => { if (!dialogue.skip.hidden) setSkipping(!skipping); };
+  dialogue.skip.addEventListener('click', (ev) => { ev.stopPropagation(); dialogue.skip.blur(); toggleSkip(); });
+  const showLine = (line: Line, done: () => void): void => {
+    const name = session?.state.name ?? '';
+    const old = seen.has(line.who, line.text, name);
+    window.clearTimeout(skipTimer);
+    dialogue.skip.hidden = !old;
+    if (!old && skipping) setSkipping(false);
+    dialogue.show(line.who, line.text, KIND[line.kind], () => { seen.add(line.who, line.text, name); done(); });
+    if (skipping) skipLine();
+  };
 
   // ------------------------------------------------------------ 분위기·교대
   /** 낮은 평온. 새벽은 불안에서 시작해 평정심이 떨어질수록 짙어진다 */
@@ -271,7 +306,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
         case 'line':
           if (mobile()) sheets.close(); // 시트가 대사를 가리지 않게
           if (closingMode) phone.turnOff();
-          dialogue.show(e.line.who, e.line.text, KIND[e.line.kind], release);
+          showLine(e.line, release);
           return 'wait';
         case 'enter': showVisitor(); syncCounter(); return 'continue'; // 문밖에 선 손님이면 유리 전체에 김이 서린다
         case 'look': showVisitor(false); return 'continue';
@@ -481,6 +516,9 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     if (!g || !a || overlay) return;
     const s = g.state;
     const entering = a.id !== lastAsk;
+    seen.flush();
+    setSkipping(false);
+    dialogue.skip.hidden = true;
     lastAsk = a.id;
     choices.clear();
     syncCut(); // 물음이 나오면 컷씬 창을 닫고 손님을 보여 준다
@@ -533,6 +571,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
         sheets.close();
         dialogue.hide();
         toasts.replaceChildren();
+        sfx.play('stamp');
         showOverlay(resultsScreen(stage.stage, s, () => { answer('ok'); }));
         phone.openTab('ledger');
         break;
@@ -586,6 +625,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
       return;
     }
     if (ev.key === 'm' || ev.key === 'M') { bgm.toggle(); return; }
+    if (ev.key === 's' || ev.key === 'S') { toggleSkip(); return; }
     if (session?.state.stage === 'monday') return;
     if (ev.key === 'Backspace' || ev.key === 'Escape') { // 업무폰 한 단계 뒤로. 모바일은 홈에서 시트를 내린다
       if (mobile() && sheets.open !== 'phone') sheets.close(); else if (!phone.home || mobile()) phone.back();

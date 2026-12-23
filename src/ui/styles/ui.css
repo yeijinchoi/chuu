@@ -65,6 +65,11 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .dialogue__plate { position: absolute; left: 8px; top: -19px; height: 18px; padding: 0 10px; display: flex; align-items: center; font-weight: 700; font-size: 11px; line-height: 14px; background: var(--color-surface);
   border: 4px solid transparent; border-image: var(--fr-tiny-base) 4 / 4px / 0 stretch; image-rendering: pixelated; color: var(--color-text); }
 .dialogue__plate[hidden] { display: none; }
+/* 이미 본 대사일 때만: 대화창 오른쪽 위. 누르는 자리는 보이는 것보다 넓다 */
+.dialogue__skip { position: absolute; right: 8px; top: -19px; height: 18px; padding: 0 10px; display: flex; align-items: center; font-size: 11px; line-height: 14px; white-space: nowrap; background: var(--color-surface); color: var(--color-text-muted); border: 1px solid var(--color-border); }
+.dialogue__skip::before { content: ''; position: absolute; inset: -14px -8px -6px; }
+.dialogue__skip:hover, .dialogue__skip[aria-pressed='true'] { color: var(--color-text); border-color: var(--color-trim); }
+.dialogue__skip[hidden] { display: none; }
 .dialogue__arrow { position: absolute; right: 2px; bottom: 0; font-size: 9px; color: var(--color-trim); visibility: hidden; }
 .dialogue[data-state='complete'] .dialogue__arrow { visibility: visible; animation: blink 1s steps(1, end) infinite; }
 @keyframes blink { 50% { visibility: hidden; } }
@@ -138,6 +143,7 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .chip[data-color='brown'] { background: var(--oxw); }
 .chip[data-color='gold'] { background: var(--brass); }
 .chip[data-color='silver'] { background: var(--ash); }
+.chip[data-color='gray'] { background: var(--mist); }
 .chip[data-color='none'] { background: transparent; border-style: dotted; }
 .price { display: flex; align-items: baseline; gap: 4px; font-family: var(--font-mono); font-size: 11px; line-height: 13px; color: var(--color-money); }
 .price__label { font-family: var(--font-small); font-size: 9px; color: var(--color-text-muted); }
@@ -178,7 +184,8 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .screen-menu .btn { min-width: 200px; }
 .title__menu { display: none; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
 .screen--title.is-menu .title__menu { display: flex; }
-.title__warn { color: var(--color-text-muted); }
+.title__warn, .title__save { color: var(--color-text-muted); }
+.title__save { font-size: 11px; line-height: 15px; text-align: center; text-wrap: balance; }
 @media (prefers-reduced-motion: reduce) { .screen--title .title__frame, .screen--title .title__art, .title__glint { animation: none !important; } }
 .btn { display: inline-flex; align-items: center; gap: 6px; min-width: 160px; height: 32px; padding: 0 12px; justify-content: center; background: var(--color-surface); color: var(--color-text);
   border: 4px solid transparent; border-image: var(--fr-tiny-base) 4 / 4px / 0 stretch; image-rendering: pixelated; text-align: center; }
@@ -322,7 +329,7 @@ html[data-layout='mobile'] .opening__compose .opening__send { min-width: 88px; }
 /* ---------- 본문 크기 키우기: 대화창 11→14px(3줄까지, 가장 긴 대사 90자도 3줄), 이름표·선택지 한 단계씩 ---------- */
 .dialogue { top: 296px; height: 80px; } /* 아래 끝(376px)은 그대로, 위로 늘린다 */
 .dialogue__text { font-size: 14px; line-height: 20px; height: 60px; }
-.dialogue__plate { font-size: 12px; line-height: 14px; height: 20px; top: -21px; }
+.dialogue__plate, .dialogue__skip { font-size: 12px; line-height: 14px; height: 20px; top: -21px; }
 .choice { height: 36px; font-size: 12px; line-height: 14px; }
 
 /* ---------- 태블릿 글자 모드 (stage.ts padText): 본문 델타돋움을 20px로 (글꼴 점 하나 = 화면 정수 픽셀)
@@ -400,6 +407,8 @@ div.drawer__item:active { transform: none; }
 .screen--act { z-index: var(--z-overlay); background-color: var(--shadow); background-image: conic-gradient(var(--ink) 25%, transparent 0 50%, var(--ink) 0 75%, transparent 0); background-size: 2px 2px; }
 .act { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 320px; padding: 14px 20px; background: var(--color-surface); border: 8px solid transparent; border-image: var(--fr-minor) 8 / 8px / 0 stretch; image-rendering: pixelated; }
 .act__title { font-weight: 700; line-height: 16px; }
+.act { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.act img, .act canvas { -webkit-user-drag: none; pointer-events: none; }
 .act__item { display: flex; align-items: center; justify-content: center; width: 240px; height: 176px; background: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .act__img { max-width: 208px; max-height: 160px; width: 208px; height: 160px; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
 .act__item.is-held .act__img { animation: act-pull 160ms steps(2, end) infinite; }

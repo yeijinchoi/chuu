@@ -2,11 +2,11 @@ import { total } from '../core/results';
 import type { State } from '../core/types';
 import { el, t, won } from './dom';
 
-/** 평정심 배터리 10칸. 30% 이하면 wine(low). hit != 0이면 방금 깎인 것: 칸이 깜빡이고 변화량이 뜬다. */
-export function batteryEl(calm: number, hit = 0): HTMLElement {
+/** 평정심 배터리 10칸 (power면 진짜 배터리). 30% 이하면 wine(low). hit != 0이면 방금 깎인 것: 칸이 깜빡이고 변화량이 뜬다. */
+export function batteryEl(calm: number, hit = 0, power = false): HTMLElement {
   const bat = el('span', hit !== 0 ? 'battery battery--hit' : 'battery');
   bat.setAttribute('role', 'img');
-  bat.setAttribute('aria-label', `${t('phone.battery')} ${calm}`);
+  bat.setAttribute('aria-label', power ? t('phone.powerLeft', { n: calm }) : `${t('phone.battery')} ${calm}`);
   const filled = Math.ceil(calm / 10);
   bat.dataset.level = calm >= 70 ? 'hi' : calm > 30 ? 'mid' : 'low';
   for (let i = 0; i < 10; i++) bat.append(el('i', i < filled ? 'cell cell--on' : 'cell'));
@@ -35,6 +35,7 @@ export function fillMobileStatus(root: HTMLElement, s: Readonly<State>, hit = 0)
     el('span', 'm-status__clock num', s.clock),
     el('span', `m-status__money num${isShort(s) ? ' is-short' : ''}`, won(total(s))),
     el('span', 'm-status__regs', s.target > 0 ? `${t('hud.target')} ${man(s.target)}` : ''),
-    batteryEl(charge(s), hit),
+    ...(s.power !== null ? [el('span', 'm-status__power', t('phone.powerLeft', { n: s.power }))] : []),
+    batteryEl(charge(s), hit, s.power !== null),
   );
 }

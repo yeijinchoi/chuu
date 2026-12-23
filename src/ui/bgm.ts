@@ -45,7 +45,15 @@ export class Bgm {
     };
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
+    // 다른 탭이나 홈 화면으로 나가면 멈추고, 돌아오면 멈춘 곳부터 잇는다
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { for (const a of this.audios.values()) a.pause(); return; }
+      if (this.playing && this.unlocked) this.start(this.playing);
+    });
   }
+
+  /** 소리를 내도 되는가: 첫 입력이 있었고 꺼 두지 않았다. 효과음도 이것을 따른다 */
+  get audible(): boolean { return this.unlocked && !this.muted; }
 
   private audio(t: BgmTrack): HTMLAudioElement {
     let a = this.audios.get(t);
@@ -81,8 +89,8 @@ export class Bgm {
   private paintButton(): void {
     this.button.textContent = this.muted ? '♪̸' : '♪';
     this.button.setAttribute('aria-pressed', String(this.muted));
-    this.button.setAttribute('aria-label', this.muted ? '배경음악 켜기' : '배경음악 끄기');
-    this.button.title = this.muted ? '배경음악 켜기 (M)' : '배경음악 끄기 (M)';
+    this.button.setAttribute('aria-label', this.muted ? '소리 켜기' : '소리 끄기');
+    this.button.title = this.muted ? '소리 켜기 (M)' : '소리 끄기 (M)';
     this.button.classList.toggle('is-muted', this.muted);
   }
 
@@ -126,16 +134,20 @@ export class Bgm {
       if (token !== this.token) return; // 그 사이에 더 새로운 요청이 왔다
       stopOthers(target);
       if (!target) return;
-      const a = this.audio(target);
-      a.volume = 0;
-      void a.play().then(() => { if (token === this.token) void this.fadeTo(a, GAIN[target] * MASTER, FADE_IN_MS); })
-        .catch(() => { this.unlocked = false; this.rearm(); });
+      this.audio(target).volume = 0;
+      if (!document.hidden) this.start(target); // 가려져 있으면 돌아왔을 때 시작한다
     };
     if (out) {
       void this.fadeTo(this.audio(out), 0, FADE_OUT_MS).then(startTarget);
     } else {
       startTarget();
     }
+  }
+
+  private start(t: BgmTrack): void {
+    const a = this.audio(t), token = this.token;
+    void a.play().then(() => { if (token === this.token) void this.fadeTo(a, GAIN[t] * MASTER, FADE_IN_MS); })
+      .catch(() => { if (token === this.token && !document.hidden) { this.unlocked = false; this.rearm(); } });
   }
 
   private rearm(): void {

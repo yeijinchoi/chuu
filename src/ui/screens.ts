@@ -57,7 +57,7 @@ export function titleScreen(host: HTMLElement, o: { canResume: boolean; corrupt:
     c.append(el('span', 'btn__key', `[${t('title.keyC')}]`), document.createTextNode(` ${t('title.resume')}`));
     menu.append(c);
   }
-  if (o.corrupt) menu.append(el('div', 'title__warn', t('title.corrupt')));
+  menu.append(o.corrupt ? el('div', 'title__warn', t('title.corrupt')) : el('div', 'title__save', t('title.save')));
   frame.append(art, typing, msg, menu);
   root.append(h, frame);
   host.appendChild(root);
@@ -388,7 +388,7 @@ export function actScreen(host: HTMLElement, o: { item: KeptId; reduced: boolean
   };
   grip.addEventListener('pointerdown', (e) => { e.preventDefault(); grip.focus(); hold(); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) grip.addEventListener(ev, release);
-  grip.addEventListener('contextmenu', (e) => e.preventDefault());
+  root.addEventListener('contextmenu', (e) => e.preventDefault()); // 길게 눌러도 그림 저장 메뉴가 뜨지 않게
   grip.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') release(); });
   grip.focus();
   ov.key = (e) => {

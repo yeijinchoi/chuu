@@ -395,8 +395,8 @@ export class Phone {
     if (!s) return;
     const hit = this.hit && performance.now() < this.hit.until ? this.hit.delta : 0;
     const sys = el('span', 'phone__sys');
-    // 배터리를 숫자로 보일 때는 신호 막대가 카메라 자리에 가려지지 않게 뺀다
-    sys.append(...(s.power === null ? [phoneGlyph('signal', 'pico pico--signal')] : []), phoneGlyph('wifi', 'pico pico--wifi'), ...(s.power !== null ? [el('span', 'phone__charge num', `${s.power}%`)] : []), batteryEl(charge(s), hit));
+    // 배터리를 숫자로 보일 때는 신호 막대와 와이파이가 카메라 자리에 가려지지 않게 뺀다
+    sys.append(...(s.power === null ? [phoneGlyph('signal', 'pico pico--signal'), phoneGlyph('wifi', 'pico pico--wifi')] : []), ...(s.power !== null ? [el('span', 'phone__charge num', t('phone.powerLeft', { n: s.power }))] : []), batteryEl(charge(s), hit, s.power !== null));
     this.status.replaceChildren(el('span', 'phone__time num', s.clock), sys);
     this.money.replaceChildren(el('span', 'phone__day num', `${t('hud.day')} ${s.day}`), el('span', `num${isShort(s) ? ' is-short' : ''}`, won(total(s)).replace('₩', '₩ ')));
     if (s.target > 0) this.money.append(el('span', 'phone__sub', `${t('hud.target')} ${man(s.target)}`));

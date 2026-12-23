@@ -38,6 +38,8 @@ html[data-layout='mobile'] .m-status {
 }
 .m-status__money { color: var(--color-money); }
 .m-status__regs { color: var(--color-text-muted); }
+/* 좁은 폰에서 전원을 글자로 보일 때는 시각을 뺀다. 시각은 업무폰에도 있다 */
+@media (max-width: 380px) { .m-status:has(.m-status__power) .m-status__clock { display: none; } }
 .m-status.is-dark .battery { visibility: hidden; }
 .m-status .battery { margin-left: auto; border-color: var(--color-text-muted); }
 .m-status .cell--on { background: var(--bone); }
@@ -60,6 +62,8 @@ html[data-layout='mobile'] .dialogue {
 }
 html[data-layout='mobile'] .dialogue__text { height: auto; max-height: 100%; font-family: var(--font-m-body); font-size: var(--text-m-body); line-height: var(--lh-m-body); overflow-y: auto; }
 html[data-layout='mobile'] .dialogue__plate { top: -22px; left: 4px; height: 20px; font-family: var(--font-body); }
+html[data-layout='mobile'] .dialogue__skip { top: -24px; right: 4px; height: 22px; font-family: var(--font-body); font-size: var(--text-m-sub); line-height: var(--lh-m-sub); }
+html[data-layout='mobile'] .title__save { font-family: var(--font-body); font-size: var(--text-m-sub); line-height: var(--lh-m-sub); }
 html[data-layout='mobile'] .dialogue__arrow { right: 4px; bottom: 2px; font-size: var(--text-m-sub); }
 
 /* 선택지: 엄지 영역, 화면 폭 버튼 48px */

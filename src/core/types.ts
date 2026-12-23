@@ -3,7 +3,7 @@
 
 export type Shift = 'afternoon' | 'dawn';
 export type Category = 'bag' | 'apparel' | 'jewelry';
-export type Color = 'beige' | 'pink' | 'black' | 'white' | 'brown' | 'gold' | 'silver';
+export type Color = 'beige' | 'pink' | 'black' | 'white' | 'brown' | 'gold' | 'silver' | 'gray';
 export type DayPerson = 'hanyeoreum' | 'kang' | 'jin' | 'oh' | 'yoon' | 'park' | 'cha' | 'song' | 'do' | 'lee' | 'jamie' | 'ma' | 'yeom' | 'bang' | 'noh' | 'gitae' | 'jang' | 'shin' | 'hwangbo' | 'seojin' | 'jung';
 export type NightPerson = 'baek' | 'marsh' | 'heosu' | 'sleeper' | 'faceless' | 'corner' | 'colour' | 'actor' | 'rain' | 'beyond' | 'cylinder' | 'cats' | 'shades' | 'sprout' | 'echo' | 'tag' | 'mirror';
 export type PersonId = DayPerson | NightPerson;

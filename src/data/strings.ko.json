@@ -17,7 +17,8 @@
     "corrupt": "저장 데이터를 읽지 못했어요",
     "confirm": "확인",
     "keyEnter": "Enter",
-    "keyC": "C"
+    "keyC": "C",
+    "save": "진행한 내용은 이 기기의 이 브라우저에만 저장돼요."
   },
   "opening": {
     "next": "다음",
@@ -295,7 +296,8 @@
       "white": "화이트",
       "brown": "브라운",
       "gold": "골드",
-      "silver": "실버"
+      "silver": "실버",
+      "gray": "그레이"
     },
     "proposeLabel": "제안",
     "proposeHint": "손님에게 맞는 상품을 고르세요",
@@ -464,7 +466,8 @@
       "week": "지난주",
       "month": "지난달"
     },
-    "locked": "오늘은 부를 수 없습니다"
+    "locked": "오늘은 부를 수 없습니다",
+    "powerLeft": "전원 {n}%"
   },
   "notify": {
     "now": "지금",
@@ -596,5 +599,9 @@
   },
   "caption": {
     "next": "누르면 이어집니다"
+  },
+  "skip": {
+    "button": "본 대사 넘기기",
+    "title": "처음 보는 대사나 선택지가 나올 때까지 넘깁니다 (S)"
   }
 }
