@@ -2,8 +2,9 @@ import { total } from '../core/results';
 import type { State } from '../core/types';
 import { el, t, won } from './dom';
 
-/** 평정심 배터리 10칸 (power면 진짜 배터리). 30% 이하면 wine(low). hit != 0이면 방금 깎인 것: 칸이 깜빡이고 변화량이 뜬다. */
-export function batteryEl(calm: number, hit = 0, power = false): HTMLElement {
+/** 평정심 배터리 10칸 (power면 진짜 배터리). 30% 이하면 wine(low). delta가 있으면 방금 깎인 것: 칸이 깜빡이고 변화량이 뜬다. */
+export function batteryEl(calm: number, delta = 0, power = false): HTMLElement {
+  const hit = power ? 0 : delta; // 진짜 배터리를 보이는 일요일에는 평정심이 깎여도 티를 내지 않는다 (docs/RULES_NOW.md §5)
   const bat = el('span', hit !== 0 ? 'battery battery--hit' : 'battery');
   bat.setAttribute('role', 'img');
   bat.setAttribute('aria-label', power ? t('phone.powerLeft', { n: calm }) : `${t('phone.battery')} ${calm}`);
