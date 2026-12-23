@@ -93,11 +93,12 @@ function* open(s: State): Flow {
   yield { type: 'sfx', id: 'sign_flip' };
   yield* guide(s, 'goal');
 }
-/** 하루의 끝: 셔터를 내리고 → 새벽 장부 → 정산서를 보낸다. 셔터는 다음 날 아침(day)에 올라간다 */
+/** 하루의 끝: 셔터를 내리고 영업을 종료한다 → 새벽 장부 → 정산서를 보낸다. 셔터는 다음 날 아침(day)에 올라간다 */
 function* settle(s: State, id: string): Flow {
   if (!s.excluded) yield* clock(s, '05:00');
   if (s.gray.light) yield* scene(s, { gray: { ...s.gray, light: false } }); // 색이 마지막 손님이었으면 04:44까지 회색이다
   yield { type: 'close' };
+  yield* say(s, STORY.closed);
   if (s.day === 1 || s.deals.some((d) => d.day === s.day && (d.kind === 'tell' || d.kind === 'hide') && nightDef(d.who).pay)) yield* say(s, STORY.ledger);
   yield* guide(s, 'report');
   // 넘어간 손님의 물건은 하루가 지나도 찾아오는 이가 없으면 미수령이 된다

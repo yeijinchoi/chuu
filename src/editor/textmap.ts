@@ -149,7 +149,7 @@ export const PERSON_KEYS: Record<string, [string, Record<string, string>?]> = {
 };
 const STORY_KEYS: Record<string, string> = {
   opening: '오프닝', arrive: '출근', note: '접객 매너 쪽지', phoneFound: '업무폰', phoneLocked: '업무폰', card: '명함', closing: '영업 종료', dawnNote: '새벽 근무 수칙', dusk: '영업 종료', lastCall: '문자 영업', emptyThing: '아무도 오지 않는 밤', power: '업무폰 배터리', mine: '이름이 붙은 서랍', monday: '월요일 아침', excluded: '새벽 근무 제외', packLedger: '포장 장부', emptyNight: '아무도 오지 않는 밤',
-  at0444: '04:44 문자', ledger: '정산 앞', missed: '정산서', morning: '다음 날 아침',
+  at0444: '04:44 문자', closed: '정산 앞', ledger: '정산 앞', missed: '정산서', morning: '다음 날 아침',
 };
 const TOP_NAMES: Record<string, string> = {
   loading: '로딩', stage: '무대', unknown: '빈 칸', defaultPlayerName: '기본 이름', title: '타이틀', opening: '오프닝', frame: '프레임', hud: 'HUD', note: '쪽지 화면',

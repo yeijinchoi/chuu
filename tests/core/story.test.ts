@@ -272,7 +272,7 @@ describe('2일차 밤', () => {
     const a = events.findIndex((e) => e.type === 'close');
     const b = events.findIndex((e) => e.type === 'day');
     expect(a).toBeGreaterThan(0);
-    expect(events.slice(a, b + 1).filter((e) => e.type !== 'tip').map((e) => (e.type === 'line' ? e.line.text : e.type))).toEqual(['close', ...STORY.ledger.map((x) => x.replace(/^> /, '')), 'day']);
+    expect(events.slice(a, b + 1).filter((e) => e.type !== 'tip').map((e) => (e.type === 'line' ? e.line.text : e.type))).toEqual(['close', ...[...STORY.closed, ...STORY.ledger].map((x) => x.replace(/^> /, '')), 'day']);
     const ids = g.log.map(([id]) => id);
     expect(ids.indexOf('report')).toBe(ids.indexOf('reply0444') + 1);
   });
