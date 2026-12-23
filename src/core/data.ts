@@ -11,9 +11,11 @@ export interface PersonDef { name: string; sprite: string; enter: Lines; greet: 
 export interface CardText { what: string; whom: string; whomOn: string; why: string; clue: string; clueOn: string }
 export interface DayDef extends PersonDef {
   fixed: boolean;
+  /** 물건만 사고 간다: VIP도 접수도 없다 */
+  once?: boolean;
   time: string;
   /** 연락처에 적히는 메모와, 문자를 보냈을 때의 답장 */
-  contact?: { memo: string; reply?: { likes: TemplateId; dislikes: TemplateId; good: string; ok: string; /** 없으면 읽기만 하고 답하지 않는다 */ bad?: string } };
+  contact?: { memo: string; reply?: { likes: TemplateId; dislikes: TemplateId; good: string; ok: string; /** 없으면 읽기만 하고 답하지 않는다 */ bad?: string }; /** 그날만 다른 답장 */ replyOn?: Partial<Record<string, { good: string; ok: string }>> };
   greetMatch: string;
   serveMatch?: string;
   serve?: Record<string, Lines>;
@@ -26,6 +28,8 @@ export interface DayDef extends PersonDef {
   goldAfterUse?: Lines;
   /** 금색 상자를 마다한다: 다른 것을 다시 고른다 */
   noGold?: boolean;
+  /** 빨간 상자도 마다한다: 상자 없이 가져간다 */
+  noRed?: boolean;
   tryEnds: boolean;
   gift?: { ask: Lines; yes: Lines };
   addon?: Record<'cloth' | 'case', { price: number; ask: Lines; yes: Lines; no: Lines }>;
@@ -37,9 +41,9 @@ export interface DayDef extends PersonDef {
   keep?: { item: KeptId; ask: Lines; why: Lines; after: Lines; lookAfter: string; card: CardText };
   regular?: { yes: Lines; no: Lines };
   /** VIP가 되어 문자를 받고 다시 온 날 (docs/SCRIPT_V2_REVISIT.md §6). 접수(keep)는 이날 열린다 */
-  revisit?: { time: string; enter: Lines; small: Lines; paid: Lines; /** 물건을 맡기고 나가는 모습이 첫 방문과 다를 때 */ leave?: Lines };
+  revisit?: { time: string; enter: Lines; small: Lines; paid: Lines; /** 물건을 맡기고 나가는 모습이 첫 방문과 다를 때 */ leave?: Lines; /** 그날만 다른 모습과 첫마디 */ on?: Partial<Record<string, { sprite: string; enter: Lines }>> };
   /** 다른 직원에게 넘어간 날 */
-  handover?: { enter: Lines; after: Lines; item: KeptId; what: string };
+  handover?: { enter: Lines; after: Lines; /** 맡기는 물건이 없는 손님이면 카드도 없다 */ item?: KeptId; what?: string };
 }
 /** 반품된 물건을 걸치고 다시 온 밤 */
 export interface AgainDef { sprite: string; enter: Lines; tell: Lines; back: Lines; hold: Lines; pay: { label: string } }
@@ -70,13 +74,19 @@ export interface NightDef extends PersonDef {
   /** 숨기고 팔 수 없는 이유 (strings choices.why) */
   noHide?: string;
   fit?: { offer: Lines; hand: Lines };
+  /** 시착 자리의 선택지 문구가 다를 때 (strings choices.<키>) */
+  fitMenu?: string;
   fitRule?: Partial<Record<string, number>>;
   /** 사연을 들었을 때만: 카드의 이야기를 읽어 준다. 결과는 바뀌지 않는다 */
   talk?: Lines;
   talkRule?: number;
+  /** 카드를 읽는 대신 손님의 말을 따라 할 수도 있다 */
+  mimic?: { rule: number; lines: Lines };
   /** 상자를 미리 폈을 때의 반응과 수칙 */
   pack?: Partial<Record<string, Lines>>;
   packRule?: Partial<Record<string, number>>;
+  /** 상자 말고 다른 것을 고를 때 */
+  packMenu?: { menu: string; options: string[] };
   /** 밤손님이 많아 문밖에서 만나는 밤 */
   door?: { enter: Lines; tell: Lines; back: Lines };
   tell: Lines; tellEmpty: Lines; tellAfter: Lines; hide: Lines; back: Lines;
@@ -111,9 +121,9 @@ export const productById = (id: string): Product => {
 export const STORY = story;
 export const TEMPLATES = templates as { id: TemplateId; name: string; text: string }[];
 /** 날마다 처음 오는 손님 */
-export const DAY_PEOPLE: Record<1 | 2 | 3 | 4 | 5, DayPerson[]> = { 1: ['hanyeoreum', 'kang', 'jin'], 2: ['oh', 'yoon', 'park'], 3: ['cha', 'song', 'do'], 4: ['lee', 'jamie', 'ma'], 5: ['yeom', 'bang', 'noh'] };
+export const DAY_PEOPLE: Record<1 | 2 | 3 | 4 | 5 | 6, DayPerson[]> = { 1: ['hanyeoreum', 'kang', 'jin'], 2: ['oh', 'yoon', 'park'], 3: ['cha', 'song', 'do'], 4: ['lee', 'jamie', 'ma'], 5: ['yeom', 'bang', 'noh'], 6: ['gitae', 'jang', 'shin'] };
 export const NIGHT_PEOPLE: NightPerson[] = ['baek', 'marsh'];
 /** 맡은 물건을 찾아오는 밤손님 */
-export const SEEKER: Partial<Record<KeptId, NightPerson>> = { gloves: 'baek', necklace: 'marsh', tie: 'heosu', pajama: 'sleeper', coat: 'faceless', watch: 'corner', box: 'colour', cape: 'actor', umbrella: 'rain', shoes: 'beyond', suitcase: 'cylinder', key: 'cats' };
+export const SEEKER: Partial<Record<KeptId, NightPerson>> = { gloves: 'baek', necklace: 'marsh', tie: 'heosu', pajama: 'sleeper', coat: 'faceless', watch: 'corner', box: 'colour', cape: 'actor', umbrella: 'rain', shoes: 'beyond', suitcase: 'cylinder', key: 'cats', glasses: 'shades', pot: 'sprout', earphone: 'echo' };
 /** 업무폰 명부에 처음부터 있는 손님. 한여름은 매장이 처음이라 응대가 끝난 뒤에 오른다 */
 export const FIRST_CONTACTS: DayPerson[] = ['jin'];

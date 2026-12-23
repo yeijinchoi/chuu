@@ -12,7 +12,7 @@ import type { Renderer } from '../render/renderer';
 interface Cust { id: string; name: string; shift: 'afternoon' | 'dawn' }
 const list: Cust[] = [
   ...Object.values(DAY_PEOPLE).flat().map((id) => ({ id: dayDef(id).sprite, name: dayDef(id).name, shift: 'afternoon' as const })),
-  ...(['baek', 'marsh', 'heosu', 'sleeper', 'faceless', 'corner', 'colour', 'actor', 'rain', 'cylinder', 'cats'] as const).map((id) => ({ id: nightDef(id).sprite, name: nightDef(id).name, shift: 'dawn' as const })),
+  ...(['baek', 'marsh', 'heosu', 'sleeper', 'faceless', 'corner', 'colour', 'actor', 'rain', 'cylinder', 'cats', 'shades', 'sprout', 'echo'] as const).map((id) => ({ id: nightDef(id).sprite, name: nightDef(id).name, shift: 'dawn' as const })),
 ];
 
 function el(tag: string, cls: string, text?: string): HTMLElement {

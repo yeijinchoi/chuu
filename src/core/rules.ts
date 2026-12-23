@@ -21,7 +21,7 @@ export const SCORE = {
 /** 새벽 수칙을 하나 어길 때마다 깎이는 평정심 */
 export const VIOLATION = 15;
 /** 날마다의 매출 목표 (원) */
-export const TARGET: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 13_600_000, 2: 5_090_000, 3: 8_320_000, 4: 13_780_000, 5: 8_000_000 };
+export const TARGET: Record<1 | 2 | 3 | 4 | 5 | 6, number> = { 1: 13_600_000, 2: 5_090_000, 3: 8_320_000, 4: 13_780_000, 5: 8_000_000, 6: 10_600_000 };
 /** VIP가 다시 왔을 때의 호감 (docs/SCRIPT_V2_REVISIT.md §6) */
 export const VIP_START = 55;
 /** 재방문에서 고르는 작은 소품. 1일차에 덧붙여 권하던 물건과 같은 값이다 */

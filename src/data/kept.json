@@ -86,8 +86,22 @@
   "earphone": {
     "name": "이어폰 한 짝",
     "owner": "noh",
-    "price": 0,
-    "comp": 0,
-    "returned": ""
+    "price": 120000,
+    "comp": 40000,
+    "returned": "이름이 적힌 이어팁이 다시 끼워져 있다."
+  },
+  "glasses": {
+    "name": "안경 케이스",
+    "owner": "yeom",
+    "price": 240000,
+    "comp": 90000,
+    "returned": "스티커의 날짜 칸이 있던 자리에 잉크가 번져 있다."
+  },
+  "pot": {
+    "name": "토분",
+    "owner": "bang",
+    "price": 40000,
+    "comp": 10000,
+    "returned": "바닥에 덮은 흰 라벨 가장자리로 젖은 흙이 번져 있다."
   }
 }

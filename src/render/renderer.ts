@@ -102,8 +102,10 @@ export class Renderer {
     this.acc = 1;
   }
   /** 4일차부터 04:44에 비치는 것은 단발 실루엣이 아니라 다른 얼굴이다 */
-  private otherFace = false;
-  setOtherFace(on: boolean): void { this.otherFace = on; }
+  private otherFace: string | null = null;
+  setOtherFace(art: string | null): void { this.otherFace = art; this.acc = 1; }
+  /** 휴대폰 빛을 받던 얼굴에서 빛이 꺼진다 (6일차). 빛이 없는 얼굴이면 그대로 둔다 */
+  dimOtherFace(): void { if (this.otherFace && this.art.has(`${this.otherFace}_dark`)) this.setOtherFace(`${this.otherFace}_dark`); }
   get silhouetteLevel(): number { return this.sil.level; }
 
   setShift(s: Shift): void { this.shift = s; }
@@ -241,13 +243,14 @@ export class Renderer {
 
   /** 문 왼쪽 유리에 스미는 다른 얼굴. 유리 밖으로는 나오지 않는다 */
   private drawOtherFace(g: CanvasRenderingContext2D): void {
-    const sp = this.otherFace ? this.art.get('mirrorFace') : undefined;
+    const kind = this.otherFace;
+    const sp = kind ? this.art.get(kind) : undefined;
     const step = Math.round(this.sil.level * 4);
     if (!sp || step <= 0) return;
     const d = DOOR_GLASS_LEFT;
     g.save();
     g.beginPath(); g.rect(d.x * 2, d.y * 2, d.w * 2, d.h * 2); g.clip();
-    g.drawImage(this.dithered(`app:mirrorFace|${this.mood}`, spriteFor('app:mirrorFace', sp, this.mood), sp.w, sp.h, step), Math.round(d.x * 2 + d.w - sp.w / 2), (d.y + d.h) * 2 - sp.h);
+    g.drawImage(this.dithered(`app:${kind}|${this.mood}`, spriteFor(`app:${kind}`, sp, this.mood), sp.w, sp.h, step), Math.round(d.x * 2 + d.w - sp.w / 2), (d.y + d.h) * 2 - sp.h);
     g.restore();
   }
 
@@ -378,7 +381,7 @@ export class Renderer {
     const twitch = this.app?.a.kind === 'mannequinTwitch' && (this.reduced || Math.floor((this.clock - this.app.start) * 12) % 3 !== 2);
     if (this.cue) drawSceneCue(this.mid, this.cue, this.layout, this.shift);
     else drawMannequinHeadOverlay(this.mid, this.mood, left?.cx ?? 66, this.finaleTurn || twitch, left?.dy ?? 0);
-    if (!this.otherFace || !this.art.has('mirrorFace')) drawSilhouette(this.mid, this.sil.level, this.sil.palm);
+    if (!this.otherFace || !this.art.has(this.otherFace)) drawSilhouette(this.mid, this.sil.level, this.sil.palm);
     if (this.customer && Object.keys(this.customer.sprite).length > 0 && !this.imageSprite()) {
       drawCustomer(this.customer, { mid: this.mid, top: this.top }, { t: this.t, reduced: this.reduced, shift: this.shift });
     }

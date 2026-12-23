@@ -350,5 +350,77 @@
   "h": 198,
   "breathSplit": 178,
   "blink": false
+ },
+ "gitae": {
+  "x": 268,
+  "y": 109,
+  "w": 105,
+  "h": 157,
+  "breathSplit": 137,
+  "blink": true
+ },
+ "jang": {
+  "x": 269,
+  "y": 115,
+  "w": 102,
+  "h": 151,
+  "breathSplit": 131,
+  "blink": true
+ },
+ "shin": {
+  "x": 272,
+  "y": 115,
+  "w": 97,
+  "h": 151,
+  "breathSplit": 131,
+  "blink": true
+ },
+ "shades": {
+  "x": 259,
+  "y": 95,
+  "w": 122,
+  "h": 171,
+  "breathSplit": 151,
+  "blink": false
+ },
+ "sprout": {
+  "x": 256,
+  "y": 85,
+  "w": 129,
+  "h": 181,
+  "breathSplit": 161,
+  "blink": false
+ },
+ "echo": {
+  "x": 260,
+  "y": 111,
+  "w": 120,
+  "h": 155,
+  "breathSplit": 135,
+  "blink": false
+ },
+ "cylinder_case": {
+  "x": 208,
+  "y": 95,
+  "w": 224,
+  "h": 171,
+  "breathSplit": 151,
+  "blink": false
+ },
+ "cats_key": {
+  "x": 267,
+  "y": 91,
+  "w": 106,
+  "h": 187,
+  "breathSplit": 167,
+  "blink": false
+ },
+ "ma_flower": {
+  "x": 276,
+  "y": 112,
+  "w": 88,
+  "h": 154,
+  "breathSplit": 134,
+  "blink": true
  }
 }

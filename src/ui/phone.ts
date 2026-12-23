@@ -258,7 +258,7 @@ export class Phone {
       this.hold = null;
       const seeing = this.visible && !this.home && this.view === m.with;
       if (!seeing) this.unreadKeys.add(m.with);
-      if (!seeing || m.with === ME) this.notifier.show({ app: 'messages', title: this.titleOf(m.with), body: m.text, onTap: () => { if (!this.closing) this.openThread(m.with); } });
+      if (!seeing || m.with === ME) this.notifier.show({ app: 'messages', title: this.titleOf(m.with), body: m.text || t('phone.photo'), onTap: () => { if (!this.closing) this.openThread(m.with); } });
       if (this.chipStage.has(m.with)) this.chipStage.set(m.with, 'replied');
       sfx.play('msg_recv');
       this.refresh();
@@ -511,7 +511,7 @@ export class Phone {
       const main = el('span', 'thread-row__main');
       const top = el('span', 'thread-row__top');
       top.append(el('span', 'thread-row__name', this.titleOf(key)), el('span', 'thread-row__time num', kTime(last.at)));
-      main.append(top, el('span', 'thread-row__last', `${last.dir === 'out' ? `${t('phone.me')}: ` : ''}${last.text}`));
+      main.append(top, el('span', 'thread-row__last', `${last.dir === 'out' ? `${t('phone.me')}: ` : ''}${last.text || t('phone.photo')}`));
       const chip = this.chip(key);
       if (chip) main.append(chip);
       row.append(el('span', 'thread-row__dot'), avatar(this.titleOf(key)), main);
@@ -560,7 +560,7 @@ export class Phone {
         log.append(div);
       }
       const row = el('div', `bubble-row bubble-row--${m.dir}`);
-      row.append(el('div', `bubble bubble--${m.dir}`, m.text));
+      if (m.text) row.append(el('div', `bubble bubble--${m.dir}`, m.text)); // 사진만 온 문자도 있다
       if (m.photo) {
         const img = el('img', 'bubble-photo');
         img.src = `art/photos/${m.photo}.png`;

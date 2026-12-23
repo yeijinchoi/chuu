@@ -3,11 +3,11 @@
 
 export type Shift = 'afternoon' | 'dawn';
 export type Category = 'bag' | 'apparel' | 'jewelry';
-export type Color = 'beige' | 'pink' | 'black' | 'white';
-export type DayPerson = 'hanyeoreum' | 'kang' | 'jin' | 'oh' | 'yoon' | 'park' | 'cha' | 'song' | 'do' | 'lee' | 'jamie' | 'ma' | 'yeom' | 'bang' | 'noh';
-export type NightPerson = 'baek' | 'marsh' | 'heosu' | 'sleeper' | 'faceless' | 'corner' | 'colour' | 'actor' | 'rain' | 'beyond' | 'cylinder' | 'cats';
+export type Color = 'beige' | 'pink' | 'black' | 'white' | 'brown' | 'gold' | 'silver';
+export type DayPerson = 'hanyeoreum' | 'kang' | 'jin' | 'oh' | 'yoon' | 'park' | 'cha' | 'song' | 'do' | 'lee' | 'jamie' | 'ma' | 'yeom' | 'bang' | 'noh' | 'gitae' | 'jang' | 'shin';
+export type NightPerson = 'baek' | 'marsh' | 'heosu' | 'sleeper' | 'faceless' | 'corner' | 'colour' | 'actor' | 'rain' | 'beyond' | 'cylinder' | 'cats' | 'shades' | 'sprout' | 'echo';
 export type PersonId = DayPerson | NightPerson;
-export type KeptId = 'gloves' | 'necklace' | 'tie' | 'pajama' | 'coat' | 'watch' | 'box' | 'cape' | 'umbrella' | 'shoes' | 'suitcase' | 'key' | 'earphone';
+export type KeptId = 'gloves' | 'necklace' | 'tie' | 'pajama' | 'coat' | 'watch' | 'box' | 'cape' | 'umbrella' | 'shoes' | 'suitcase' | 'key' | 'glasses' | 'pot' | 'earphone';
 export type Step = 'greet' | 'probe' | 'propose' | 'close';
 export type Probe = 'item' | 'use' | 'budget' | 'watch';
 export type TemplateId = 'arrival' | 'private' | 'greeting';
@@ -114,6 +114,11 @@ export const CUTS = [
   'cylinder_land', 'cylinder_tag', 'cylinder_fit', 'cylinder_zip', 'cylinder_walk', 'star_map',
   'cats_key', 'cats_eyes', 'cats_scratch', 'cats_down', 'whiskers', 'wipe_fog',
   'door_cylinder', 'door_cats', 'box_shoes', 'box_suitcase', 'box_key', 'mop_line',
+  'glasses_show', 'pot_show', 'earphone_show', 'key_flower', 'beyond_again',
+  'shades_wipe', 'shades_on', 'shades_lens', 'shades_look', 'shades_case',
+  'sprout_pot', 'sprout_take', 'sprout_root', 'sprout_leaf', 'dry_soil', 'sprout_label',
+  'echo_tap', 'echo_wear', 'echo_tip', 'echo_note',
+  'door_shades', 'door_sprout', 'door_echo', 'box_glasses', 'box_pot', 'box_earphone', 'bang_phone',
 ] as const;
 export type CutId = (typeof CUTS)[number];
 
@@ -137,7 +142,7 @@ export type GameEvent =
   | { type: 'tip'; id: string }
   | { type: 'scene' } // slip · mark · breath · gray가 바뀌었다
   | { type: 'cut' } // 컷씬 창이 열리거나 닫힌다
-  | { type: 'shutter'; down: boolean }
+  | { type: 'shutter'; down: boolean; /** 새 쪽지가 오지 않는 날 */ quiet?: true }
   | { type: 'day' }
   | { type: 'sfx'; id: string };
 

@@ -1,7 +1,7 @@
 import { DAY_PEOPLE, TEMPLATES, dayDef, productById } from './data';
 import { ask, choose, clock, enter, guide, leave, like, look, message, opts, probing, say, scene, shuffled, step, tip, type Cues } from './parts';
 import { SCORE, SMALL, VIP_START } from './rules';
-import type { CutId, DayPerson, Flow, KeptCard, KeptId, Probe, State, TemplateId } from './types';
+import type { CutId, DayPerson, Flow, KeptCard, KeptId, Option, Probe, State, TemplateId } from './types';
 
 // ---------------------------------------------------------------- 문자 영업
 
@@ -25,7 +25,8 @@ export function* texting(s: State, id: string, tipId: string): Flow {
     s.sent[who] = { day: s.day, tpl };
     s.textsLeft--;
     s.liking[who] = tpl === c.likes ? SCORE.textLiked : tpl === c.dislikes ? SCORE.textDisliked : 0;
-    const reply = tpl === c.likes ? c.good : tpl === c.dislikes ? c.bad : c.ok;
+    const today = dayDef(who).contact?.replyOn?.[s.day] ?? c;
+    const reply = tpl === c.likes ? today.good : tpl === c.dislikes ? c.bad : today.ok;
     yield* message(s, { with: who, dir: 'out', text, ...(reply ? {} : { read: true }) });
     if (reply) yield* message(s, { with: who, dir: 'in', text: reply }, true);
   }
@@ -44,7 +45,7 @@ export function* dayVisit(s: State, id: DayPerson): Flow {
   yield* say(s, p.enter);
 
   yield* tip(s, 'greet');
-  if (!p.fixed) yield* guide(s, 'vip');
+  if (!p.fixed && !p.once) yield* guide(s, 'vip');
   const g = yield* choose(`${id}.greet`, 'greet', opts('bright', 'nod', 'direct'));
   yield* like(s, g === p.greetMatch ? SCORE.greetMatch : SCORE.greetMiss);
   yield* say(s, p.greet[g] ?? []);
@@ -80,7 +81,7 @@ export function* dayVisit(s: State, id: DayPerson): Flow {
     if (r === 'yes') { s.regulars.push(id); yield { type: 'toast', key: 'regular', vars: { name: p.name } }; }
     yield* say(s, r === 'yes' ? p.regular.yes : p.regular.no);
   }
-  const vip = !p.fixed && !!v && v.affinity >= SCORE.vip && !s.mannerSlips.some((x) => x.who === id);
+  const vip = !p.fixed && !p.once && !!v && v.affinity >= SCORE.vip && !s.mannerSlips.some((x) => x.who === id);
   yield* leave(s, p.leave);
   if (p.fixed && !s.contacts.includes(id)) { s.contacts.push(id); yield { type: 'toast', key: 'contact', vars: { name: p.name } }; }
   if (vip) { s.vips.push(id); yield { type: 'toast', key: 'vip', vars: { name: p.name } }; }
@@ -105,15 +106,16 @@ function* offering(s: State, id: DayPerson): Flow {
 function* checkout(s: State, id: DayPerson): Flow<boolean> {
   const p = dayDef(id);
   let tried = false;
-  let refused = false;
+  const refused = { red: false, gold: false };
+  const box = (id: 'red' | 'gold'): Option => (refused[id] ? { id, why: p.noRed ? 'noBox' : 'refused' } : { id });
   let c = '';
   for (let n = 1; ; n++) {
     c = yield* choose(`${id}.close${n}`, 'close', [
-      tried ? { id: 'try', why: 'tried' } : { id: 'try' }, { id: 'red' }, refused ? { id: 'gold', why: 'refused' } : { id: 'gold' }, { id: 'pay' },
+      tried ? { id: 'try', why: 'tried' } : { id: 'try' }, box('red'), box('gold'), { id: 'pay' },
     ]);
     yield* say(s, p.close[c as keyof typeof p.close]);
     if (c === 'try') { tried = true; yield* like(s, SCORE.tryOn); }
-    if (c === 'gold' && p.noGold) { refused = true; continue; }
+    if ((c === 'gold' && p.noGold) || (c === 'red' && p.noRed)) { refused[c] = true; continue; }
     if (c !== 'try' || p.tryEnds) break;
   }
   if (p.gift) {
@@ -169,6 +171,9 @@ const KEEP_CUTS: Partial<Record<KeptId, { first?: CutId; next?: CutId; third?: C
   shoes: { first: 'shoes_show' },
   suitcase: { first: 'suitcase_show' },
   key: { first: 'key_show' },
+  glasses: { first: 'glasses_show' },
+  pot: { first: 'pot_show' },
+  earphone: { first: 'earphone_show' },
 };
 const at0 = (id?: CutId): Record<number, CutId> => (id ? { 0: id } : {});
 
@@ -177,8 +182,9 @@ function* keeping(s: State, id: DayPerson, closed: boolean): Flow {
   const k = dayDef(id).keep;
   if (!k) return;
   const cuts = KEEP_CUTS[k.item];
-  yield* say(s, k.ask.slice(0, 1), at0(cuts?.first));
-  yield* look(s, k.lookAfter);
+  const dressed = s.visitor?.look === 'ma_flower'; // 예식 날에는 꽃을 단 채로 맡긴다
+  yield* say(s, k.ask.slice(0, 1), at0(dressed ? 'key_flower' : cuts?.first));
+  if (!dressed) yield* look(s, k.lookAfter);
   yield* say(s, k.ask.slice(1), cuts?.third ? { ...at0(cuts.next), 1: cuts.third } : at0(cuts?.next));
   yield* tip(s, 'keep');
   const a = yield* choose(`${id}.keep`, 'keep', [{ id: 'just' }, closed ? { id: 'ask', why: 'closed' } : { id: 'ask' }]);
@@ -212,9 +218,10 @@ export function* revisit(s: State, id: DayPerson, picking = false): Flow {
   if (!r) return;
   yield* clock(s, picking && p.pickup ? p.pickup.time : r.time);
   yield { type: 'sfx', id: 'door_chime' };
-  yield* enter(s, id, p.sprite, { affinity: VIP_START, step: 'propose' });
+  const on = r.on?.[s.day];
+  yield* enter(s, id, on?.sprite ?? p.sprite, { affinity: VIP_START, step: 'propose' });
   // 어제 산 반지를 찾으러 오는 길이면 한 번의 방문이다: 수령을 마치고 바로 소품 이야기로 이어진다
-  if (picking && p.pickup) yield* say(s, p.pickup.enter, PICKUP_CUTS[id]); else yield* say(s, r.enter);
+  if (picking && p.pickup) yield* say(s, p.pickup.enter, PICKUP_CUTS[id]); else yield* say(s, on?.enter ?? r.enter);
   yield* say(s, r.small);
   const a = yield* choose(`${id}.small`, 'small', opts('cloth', 'case'));
   yield* step(s, 'close');
@@ -250,7 +257,7 @@ export function* handedOver(s: State, id: DayPerson): Flow {
   s.visitor = null;
   yield { type: 'leave' };
   s.target -= productById(p.offers.perfect).price;
-  yield* store(s, { item: h.item, day: s.day, who: id, what: h.what, whom: null, why: null, clue: null, stamp: 'kept', byStaff: true });
+  if (h.item) yield* store(s, { item: h.item, day: s.day, who: id, what: h.what ?? '', whom: null, why: null, clue: null, stamp: 'kept', byStaff: true });
   yield { type: 'clock' };
   yield* say(s, h.after);
   yield* scene(s, { slip: null });

@@ -101,14 +101,19 @@ SHEET_IDS = {
     'cylinder': ['cylinder'],
     'actor-cape': [None, None, None, 'actor_cape'],
     'rain-umbrella': [None, None, None, 'rain_umbrella'],
+    # 6일차: 변호사·영상 찍는 손님·퇴직 교사 / 선글라스를 쓴 유리 얼굴 신사·나무둥치 노인·두 겹으로 어긋난 메아리 / 숨겨 판 가방을 걸친 원통 손님과 열쇠를 쥔 노파
+    'i': ['gitae', 'jang', 'shin'],
+    'night-h': ['shades', 'sprout', 'echo'],
+    'cylinder-case': ['cylinder_case'],
+    'cats-key': [None, None, 'cats_key', None],
     'night-g': ['nametag', 'nametag_2', 'nametag_3', 'nametag_4'],  # 명찰을 단 손님: 이음매가 드러난 마네킹. 방문마다 다른 어드바이저
 }
-BLINK_KEEP = {'jin', 'lee', 'yeom', 'bang', 'noh'}  # 눈 상자 안에 머리카락이나 눈썹이 걸리는 손님: 달라지지 않은 곳은 건드리지 않는다
+BLINK_KEEP = {'jin', 'lee', 'yeom', 'bang', 'noh', 'gitae', 'jang', 'shin'}  # 눈 상자 안에 머리카락이나 눈썹이 걸리는 손님: 달라지지 않은 곳은 건드리지 않는다
 BLINK_FROM = {'jin_bare': 'jin', 'jin_black': 'jin'}  # 같은 자리·같은 크기의 변형: 눈 감은 덧그림을 원래 그림에서 가져온다
-NO_BLINK = {'faceless_dress', 'corner', 'heosu_tie', 'marsh', 'marsh_necklace', 'faceless', 'actor', 'actor_cape', 'sleeper', 'sleeper_pajama', 'corner_watch', 'cylinder', 'rain_umbrella'}  # 마시: 눈꺼풀이 없다. 얼굴 없는 여자·가면 배우: 눈이 안 보인다. 잠든 아이: 늘 감고 있다. 크리처 시트에는 눈 감은 그림이 없어 모두 깜빡이지 않는다
-TAUPE_OK = {'heosu', 'heosu_tie'}  # 피부가 없는 삼베 머리만 베이지를 쓴다
+NO_BLINK = {'faceless_dress', 'corner', 'heosu_tie', 'marsh', 'marsh_necklace', 'faceless', 'actor', 'actor_cape', 'sleeper', 'sleeper_pajama', 'corner_watch', 'cylinder', 'rain_umbrella', 'shades', 'sprout', 'echo', 'cylinder_case', 'cats_key'}  # 마시: 눈꺼풀이 없다. 얼굴 없는 여자·가면 배우: 눈이 안 보인다. 잠든 아이: 늘 감고 있다. 크리처 시트에는 눈 감은 그림이 없어 모두 깜빡이지 않는다
+TAUPE_OK = {'heosu', 'heosu_tie', 'sprout'}  # 피부가 없는 삼베 머리와 나무껍질만 베이지를 쓴다
 # 사람 피부색을 쓰지 않는 크리처: 위에서부터 이 비율까지. 마시는 얼굴만이다(손은 컷씬과 같은 색)
-NO_SKIN = {'heosu': 1, 'heosu_tie': 1, 'corner': 1, 'corner_watch': 1, 'actor': 1, 'actor_cape': 1, 'cylinder': 1, 'nametag': 1, 'nametag_2': 1, 'nametag_3': 1, 'nametag_4': 1}
+NO_SKIN = {'heosu': 1, 'heosu_tie': 1, 'corner': 1, 'corner_watch': 1, 'actor': 1, 'actor_cape': 1, 'cylinder': 1, 'shades': 1, 'sprout': 1, 'echo': 1, 'nametag': 1, 'nametag_2': 1, 'nametag_3': 1, 'nametag_4': 1}
 SKIN_KEYS = {'skin-a', 'skin-b', 'skin-c'}
 
 
@@ -236,11 +241,13 @@ def match_to(img, src_stats, ref_stats):
 
 # 확장 시트는 시트마다 피부가 한 톤 어둡게 나와서(옷 색이 달라 전체 톤 맞춤만으로는 피부가 밀린다),
 # 피부처럼 보이는 픽셀만 시트 a의 피부 평균색으로 옮긴다. 기존 시트(a·b·c)는 건드리지 않는다.
-SKIN_FIX = {'d', 'rain', 'e', 'f', 'h'}
-TONE_FROM = {'actor': 'c', 'actor-cape': 'c', 'cylinder': 'c', 'rain-umbrella': 'f', 'corner-watch': 'c', 'sleeper-pajama': 'f', 'rain': 'd', 'dress': 'c', 'corner': 'c', 'tie': 'e', 'back-baek': 'c', 'back-marsh': 'c', 'night-c': 'c', 'night-e': 'e', 'night-f': 'f', 'night-g': 'g'}
+SKIN_FIX = {'d', 'rain', 'e', 'f', 'h', 'i'}
+SKIN_EACH = {'i'}  # 시트 안에서도 피부가 서로 다른 시트: 사람마다 따로 옮긴다
+TONE_FROM = {'night-h': 'c', 'cylinder-case': 'c', 'cats-key': 'f', 'actor': 'c', 'actor-cape': 'c', 'cylinder': 'c', 'rain-umbrella': 'f', 'corner-watch': 'c', 'sleeper-pajama': 'f', 'rain': 'd', 'dress': 'c', 'corner': 'c', 'tie': 'e', 'back-baek': 'c', 'back-marsh': 'c', 'night-c': 'c', 'night-e': 'e', 'night-f': 'f', 'night-g': 'g'}
 # 옆 칸으로 조금 넘어간 인물의 가로 범위(시트 폭 비율)
-SPAN = {'cats': (0.476, 0.744), 'rain_umbrella': (0.69, 1)}
+SPAN = {'cats': (0.476, 0.744), 'cats_key': (0.476, 0.744), 'rain_umbrella': (0.69, 1)}
 _REF_SKIN = None
+DROP = {'cats_key': 12}  # 손 아래로 늘어진 물건이 카운터 위에 놓이게 그만큼 내려 그린다
 
 
 def skin_like(c):
@@ -292,6 +299,14 @@ def shift_skin(img, src, ref, zone=None):
     return out
 
 
+def skin_each(img, alpha, zone, n):
+    for i in range(n):
+        part = {(x, y) for x, y in zone if int(x * n / img.width) == i}
+        m = skin_mean(img, alpha, part)
+        if m: img = shift_skin(img, m, _REF_SKIN, part)
+    return img
+
+
 def process_sheet(key, ids, manifest):
     opened = Image.open(os.path.join(SHEETS, f'sheet-{key}-open.png')).convert('RGB')
     size = (round(opened.width * SCALE), round(opened.height * SCALE))
@@ -313,6 +328,7 @@ def process_sheet(key, ids, manifest):
             small = match_to(small, st, _REF_STATS)
         if key in SKIN_FIX and _REF_SKIN:
             zone = skin_zone(small, a_small, len(ids))
+            if key in SKIN_EACH: small, zone = skin_each(small, a_small, zone, len(ids)), set()
             src_skin = skin_mean(small, a_small, zone)
             if src_skin:
                 small = shift_skin(small, src_skin, _REF_SKIN, zone)
@@ -323,6 +339,7 @@ def process_sheet(key, ids, manifest):
         small_closed = match_to(small_closed, char_stats(small_closed, a_small), _REF_STATS)
         if key in SKIN_FIX and _REF_SKIN:
             czone = skin_zone(small_closed, a_small, len(ids))
+            if key in SKIN_EACH: small_closed, czone = skin_each(small_closed, a_small, czone, len(ids)), set()
             cs = skin_mean(small_closed, a_small, czone)
             if cs: small_closed = shift_skin(small_closed, cs, _REF_SKIN, czone)
     w, h = size
@@ -419,7 +436,7 @@ def process_sheet(key, ids, manifest):
                             bp[x - bx0, y - by0] = cols[ck] + (255,)
                             blink_px += 1
         sprite.save(os.path.join(OUT, f'{cid}.png'))
-        entry = {'x': CUSTOMER_X - sw // 2, 'y': COUNTER_Y + 2 - sh, 'w': sw, 'h': sh,
+        entry = {'x': CUSTOMER_X - sw // 2, 'y': COUNTER_Y + 2 - sh + DROP.get(cid, 0), 'w': sw, 'h': sh,
                  'breathSplit': sh - HANDS_ROWS, 'blink': False}
         if blink_px:
             blink.save(os.path.join(OUT, f'{cid}.blink.png'))

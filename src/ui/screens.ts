@@ -317,9 +317,9 @@ export function resultsScreen(host: HTMLElement, s: Readonly<State>, onNext: () 
 }
 
 /** 돌아온 물건의 모습 */
-const RETURNED_ICON: Partial<Record<KeptId, string>> = { gloves: 'kept_gloves_frost', necklace: 'kept_necklace_wet', tie: 'kept_tie_crumpled', pajama: 'kept_pajama_marks', coat: 'kept_coat_ice', watch: 'kept_watch_peel', cape: 'kept_cape_patch', umbrella: 'kept_umbrella_open', shoes: 'kept_shoes_dirt', suitcase: 'kept_suitcase_cut', key: 'kept_key' };
+const RETURNED_ICON: Partial<Record<KeptId, string>> = { gloves: 'kept_gloves_frost', necklace: 'kept_necklace_wet', tie: 'kept_tie_crumpled', pajama: 'kept_pajama_marks', coat: 'kept_coat_ice', watch: 'kept_watch_peel', cape: 'kept_cape_patch', umbrella: 'kept_umbrella_open', shoes: 'kept_shoes_dirt', suitcase: 'kept_suitcase_cut', key: 'kept_key', glasses: 'kept_glasses_ink', pot: 'kept_pot_wet', earphone: 'kept_earphone' };
 /** 떼는 것이 아닌 물건은 안내 문장이 다르다 */
-const ACT_HINT: Partial<Record<KeptId, string>> = { tie: 'act.hintTie', coat: 'act.hintCoat', watch: 'act.hintWatch', umbrella: 'act.hintUmbrella', shoes: 'act.hintShoes', suitcase: 'act.hintSuitcase', key: 'act.hintKey' };
+const ACT_HINT: Partial<Record<KeptId, string>> = { tie: 'act.hintTie', coat: 'act.hintCoat', watch: 'act.hintWatch', umbrella: 'act.hintUmbrella', shoes: 'act.hintShoes', suitcase: 'act.hintSuitcase', key: 'act.hintKey', glasses: 'act.hintGlasses', pot: 'act.hintPot', earphone: 'act.hintEarphone' };
 
 /** 이튿날 아침의 반품 영수증: 크림색 종이. 비고 칸에는 접수 카드에 적힌 만큼만 있다 */
 export function returnedScreen(host: HTMLElement, o: { item: KeptId; amount: number; remark: string; first: boolean; onDone: () => void }): Overlay {

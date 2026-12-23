@@ -492,5 +492,115 @@
   "cylinder_walk": {
     "n": 1,
     "fps": 10
+  },
+  "glasses_show": {
+    "n": 40,
+    "fps": 10
+  },
+  "pot_show": {
+    "n": 40,
+    "fps": 10
+  },
+  "earphone_show": {
+    "n": 40,
+    "fps": 10
+  },
+  "shades_wipe": {
+    "n": 40,
+    "fps": 10,
+    "loop": "again"
+  },
+  "shades_on": {
+    "n": 40,
+    "fps": 10
+  },
+  "shades_case": {
+    "n": 40,
+    "fps": 10
+  },
+  "sprout_pot": {
+    "n": 40,
+    "fps": 10
+  },
+  "sprout_take": {
+    "n": 40,
+    "fps": 10
+  },
+  "echo_tap": {
+    "n": 40,
+    "fps": 10,
+    "loop": "sway"
+  },
+  "echo_wear": {
+    "n": 40,
+    "fps": 10
+  },
+  "beyond_again": {
+    "n": 1,
+    "fps": 10
+  },
+  "shades_lens": {
+    "n": 1,
+    "fps": 10
+  },
+  "shades_look": {
+    "n": 1,
+    "fps": 10
+  },
+  "door_shades": {
+    "n": 1,
+    "fps": 10
+  },
+  "sprout_root": {
+    "n": 1,
+    "fps": 10
+  },
+  "sprout_leaf": {
+    "n": 1,
+    "fps": 10
+  },
+  "dry_soil": {
+    "n": 1,
+    "fps": 10
+  },
+  "sprout_label": {
+    "n": 1,
+    "fps": 10
+  },
+  "door_sprout": {
+    "n": 1,
+    "fps": 10
+  },
+  "echo_tip": {
+    "n": 1,
+    "fps": 10
+  },
+  "echo_note": {
+    "n": 1,
+    "fps": 10
+  },
+  "door_echo": {
+    "n": 1,
+    "fps": 10
+  },
+  "box_glasses": {
+    "n": 1,
+    "fps": 10
+  },
+  "box_pot": {
+    "n": 1,
+    "fps": 10
+  },
+  "box_earphone": {
+    "n": 1,
+    "fps": 10
+  },
+  "bang_phone": {
+    "n": 1,
+    "fps": 10
+  },
+  "key_flower": {
+    "n": 23,
+    "fps": 10
   }
 }

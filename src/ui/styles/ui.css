@@ -135,6 +135,9 @@ button:disabled, button[aria-disabled='true'] { cursor: default; }
 .chip[data-color='pink'] { background: var(--rose); }
 .chip[data-color='black'] { background: var(--ink); }
 .chip[data-color='white'] { background: var(--paper); }
+.chip[data-color='brown'] { background: var(--oxw); }
+.chip[data-color='gold'] { background: var(--brass); }
+.chip[data-color='silver'] { background: var(--ash); }
 .chip[data-color='none'] { background: transparent; border-style: dotted; }
 .price { display: flex; align-items: baseline; gap: 4px; font-family: var(--font-mono); font-size: 11px; line-height: 13px; color: var(--color-money); }
 .price__label { font-family: var(--font-small); font-size: 9px; color: var(--color-text-muted); }

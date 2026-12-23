@@ -1,8 +1,8 @@
-"""게임 대사와 대본(docs/SCRIPT_V2_DAY1~5.md, REVISIT.md)을 양쪽으로 견준다.
+"""게임 대사와 대본(docs/SCRIPT_V2_DAY1~6.md, REVISIT.md)을 양쪽으로 견준다.
   python3 tools/check_script.py
 - 게임에만 있는 글: 대본에 없는 대사·지문 (편집기로 고쳤거나 새로 쓴 글)
 - 대본에만 있는 글: 대본의 대사·지문 중 게임 데이터에 없는 것 (아직 안 옮긴 갈래)
-DAY5의 S110~S113′와 §4는 6일차 이후에 쓰는 글이라 남는 것이 정상이다.
+DAY6의 S130 다시 온 모습은 7일차 밤에 쓰는 글이라 남는 것이 정상이다.
 테스트에는 넣지 않는다. 편집기로 대사를 고치면 어긋나는 것이 정상이다.
 """
 import json, os, re
@@ -18,8 +18,8 @@ def texts(node, path=''):
     elif isinstance(node, dict):
         for k, x in node.items(): yield from texts(x, f'{path}/{k}')
 
-DOCS = ('DAY1', 'DAY2', 'DAY3', 'DAY4', 'DAY5', 'REVISIT')
-NAMES = '한여름|강도윤|진영숙|백설|마시(?: 씨)?|주인공|로즈|서윤|오미란|윤재희|박정호|허수|차은호|송하람|도민혁|이복순|제이미|마은재|염가람|방미경|노가영|원통 손님|원통 속 목소리|노파|배우|비 손님|아이|여자|나'
+DOCS = ('DAY1', 'DAY2', 'DAY3', 'DAY4', 'DAY5', 'DAY6', 'REVISIT')
+NAMES = '한여름|강도윤|진영숙|백설|마시(?: 씨)?|주인공|로즈|서윤|오미란|윤재희|박정호|허수|차은호|송하람|도민혁|이복순|제이미|마은재|염가람|방미경|노가영|오기태|장민서|신경희|신사|할머니|메아리|원통 손님|원통 속 목소리|노파|배우|비 손님|아이|여자|나'
 game = [t for f in ('people', 'story', 'kept') for t in texts(json.loads(read(f'src/data/{f}.json')), f)]
 clean = norm(re.sub(r'\{[^}]*\}', '', ''.join(read(f'docs/SCRIPT_V2_{d}.md') for d in DOCS)))
 flat = re.sub(r'\n', '', clean)

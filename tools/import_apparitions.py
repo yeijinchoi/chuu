@@ -121,6 +121,26 @@ def element_mask(crop, a):
     return lambda x, y: ap[x, y] > 140 or max(abs(ip[x, y][i] - bg[i]) for i in range(3)) > 46
 
 
+def bow_face(manifest):
+    """6일차 04:44: 거울 속 얼굴이 고개를 숙이고 휴대폰 빛을 받는다. 빛이 꺼진 그림도 같은 자리·같은 윤곽으로 옮긴다."""
+    lit = Image.open(os.path.join(SHEETS, 'horror-bow-open.png')).convert('RGB')
+    dark = Image.open(os.path.join(SHEETS, 'horror-bow-dark.png')).convert('RGB')
+    alpha = Image.open(os.path.join(SHEETS, 'horror-bow-alpha.png')).convert('L')
+    bb = element_boxes(lit, alpha)[3]
+    item = ITEMS[('a', 3)]
+    s = min(item['box'][0] / (bb[2] - bb[0]), item['box'][1] / (bb[3] - bb[1]))
+    w, h = size = (round((bb[2] - bb[0]) * s), round((bb[3] - bb[1]) * s))
+    ap = alpha.crop(bb).resize(size, Image.BOX).load()
+    mask = [[ap[x, y] > 140 for x in range(w)] for y in range(h)]
+    for kind, im in (('bowFace', lit), ('bowFace_dark', dark)):
+        keys, _ = cust.convert_limited(im.crop(bb).resize(size, Image.BOX), mask, 0, w, max_keys=10)
+        out = Image.new('RGBA', size, (0, 0, 0, 0))
+        for (x, y), k in keys.items(): out.putpixel((x, y), cust.cols[k] + (255,))
+        out.save(os.path.join(OUT, f'{kind}.png'))
+        manifest[kind] = {'x': item['at'][0] - w // 2, 'y': item['at'][1] - h // 2, 'w': w, 'h': h}
+        print(kind, manifest[kind])
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     manifest = {}
@@ -187,6 +207,7 @@ def main():
                 manifest[item['kind']]['lids'] = True
                 print('  lids', len(boxes), 'eyes', len(half), len(full), 'px')
             print(item['kind'], manifest[item['kind']])
+    bow_face(manifest)
     json.dump(manifest, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1)
 
 

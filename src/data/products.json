@@ -302,5 +302,77 @@
     "kind": "로퍼",
     "color": "black",
     "price": 4900000
+  },
+  {
+    "id": "briefcase_monday",
+    "name": "서류 가방 '월요일'",
+    "category": "bag",
+    "kind": "서류 가방",
+    "color": "black",
+    "price": 7000000
+  },
+  {
+    "id": "briefcase_brown",
+    "name": "서류 가방 '수요일'",
+    "category": "bag",
+    "kind": "서류 가방",
+    "color": "brown",
+    "price": 6800000
+  },
+  {
+    "id": "briefcase_croc",
+    "name": "서류 가방 '일요일'",
+    "category": "bag",
+    "kind": "서류 가방",
+    "color": "black",
+    "price": 14500000
+  },
+  {
+    "id": "perfume_seven",
+    "name": "향수 세트 '일곱 개의 아침'",
+    "category": "jewelry",
+    "kind": "향수 세트",
+    "color": "white",
+    "price": 1500000
+  },
+  {
+    "id": "perfume_one",
+    "name": "향수 '하나의 저녁'",
+    "category": "jewelry",
+    "kind": "향수",
+    "color": "white",
+    "price": 380000
+  },
+  {
+    "id": "perfume_crystal",
+    "name": "향수 '유리 정원'",
+    "category": "jewelry",
+    "kind": "향수",
+    "color": "white",
+    "price": 4200000
+  },
+  {
+    "id": "cuff_ginkgo",
+    "name": "커프스 '은행잎'",
+    "category": "jewelry",
+    "kind": "커프스",
+    "color": "silver",
+    "price": 1800000
+  },
+  {
+    "id": "cuff_gold",
+    "name": "커프스 '금빛 은행잎'",
+    "category": "jewelry",
+    "kind": "커프스",
+    "color": "gold",
+    "price": 1950000
+  },
+  {
+    "id": "cuff_diamond",
+    "name": "커프스 '첫서리'",
+    "category": "jewelry",
+    "kind": "커프스",
+    "color": "silver",
+    "price": 18000000
   }
 ]

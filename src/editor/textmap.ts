@@ -18,7 +18,7 @@ export const FILE_NAMES: Record<FileId, string> = {
 export type DataSet = Record<FileId, unknown>;
 
 /** 글이 아닌 키(식별자·분류·시각). 영어 소문자로만 된 값(손님 id, 정답 선택지 …)은 아래에서 따로 거른다 */
-const SKIP_KEYS = new Set(['id', 'category', 'color', 'time', 'owner']);
+const SKIP_KEYS = new Set(['id', 'category', 'color', 'time', 'owner', 'fitMenu', 'menu']);
 
 export interface Leaf {
   file: FileId;
@@ -130,15 +130,15 @@ const GREET = { bright: '밝게 인사했을 때', nod: '가볍게 고개만 숙
 const PROBE = { item: '품목을 물었을 때', use: '쓸 자리를 물었을 때', budget: '예산을 물었을 때', watch: '관찰했을 때' };
 /** 손님 데이터의 첫 단계 키 → [소제목, 그 아래 키의 이름] */
 export const PERSON_KEYS: Record<string, [string, Record<string, string>?]> = {
-  name: ['기본'], contact: ['문자·연락처', { memo: '연락처 메모', good: '좋아하는 문자에 답장', ok: '보통 문자에 답장', bad: '싫어하는 문자에 답장' }],
+  name: ['기본'], contact: ['문자·연락처', { memo: '연락처 메모', good: '좋아하는 문자에 답장', ok: '보통 문자에 답장', bad: '싫어하는 문자에 답장', replyOn: '예식 날 답장' }],
   enter: ['입장'], greet: ['인사', GREET], serve: ['대접', { water: '탄산수', choco: '초콜릿', none: '내지 않았을 때', tea: '따뜻한 차' }], clue: ['접수 카드 단서'], probe: ['니즈 파악', PROBE],
   offer: ['제안', { perfect: '맞는 상품', near: '비슷한 상품', over: '예산을 넘는 상품', wrong: '다른 상품' }],
   close: ['클로징', { try: '시착', red: '빨간 상자', gold: '금색 상자', pay: '바로 결제' }], goldAfterUse: ['클로징'],
   gift: ['선물 카드', { ask: '묻는 말', yes: '넣어 드릴 때' }], addon: ['덧붙여 권하기', { cloth: '천 세트', case: '보관 상자' }],
   paid: ['결제'], keep: ['보관 접수', { ask: '맡기는 말', why: '어떤 물건인지 물었을 때', after: '접수 직후', card: '접수 카드' }],
-  overnight: ['하루 보관'], pickup: ['산 물건을 찾으러 온 날', { enter: '입장', leave: '퇴장', handed: '다른 직원이 건넬 때' }], revisit: ['문자 받고 다시 온 날', { enter: '입장', small: '소품', paid: '결제', leave: '퇴장' }], handover: ['다른 직원에게 넘어간 날', { enter: '입장', what: '접수 카드', after: '속마음' }],
+  overnight: ['하루 보관'], pickup: ['산 물건을 찾으러 온 날', { enter: '입장', leave: '퇴장', handed: '다른 직원이 건넬 때' }], revisit: ['문자 받고 다시 온 날', { enter: '입장', small: '소품', paid: '결제', leave: '퇴장', on: '예식 날 입장' }], handover: ['다른 직원에게 넘어간 날', { enter: '입장', what: '접수 카드', after: '속마음' }],
   regular: ['단골 제안', { yes: '권했을 때', no: '권하지 않았을 때' }],
-  drawer: ['서랍', { right: '맞는 물건', wrong: '다른 물건', none: '닫았을 때' }], talk: ['말 건네기'], fit: ['시착 선택', { offer: '시착을 권했을 때', hand: '그대로 건넸을 때' }],
+  drawer: ['서랍', { right: '맞는 물건', wrong: '다른 물건', none: '닫았을 때' }], talk: ['말 건네기'], mimic: ['말 건네기 (따라 했을 때)'], fit: ['시착 선택', { offer: '시착을 권했을 때', hand: '그대로 건넸을 때' }],
   pack: ['상자 준비', { red: '빨간 상자를 폈을 때', gold: '금색 상자를 폈을 때', none: '펴지 않았을 때' }],
   door: ['문밖 응대', { enter: '입장', tell: '사연을 말하고 판다', back: '돌려보낸다' }],
   tell: ['사연을 말하고 판다'], tellEmpty: ['사연을 말하고 판다'], tellAfter: ['사연을 말하고 판다'], broke: ['사연을 말하고 판다 (수칙을 어긴 밤)'], must: ['예산을 묻지 않았을 때'],

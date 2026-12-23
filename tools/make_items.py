@@ -65,7 +65,15 @@ def rosy(c):
     return C[min(ROSES, key=lambda k: abs(l[0] - ROSE_DIM - LAB[k][0]))]
 ROSE_DIM = 6
 
-def cut(sheet, ids, w=256, hole=False):
+CLAY = ['oxm', 'oxw', 'oxl', 'skin-b', 'skin-a']
+def clay(c):
+    """구운 흙과 갈색 가죽: 주황 기가 도는 점은 밝기만 보고 한 갈래에 맞춘다. 그냥 두면 황동색과 와인색이 얼룩진다"""
+    h, s_, _ = colorsys.rgb_to_hsv(*(x / 255 for x in c)); l = lab(c)
+    if s_ < 0.4 or not (h * 360 < 27 or h * 360 > 350) or l[0] < 12: return near(c)
+    return C[min(CLAY, key=lambda k: abs(l[0] - LABS[k]))]
+LABS = {k: lab(C[k])[0] for k in CLAY}
+
+def cut(sheet, ids, w=256, hole=False, tone=None):
     if skip(sheet): return
     im = Image.open(os.path.join(ROOT, 'docs/concept', sheet)).convert('RGB')
     im = im.resize((w, round(im.height * w / im.width)), Image.BOX)
@@ -101,7 +109,7 @@ def cut(sheet, ids, w=256, hole=False):
         out = Image.new('RGBA', (e - s, b - t))
         for y in range(t, b):
             for x in range(s, e):
-                if not seen[y][x]: out.putpixel((x - s, y - t), near(px[x, y]) + (255,))
+                if not seen[y][x]: out.putpixel((x - s, y - t), (tone or near)(px[x, y]) + (255,))
         save(pid, out)
 
 def save(pid, im):
@@ -118,6 +126,9 @@ cut('items-v3/items-a-jewelry.png', ['cameo_letter', 'tennis_constellation', 'pe
 cut('items-v3/items-e-sunglasses.png', ['sunglasses_noon', 'sunglasses_thick', 'sunglasses_gold'])
 cut('items-v3/items-e-muffler.png', ['muffler_fog', 'muffler_snow', 'shawl_fur'])
 cut('items-v3/items-e-loafer.png', ['loafer_slow', 'loafer_soft', 'loafer_buckle'])
+cut('items-v3/items-f-briefcase.png', ['briefcase_monday', 'briefcase_brown', 'briefcase_croc'], hole=True, tone=clay)
+cut('items-v3/items-f-perfume.png', ['perfume_seven', 'perfume_one', 'perfume_crystal'])
+cut('items-v3/items-f-cufflinks.png', ['cuff_ginkgo', 'cuff_gold', 'cuff_diamond'])
 
 
 def strap(c):
@@ -179,6 +190,10 @@ cut_alpha('v2-kept/boxkey-states.png', ['kept_box', 'kept_key'], 240)
 cut_alpha('v2-kept/shoes-states.png', ['kept_shoes', 'kept_shoes_bare', 'kept_shoes_dirt'], 300)  # 밑창에 마른 흙 / 흙을 턴 것 / 흙이 다시 묻은 것
 cut_alpha('v2-kept/suitcase-states.png', ['kept_suitcase', 'kept_suitcase_bare', 'kept_suitcase_cut'], 230, tone=rosy)  # 태그 있음 / 뗌 / 잘린 끈과 휜 지퍼
 cut_alpha('v2-kept/keybare-earphone.png', ['kept_key_bare', 'kept_earphone'], 240)  # 방울을 뺀 열쇠 / 이어폰 한 짝
+cut_alpha('v2-kept/glasses-states.png', ['kept_glasses', 'kept_glasses_bare', 'kept_glasses_ink'], 300)  # 날짜 칸이 빈 스티커 / 칸을 지운 것 / 잉크가 번진 것
+cut_alpha('v2-kept/pot-states.png', ['kept_pot', 'kept_pot_bare', 'kept_pot_wet'], 240, tone=clay)  # 바닥에 이름 스티커 / 흰 라벨로 덮은 것 / 젖은 흙이 번진 것
+cut_alpha('v2-kept/earphone-tip.png', ['kept_earphone_bare'], 152)  # 이어팁을 바꾼 이어폰
+for a, b in (('photo-yeom-tell.png', 'yeom_tell'), ('photo-yeom-back.png', 'yeom_back'), ('photo-bang-tell.png', 'bang_tell'), ('photo-noh-tell.png', 'noh_tell'), ('photo-noh-back.png', 'noh_back')): photo(a, b)
 for a, b in (('photo-jamie-one.png', 'jamie_one'), ('photo-jamie-two.png', 'jamie_two')): photo(a, b, tone=rosy)
 for a, b in (('photo-ma-hand.png', 'ma_hand'),): photo(a, b)
 photo('photo-ma-plan.png', 'ma_plan', tone=rosy)

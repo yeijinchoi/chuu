@@ -97,6 +97,11 @@ def make(job):
     for f in fs[a:b][::-1 if c.get('reverse') else 1]:
         prev = index(shrink(f), prev, c.get('lift', 1.0), c.get('rose'), c.get('mute', False))
         idx.append(neon(shrink(f), prev[0]) if c.get('neon') else beam(prev[0]) if c.get('beam') else prev[0])
+    if 'flower' in c:  # 스탠딩에 단 꽃과 같은 꽃을 장마다 같은 자리에 단다
+        from pin_flower import flower
+        f, (x, y) = flower(11), c['flower']
+        for (i, j) in ((i, j) for j in range(f.height) for i in range(f.width) if f.getpixel((i, j))[3]):
+            for k in idx: k[y - f.height // 2 + j, x - f.width // 2 + i] = [tuple(map(int, v)) for v in RGB].index(f.getpixel((i, j))[:3])
     path = os.path.join(OUT, f'{cid}.png')
     save(idx, path)
     return cid, {'n': len(idx), 'fps': fps, **{k: c[k] for k in ('loop', 'still') if k in c}}, os.path.getsize(path) // 1024

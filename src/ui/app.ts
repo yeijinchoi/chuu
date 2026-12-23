@@ -202,8 +202,9 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     stage.frames.phone.classList.toggle('is-half', on);
     phone.setClosing(on);
     if (on) { dialogue.hide(); choices.clear(); showSheet('phone'); autoSheet = 'phone'; }
-    renderer.setOtherFace((session?.state.day ?? 1) >= 4);
-    renderer.setSilhouette(on ? 1 : 0, on ? 4 : 0);
+    const day = session?.state.day ?? 1;
+    renderer.setOtherFace(day >= 6 ? 'bowFace' : day >= 4 ? 'mirrorFace' : null);
+    renderer.setSilhouette(on ? 1 : 0, on ? (day >= 6 ? 2 : 4) : 0);
     syncBgm();
   };
 
@@ -247,7 +248,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
             // 셔터가 다 내려온 뒤, 셔터 뒤에서 매장을 새벽으로 바꾼다
             phone.openHome();
             dialogue.hide();
-            shutter.move(true, () => { setShift('dawn'); syncDrawer(); syncBgm(); phone.unlockDawnRules(); release(); });
+            shutter.move(true, () => { setShift('dawn'); syncDrawer(); syncBgm(); if (!e.quiet) phone.unlockDawnRules(); release(); });
           } else {
             phone.openBook();
             shutter.move(false, release);
@@ -290,7 +291,12 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
       return 'wait';
     }
     // 답장은 보냄 칩 뒤 1.5~3초에 온다
-    phone.receive(m, slow ? 2100 + Math.random() * 1500 : 950, release);
+    // 6일차 04:44에는 빛을 받은 얼굴이 다 떠오른 뒤에 문자가 온다
+    const wait = m.with === ME && m.day >= 6 ? 3600 : slow ? 2100 + Math.random() * 1500 : 950;
+    phone.receive(m, wait, () => {
+      if (m.with === ME && closingMode) renderer.dimOtherFace(); // 문자가 도착하면 얼굴을 비추던 빛이 꺼진다
+      release();
+    });
     return 'wait';
   }
 
