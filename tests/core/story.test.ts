@@ -263,6 +263,10 @@ describe('2일차 밤', () => {
     expect(g.state.outcomes.tie).toBe('back');
     expect(g.log.filter(([id]) => id.startsWith('heosu.sure'))).toHaveLength(2);
   });
+  it("오미란의 카드에는 사연을 물었을 때만 '둘째'가 적힌다", () => {
+    const card = (keep: string) => play({ 'oh.probe1': 'use', 'd3.texting': ['oh:arrival', 'finish'], 'oh.small': 'case', 'oh.keep': keep }, 4).g.state.cards.find((c) => c.item === 'pajama');
+    expect([card('just')?.whom, card('ask')?.whom]).toEqual([null, '둘째']);
+  });
   it('하루의 끝은 04:44 → 셔터 → 장부 → 정산서 → 다음 날 차례이고, 그 사이에 다른 말이 없다', () => {
     const { events, g } = play({}, 'returned.gloves');
     const a = events.findIndex((e) => e.type === 'close');
