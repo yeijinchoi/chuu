@@ -32,8 +32,8 @@ export class Session {
   private readonly gen: Flow;
   private input: string | undefined;
 
-  constructor(name: string, seed: number) {
-    this.state = newState(name, seed);
+  constructor(name: string, seed: number, oldDays = 0) {
+    this.state = newState(name, seed, oldDays);
     this.gen = story(this.state);
   }
 
@@ -65,7 +65,7 @@ export class Session {
   answer(a: string): GameEvent[] { return this.feed(a) ? this.drain() : []; }
 
   save(): SaveV2 {
-    return { v: 2, name: this.state.name, seed: this.state.seed, log: this.log.map((x) => [...x]), day: this.state.day, clock: this.state.clock };
+    return { v: 2, name: this.state.name, seed: this.state.seed, log: this.log.map((x) => [...x]), oldDays: this.state.oldDays, day: this.state.day, clock: this.state.clock };
   }
 
   /**
@@ -73,7 +73,7 @@ export class Session {
    * 같은 물음에 맞는 답이 더 없으면 그 자리에서 이어 간다
    */
   static resume(save: SaveV2): Session {
-    const g = new Session(save.name, save.seed);
+    const g = new Session(save.name, save.seed, save.oldDays);
     g.begin();
     // 손님이 오는 순서가 바뀌어도 기록이 이어지게, 자리가 아니라 물음 id로 찾는다. 한 번 쓴 답은 다시 쓰지 않는다
     const used = new Set<number>();
@@ -87,6 +87,9 @@ export class Session {
     return g;
   }
 }
+
+/** 목표를 낮추기 전의 저장에는 oldDays가 없다. 정산서를 덮은 날까지는 그때의 목표로 되살려야 손님이 오간 기록이 그대로 이어진다 */
+const settled = (log: readonly [string, string][]): number => log.filter(([id]) => /^(d\d\.)?report$/.test(id)).length;
 
 export const SAVE_KEY = 'lumiere.save.v2';
 export interface Store { getItem(k: string): string | null; setItem(k: string, v: string): void }
@@ -102,6 +105,6 @@ export function readSave(store: Store): SaveV2 | null | 'corrupt' {
     const s = JSON.parse(raw) as Partial<SaveV2> | null;
     const ok = !!s && s.v === 2 && typeof s.name === 'string' && s.name.length > 0 && typeof s.seed === 'number' && Array.isArray(s.log)
       && s.log.every((x) => Array.isArray(x) && x.length === 2 && x.every((y) => typeof y === 'string'));
-    return ok ? { v: 2, name: s.name as string, seed: s.seed as number, log: s.log as [string, string][], day: Number(s.day) || 1, clock: String(s.clock ?? '') } : 'corrupt';
+    return ok ? { v: 2, name: s.name as string, seed: s.seed as number, log: s.log as [string, string][], oldDays: typeof s.oldDays === 'number' ? s.oldDays : settled(s.log as [string, string][]), day: Number(s.day) || 1, clock: String(s.clock ?? '') } : 'corrupt';
   } catch { return 'corrupt'; }
 }

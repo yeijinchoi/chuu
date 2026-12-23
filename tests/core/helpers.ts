@@ -22,11 +22,14 @@ export type Until = 1 | 2 | 3 | 4 | 5 | 6 | string;
 const reached = (s: State, ask: Ask, until: Until): boolean =>
   typeof until === 'number' ? s.day === until + 1 && !/^(d\d\.)?(returned|photo)\b/.test(ask.id) : ask.id === until;
 
+/** play의 oldDays에 넣는다: 이레 내내 낮추기 전의 목표로 센 판. 손님이 넘어가거나 새벽 근무에서 빠지는 장면을 볼 때 쓴다 */
+export const OLD = 7;
+
 type Picks = Record<string, string | string[]>;
-/** 정해 둔 답이 있으면 그 답, 없으면 기본 답으로 간다. pick의 키는 물음 id (뒤 번호는 떼고 찾는다) */
-export function play(pick: Picks, until: Until = 1): { g: Session; events: GameEvent[] } {
+/** 정해 둔 답이 있으면 그 답, 없으면 기본 답으로 간다. oldDays를 주면 그날까지는 낮추기 전의 목표로 센다. pick의 키는 물음 id (뒤 번호는 떼고 찾는다) */
+export function play(pick: Picks, until: Until = 1, oldDays = 0): { g: Session; events: GameEvent[] } {
   const name = '정연', seed = 1;
-  const g = new Session(name, seed);
+  const g = new Session(name, seed, oldDays);
   const events = [...g.begin()];
   const queue = new Map(Object.entries(pick).map(([k, v]) => [k, Array.isArray(v) ? [...v] : [v]]));
   for (let n = 0; n < 1000 && g.ask && g.ask.kind !== 'end' && !reached(g.state, g.ask, until); n++) {

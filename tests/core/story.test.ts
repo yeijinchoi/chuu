@@ -6,7 +6,7 @@ import { remark } from '../../src/core/story';
 import { Session, readSave, valid, writeSave } from '../../src/core/session';
 import { STORY, dayDef, nightDef } from '../../src/core/data';
 import type { GameEvent, State } from '../../src/core/types';
-import { answers, play } from './helpers';
+import { OLD, answers, play } from './helpers';
 
 // 글은 편집기에서 바뀔 수 있으니 문장을 직접 적어 비교하지 않는다
 const k = dayDef('hanyeoreum').keep!.card;
@@ -16,16 +16,16 @@ const rules = (s: State): number[] => s.violations.map((v) => v.rule);
 const rude = (s: State): string[] => s.mannerSlips.map((v) => v.who);
 
 describe('금액', () => {
-  it('기본 판매 1,330만, 목표 미달', () => {
-    expect(reportOf(day1({ 'baek.deal': 'tell', 'marsh.deal': 'back' }))).toMatchObject({ daySum: 13_300_000, sum: 13_300_000, missed: true });
+  it('기본 판매 1,330만이면 목표 1,060만을 채운다', () => {
+    expect(reportOf(day1({ 'baek.deal': 'tell', 'marsh.deal': 'back' }))).toMatchObject({ daySum: 13_300_000, sum: 13_300_000, target: 10_600_000, missed: false });
   });
-  it('천 세트를 얹으면 1,342만으로 미달, 보관 상자를 얹으면 1,360만으로 달성', () => {
-    expect(reportOf(day1({ 'jin.addon': 'cloth' }))).toMatchObject({ daySum: 13_420_000, missed: true });
-    expect(reportOf(day1({ 'jin.addon': 'case' }))).toMatchObject({ daySum: 13_600_000, missed: false });
+  it('천 세트를 얹으면 1,342만, 보관 상자를 얹으면 1,360만', () => {
+    expect(reportOf(day1({ 'jin.addon': 'cloth' }))).toMatchObject({ daySum: 13_420_000 });
+    expect(reportOf(day1({ 'jin.addon': 'case' }))).toMatchObject({ daySum: 13_600_000 });
   });
-  it('장갑만 숨겨 팔면 미달, 목걸이를 숨겨 팔면 달성하고 다음 날 반품으로 빠진다', () => {
-    expect(reportOf(day1({ 'baek.deal': 'hide' }))).toMatchObject({ sum: 13_580_000, missed: true });
-    expect(reportOf(day1({ 'baek.deal': 'tell', 'marsh.deal': 'hide' }))).toMatchObject({ sum: 17_800_000, missed: false });
+  it('숨겨 팔면 그날 실적에 들어가고 다음 날 반품으로 빠진다', () => {
+    expect(reportOf(day1({ 'baek.deal': 'hide' }))).toMatchObject({ sum: 13_580_000 });
+    expect(reportOf(day1({ 'baek.deal': 'tell', 'marsh.deal': 'hide' }))).toMatchObject({ sum: 17_800_000 });
     // 반품은 판 날이 아니라 돌아온 날의 실적에서 빠진다
     const { g } = play({ 'baek.deal': 'tell', 'marsh.deal': 'hide' });
     expect(g.state.returned).toEqual([{ day: 2, item: 'necklace', amount: 4_500_000 }]);
@@ -150,8 +150,8 @@ describe('다음 날 아침', () => {
 describe('2일차 낮', () => {
   const TIE = { 'd2.texting': ['kang:arrival', 'finish'] };
   const MET = { 'jin.addon': 'case' }; // 1일차 목표를 채운다
-  const s2 = (pick: Record<string, string | string[]>): State => play(pick, 'd2.report').g.state;
-  const ids = (pick: Record<string, string | string[]>): string[] => play(pick, 2).g.log.map(([id]) => id);
+  const s2 = (pick: Record<string, string | string[]>, old = 0): State => play(pick, 'd2.report', old).g.state;
+  const ids = (pick: Record<string, string | string[]>, old = 0): string[] => play(pick, 2, old).g.log.map(([id]) => id);
   it('다시 부를 수 있는 손님은 아직 맡긴 물건이 없는 VIP뿐이다', () => {
     const s = play({}, 'd2.texting').g.state;
     expect(s.contacts).toEqual(['jin', 'hanyeoreum', 'kang']);
@@ -162,7 +162,8 @@ describe('2일차 낮', () => {
     expect(ids({ 'kang.greet': 'bright' })).not.toContain('d2.texting');
   });
   it('문자를 받으면 와서 소품을 사고 넥타이를 맡긴다. 싫어하는 문자를 받거나 부르지 않으면 오지 않는다', () => {
-    expect(s2(TIE)).toMatchObject({ drawer: ['watch', 'tie'].reverse() });
+    expect(s2(TIE)).toMatchObject({ drawer: ['tie'] });
+    expect(s2(TIE, OLD)).toMatchObject({ drawer: ['tie', 'watch'] });
     expect(s2({ 'd2.texting': ['kang:greeting', 'finish'] }).cards.map((c) => c.item)).not.toContain('tie');
     expect(s2({}).cards.map((c) => c.item)).not.toContain('tie');
     const g = play({ 'd2.texting': ['kang:greeting', 'finish'] }, 'oh.greet').g;
@@ -190,18 +191,18 @@ describe('2일차 낮', () => {
     expect(() => play({ 'yoon.close': ['gold', 'gold'] }, 'd2.report')).toThrow();
   });
   it('1일차 목표를 못 채우면 박정호가 다른 직원에게 가고 목표가 160만 내려간다', () => {
-    const s = s2({});
+    const s = s2({}, OLD);
     expect(s.target).toBe(3_490_000);
     expect(s.cards.at(-1)).toMatchObject({ item: 'watch', who: 'park', byStaff: true, whom: null });
-    expect(ids({})).not.toContain('park.greet');
+    expect(ids({}, OLD)).not.toContain('park.greet');
     expect(guests(s)).toEqual([]); // 시계를 찾아오는 이는 없다
-    expect(s2(MET)).toMatchObject({ target: 5_090_000 });
-    expect(ids(MET)).toContain('park.greet');
+    expect(s2({})).toMatchObject({ target: 3_800_000 });
+    expect(ids({})).toContain('park.greet');
   });
-  it('금액: 셋이 479만, 강도윤이 30만 원짜리를 사면 목표와 같다. 어제 반품은 오늘에서 빠진다', () => {
-    expect(reportOf(s2(MET))).toMatchObject({ daySum: 4_790_000, missed: true, handover: true });
-    expect(reportOf(s2({ ...MET, ...TIE, 'kang.small': 'case' }))).toMatchObject({ daySum: 5_090_000, missed: false });
-    expect(reportOf(s2({ ...TIE, 'kang.small': 'case' }))).toMatchObject({ daySum: 3_490_000, missed: false });
+  it('금액: 셋이 479만이면 목표 380만을 채운다. 어제 반품은 오늘에서 빠진다', () => {
+    expect(reportOf(s2(MET))).toMatchObject({ daySum: 4_790_000, missed: false, handover: false });
+    expect(reportOf(s2({ ...MET, ...TIE, 'kang.small': 'case' }))).toMatchObject({ daySum: 5_090_000 });
+    expect(reportOf(s2({ ...TIE, 'kang.small': 'case' }, OLD))).toMatchObject({ daySum: 3_490_000, target: 3_490_000, missed: false });
     expect(reportOf(s2({ ...MET, 'baek.deal': 'hide' }))).toMatchObject({ sum: 4_510_000, returns: [{ amount: 280_000 }] });
   });
   it('첫 반품 때문에 모자란 날은 손님을 넘기지 않는다', () => {
@@ -225,10 +226,10 @@ describe('2일차 밤', () => {
     expect(s.messages.filter((m) => m.with === 'me').map((m) => m.day)).toEqual([1, 2]);
   });
   it('빈 밤에도 다른 직원이 받은 시계가 있으면 서랍이 비었다고 하지 않는다', () => {
-    const lines = (pick: Record<string, string>): string[] => play(pick, 2).events.flatMap((e) => (e.type === 'line' ? [e.line.text] : []));
-    expect(lines({})).not.toContain('서랍은 비어 있다.');
-    expect(lines({})).toContain('문 쪽에서 소리가 나지 않는다.');
-    expect(lines({ 'jin.addon': 'case' })).toContain('서랍은 비어 있다.');
+    const lines = (pick: Record<string, string>, old = 0): string[] => play(pick, 2, old).events.flatMap((e) => (e.type === 'line' ? [e.line.text] : []));
+    expect(lines({}, OLD)).not.toContain('서랍은 비어 있다.');
+    expect(lines({}, OLD)).toContain('문 쪽에서 소리가 나지 않는다.');
+    expect(lines({})).toContain('서랍은 비어 있다.');
   });
   it('다시 온 손님에게는 숨기고 팔 수 없다', () => {
     expect(() => end({ ...HID, 'baek.again': 'hide' })).toThrow();
@@ -269,8 +270,8 @@ describe('3일차', () => {
   const MET = { 'jin.addon': 'case' }; // 1일차 목표를 채운다
   const TIE2 = { 'd2.texting': ['kang:arrival', 'finish'], 'kang.small': 'case' }; // 2일차 목표까지 채운다
   const ALL3 = { ...MET, ...TIE2, 'd3.texting': ['oh:arrival', 'yoon:private', 'park:greeting', 'finish'] };
-  const s3 = (pick: Record<string, string | string[]>): State => play(pick, 'd3.report').g.state;
-  const ids = (pick: Record<string, string | string[]>): string[] => play(pick, 3).g.log.map(([id]) => id);
+  const s3 = (pick: Record<string, string | string[]>, old = 0): State => play(pick, 'd3.report', old).g.state;
+  const ids = (pick: Record<string, string | string[]>, old = 0): string[] => play(pick, 3, old).g.log.map(([id]) => id);
   const clocks = (pick: Record<string, string | string[]>, until: string): string[] => {
     const { g } = play(pick, until);
     const r = new Session('정연', 1);
@@ -312,24 +313,25 @@ describe('3일차', () => {
     const count = (pick: Record<string, string | string[]>): number => play(pick, 'd3.note.dawn').events.filter((e) => e.type === 'enter' && e.id === 'park').length;
     expect(count({ ...MET, ...TIE2 })).toBe(2); // 2일차 첫 방문, 3일차 수령
     expect(count(ALL3)).toBe(2);
-    const lines = (pick: Record<string, string | string[]>): string => play(pick, 'd3.note.dawn').events.flatMap((e) => (e.type === 'line' ? [e.line.text] : [])).join('\n');
+    const lines = (pick: Record<string, string | string[]>, old = 0): string => play(pick, 'd3.note.dawn', old).events.flatMap((e) => (e.type === 'line' ? [e.line.text] : [])).join('\n');
     const p = dayDef('park').pickup!;
-    expect(lines({})).toContain(p.handed![0]!.slice(2)); // 2일차에 다른 직원이 응대했다
-    expect(lines({})).not.toContain(p.enter[2]!.slice(2));
+    expect(lines({}, OLD)).toContain(p.handed![0]!.slice(2)); // 2일차에 다른 직원이 응대했다
+    expect(lines({}, OLD)).not.toContain(p.enter[2]!.slice(2));
     expect(lines(ALL3)).toContain(p.enter[2]!.slice(2));
     expect(lines(ALL3)).not.toContain(p.leave[0]!.slice(2));
   });
-  it('금액: 셋이 802만, 목표는 832만. 소품을 30만 원어치 더 팔면 채운다', () => {
+  it('금액: 셋이 802만, 목표는 640만. 소품은 그 위에 더해진다', () => {
     const base = { ...MET, ...TIE2 };
-    expect(reportOf(s3(base))).toMatchObject({ daySum: 8_020_000, target: 8_320_000, missed: true, handover: true });
+    expect(reportOf(s3(base))).toMatchObject({ daySum: 8_020_000, target: 6_400_000, missed: false, handover: false });
     expect(reportOf(s3({ ...base, 'd3.texting': ['oh:arrival', 'finish'], 'oh.small': 'case' }))).toMatchObject({ daySum: 8_320_000, missed: false });
   });
   it('2일차 목표를 못 채우면 도민혁이 넘어가고 목표가 42만 내려간다. 우산을 찾아오는 이는 없다', () => {
-    const s = s3(MET);
+    const s = s3(MET, OLD);
     expect(s.target).toBe(7_900_000);
     expect(s.cards.at(-1)).toMatchObject({ item: 'umbrella', who: 'do', byStaff: true, stamp: 'kept' });
     expect(guests(s)).toEqual([]);
-    expect(ids(MET)).not.toContain('do.greet');
+    expect(ids(MET, OLD)).not.toContain('do.greet');
+    expect(ids(MET)).toContain('do.greet');
   });
   it('차은호와 도민혁은 예산을 먼저 말했고, 송하람에게 예산을 물으면 실수다', () => {
     expect(rude(s3({ ...ALL3, 'cha.probe1': 'budget', 'do.probe1': 'budget', 'song.probe1': 'budget' }))).toEqual(['song']);
@@ -369,15 +371,16 @@ describe('3일차', () => {
   });
   it('반품 때문에 이틀 이어 못 채우면 새벽 근무에서 빠지고, 다음 날 아침에 문자가 오지 않는다', () => {
     const pick = { ...MET, ...TIE2, 'marsh.deal': 'hide', 'heosu.deal': 'hide', 'd3.texting': ['oh:arrival', 'yoon:private', 'finish'], 'oh.small': 'case', 'yoon.small': 'cloth' };
-    const s = s3(pick);
+    const s = s3(pick, OLD);
     expect(s.blamed).toEqual([2, 3]);
     expect(s.excluded).toBe(true);
-    expect(play(pick, 3).g.state.messages.filter((m) => m.day === 4)).toEqual([]);
-    expect(s3({ ...pick, 'marsh.deal': 'back' }).excluded).toBe(false);
+    expect(play(pick, 3, OLD).g.state.messages.filter((m) => m.day === 4)).toEqual([]);
+    expect(s3({ ...pick, 'marsh.deal': 'back' }, OLD).excluded).toBe(false);
+    expect(s3(pick)).toMatchObject({ blamed: [2], excluded: false }); // 낮춘 목표에서는 넥타이 값이 빠져도 3일차를 채운다
   });
   it('넘어간 손님의 시계는 하루가 지나면 미수령이 된다', () => {
-    expect(play({}, 'd2.report').g.state.cards.find((c) => c.item === 'watch')?.stamp).toBe('kept');
-    expect(s3({}).cards.find((c) => c.item === 'watch')?.stamp).toBe('unclaimed');
+    expect(play({}, 'd2.report', OLD).g.state.cards.find((c) => c.item === 'watch')?.stamp).toBe('kept');
+    expect(s3({}, OLD).cards.find((c) => c.item === 'watch')?.stamp).toBe('unclaimed');
   });
   it('4일차 아침: 문자는 저마다 오고, 직접 오는 손님은 한 분이다', () => {
     const { g, events } = play(ALL3, 3);
@@ -396,9 +399,9 @@ describe('3일차', () => {
 describe('4일차', () => {
   const TO3 = { 'jin.addon': 'case', 'd2.texting': ['kang:arrival', 'finish'], 'kang.small': 'case', 'd3.texting': ['oh:arrival', 'yoon:private', 'park:greeting', 'finish'] }; // 3일차까지 목표를 채운다
   const ALL4 = { ...TO3, 'd4.texting': ['cha:arrival', 'song:arrival', 'do:private', 'finish'] };
-  const s4 = (pick: Record<string, string | string[]>): State => play(pick, 'd4.report').g.state;
+  const s4 = (pick: Record<string, string | string[]>, old = 0): State => play(pick, 'd4.report', old).g.state;
   const ids = (pick: Record<string, string | string[]>): string[] => play(pick, 4).g.log.map(([id]) => id);
-  const today = (pick: Record<string, string | string[]>, until: string): GameEvent[] => { const { events } = play(pick, until); return events.slice(events.map((e) => e.type).lastIndexOf('day')); };
+  const today = (pick: Record<string, string | string[]>, until: string, old = 0): GameEvent[] => { const { events } = play(pick, until, old); return events.slice(events.map((e) => e.type).lastIndexOf('day')); };
   const text = (e: GameEvent[]): string => e.flatMap((x) => (x.type === 'line' ? [x.line.text] : [])).join('\n');
   const came = (e: GameEvent[]): string[] => e.flatMap((x) => (x.type === 'enter' ? [x.id] : []));
   it('3일차에 VIP가 된 셋을 부르면 처음 만난 차례대로 오고, 새 손님 셋이 그다음이다', () => {
@@ -407,9 +410,9 @@ describe('4일차', () => {
     expect(s4(ALL4).cards.filter((c) => c.day === 4).map((c) => c.item)).toEqual(['box', 'cape', 'umbrella']);
     expect(s4(ALL4).deals.filter((d) => d.day === 4).map((d) => d.who)).toEqual(['colour', 'actor', 'rain']);
   });
-  it('금액: 셋이 1,348만, 목표는 1,378만. 3일차를 못 채우면 마은재가 넘어가고 목표가 110만 내려간다', () => {
-    expect(reportOf(s4({ ...TO3, 'd3.texting': ['oh:arrival', 'finish'], 'oh.small': 'case' }))).toMatchObject({ daySum: 13_480_000, target: 13_780_000, missed: true });
-    const miss = s4({ ...TO3, 'd3.texting': 'finish' });
+  it('금액: 셋이 1,348만, 목표는 1,070만. 3일차를 못 채우면 마은재가 넘어가고 목표가 110만 내려간다', () => {
+    expect(reportOf(s4({ ...TO3, 'd3.texting': ['oh:arrival', 'finish'], 'oh.small': 'case' }))).toMatchObject({ daySum: 13_480_000, target: 10_700_000, missed: false });
+    const miss = s4({ ...TO3, 'd3.texting': 'finish' }, OLD);
     expect(miss.target).toBe(12_680_000);
     expect(miss.cards.at(-1)).toMatchObject({ item: 'key', who: 'ma', byStaff: true });
     expect(guests(miss)).toEqual([]);
@@ -420,7 +423,7 @@ describe('4일차', () => {
   it('도민혁은 3일차에 지갑을 산 다음 날에만 찾으러 온다', () => {
     const bag = dayDef('do').pickup!.enter[1]!.replace('도민혁: ', '');
     expect(text(today(TO3, 'd4.note.dawn'))).toContain(bag);
-    expect(text(today({ ...TO3, 'd2.texting': 'finish' }, 'd4.note.dawn'))).not.toContain(bag); // 3일차에 다른 직원이 응대했다
+    expect(text(today({ ...TO3, 'd2.texting': 'finish' }, 'd4.note.dawn', OLD))).not.toContain(bag); // 3일차에 다른 직원이 응대했다
   });
   it('싫어하는 문자를 받은 차은호는 읽기만 하고 답하지 않는다', () => {
     const m = play({ ...ALL4, 'd4.texting': ['cha:greeting', 'finish'] }, 'd4.note.dawn').g.state.messages.filter((x) => x.day === 4 && x.with === 'cha');
@@ -482,9 +485,9 @@ describe('4일차', () => {
   });
   it('4일차에 새벽 근무에서 빠지면 문자 네 줄이 남아 있고, 남은 날은 낮만 지나간다', () => {
     const pick = { ...TO3, 'heosu.deal': 'hide', 'd3.texting': ['oh:arrival', 'yoon:private', 'finish'], 'oh.small': 'case', 'sleeper.deal': 'hide', 'd4.texting': ['cha:arrival', 'finish'], 'cha.small': 'case' };
-    const s = s4(pick);
+    const s = s4(pick, OLD);
     expect([s.blamed, s.excluded]).toEqual([[3, 4], true]);
-    const { g, events } = play(pick, 'end');
+    const { g, events } = play(pick, 'end', OLD);
     expect([g.state.day, g.state.ending]).toEqual([7, 'C']);
     expect(g.state.deals.filter((d) => d.day > 4)).toEqual([]);
     expect(text(events)).toContain('04:44 문자 네 줄');
@@ -495,7 +498,7 @@ describe('5일차', () => {
   const TO4 = { 'jin.addon': 'case', 'd2.texting': ['kang:arrival', 'finish'], 'kang.small': 'case', 'd3.texting': ['oh:arrival', 'yoon:private', 'park:greeting', 'finish'], 'd4.texting': ['cha:arrival', 'song:arrival', 'do:private', 'finish'], 'cha.small': 'case' }; // 4일차까지 목표를 채운다
   const ALL5 = { ...TO4, 'd5.texting': ['lee:greeting', 'jamie:arrival', 'ma:private', 'finish'] };
   type P = Record<string, string | string[]>;
-  const s5 = (pick: P): State => play(pick, 'd5.report').g.state;
+  const s5 = (pick: P, old = 0): State => play(pick, 'd5.report', old).g.state;
   const ids = (pick: P): string[] => play(pick, 5).g.log.map(([id]) => id);
   /** 그날에 일어난 일만 */
   const today = (pick: P, until: string | 5): GameEvent[] => { const { events } = play(pick, until); return events.slice(events.map((e) => e.type).lastIndexOf('day')); };
@@ -521,14 +524,14 @@ describe('5일차', () => {
       expect(at.length).toBeGreaterThan(7);
     }
   });
-  it('금액: 셋이 770만, 목표는 800만. 4일차를 못 채우면 노가영이 넘어가고 목표가 320만 내려간다', () => {
-    expect(reportOf(s5({ ...TO4, 'd5.texting': ['lee:greeting', 'finish'], 'lee.small': 'case' }))).toMatchObject({ daySum: 8_000_000, target: 8_000_000, missed: false });
-    expect(reportOf(s5({ ...TO4, 'd5.texting': 'finish' }))).toMatchObject({ daySum: 7_700_000, missed: true });
-    const miss = s5({ ...TO4, 'd4.texting': 'finish' });
+  it('금액: 셋이 770만, 목표는 610만. 4일차를 못 채우면 노가영이 넘어가고 목표가 320만 내려간다', () => {
+    expect(reportOf(s5({ ...TO4, 'd5.texting': ['lee:greeting', 'finish'], 'lee.small': 'case' }))).toMatchObject({ daySum: 8_000_000, target: 6_100_000, missed: false });
+    expect(reportOf(s5({ ...TO4, 'd5.texting': 'finish' }))).toMatchObject({ daySum: 7_700_000, missed: false });
+    const miss = s5({ ...TO4, 'd4.texting': 'finish' }, OLD);
     expect(miss.target).toBe(4_800_000);
     expect(miss.cards.at(-1)).toMatchObject({ item: 'earphone', who: 'noh', byStaff: true, stamp: 'kept' });
     expect(guests(miss)).toEqual([]); // 이어폰을 찾아오는 이는 없다
-    expect(play({ ...TO4, 'd4.texting': 'finish' }, 5).g.state.drawer).toEqual(['earphone']);
+    expect(play({ ...TO4, 'd4.texting': 'finish' }, 5, OLD).g.state.drawer).toEqual(['earphone']);
   });
   it('방미경과 노가영에게 예산을 물으면 실수고, 염가람은 먼저 말했다. 염가람과 노가영은 금색 상자를 마다한다', () => {
     expect(rude(s5({ ...ALL5, 'yeom.probe1': 'budget', 'bang.probe1': 'budget', 'noh.probe1': 'budget' }))).toEqual(['bang', 'noh']);
@@ -601,7 +604,7 @@ describe('5일차', () => {
     expect(play(FULL, 'd5.reply0444').g.state.clock).toBe('04:44');
   });
   it('다른 직원이 4일차에 받은 열쇠를 노파가 찾아오지 않고, 5일차 정산에서 미수령이 된다', () => {
-    const s = s5({ ...TO4, 'd3.texting': 'finish', 'd4.texting': 'finish', 'd5.texting': ['lee:greeting', 'finish'] });
+    const s = s5({ ...TO4, 'd3.texting': 'finish', 'd4.texting': 'finish', 'd5.texting': ['lee:greeting', 'finish'] }, OLD);
     expect(s.cards.find((c) => c.item === 'key')).toMatchObject({ byStaff: true, stamp: 'unclaimed' });
     expect(s.deals.filter((d) => d.day === 5).map((d) => d.who)).toEqual(['beyond']);
   });
@@ -626,9 +629,9 @@ describe('5일차', () => {
   });
   it('5일차에 새벽 근무에서 빠지면 문자 다섯 줄이 남아 있고, 남은 날은 낮만 지나간다', () => {
     const pick = { ...TO4, 'faceless.deal': 'hide', 'rain.deal': 'hide', 'd5.texting': ['lee:greeting', 'finish'], 'lee.small': 'case' };
-    const s = s5(pick);
+    const s = s5(pick, OLD);
     expect([s.blamed, s.excluded]).toEqual([[4, 5], true]);
-    const { g, events } = play(pick, 'end');
+    const { g, events } = play(pick, 'end', OLD);
     expect([g.state.day, g.state.ending, g.ask?.kind]).toEqual([7, 'C', 'end']);
     expect(text(events)).toContain(STORY.excluded.after5[0]!.slice(2, 20));
     expect(g.state.messages.filter((m) => m.day >= 6)).toEqual([]);
@@ -639,9 +642,9 @@ describe('6일차', () => {
   const TO5 = { 'jin.addon': 'case', 'd2.texting': ['kang:arrival', 'finish'], 'kang.small': 'case', 'd3.texting': ['oh:arrival', 'yoon:private', 'park:greeting', 'finish'], 'd4.texting': ['cha:arrival', 'song:arrival', 'do:private', 'finish'], 'cha.small': 'case', 'd5.texting': ['lee:greeting', 'jamie:arrival', 'ma:private', 'finish'], 'lee.small': 'case' };
   const ALL6 = { ...TO5, 'd6.texting': ['yeom:private', 'bang:greeting', 'noh:arrival', 'finish'], 'yeom.small': 'case' };
   type P = Record<string, string | string[]>;
-  const s6 = (pick: P): State => play(pick, 'd6.report').g.state;
-  const ids = (pick: P, until: string | 6 = 6): string[] => play(pick, until).g.log.map(([id]) => id);
-  const today = (pick: P, until: string | 6): GameEvent[] => { const { events } = play(pick, until); return events.slice(events.map((e) => e.type).lastIndexOf('day')); };
+  const s6 = (pick: P, old = 0): State => play(pick, 'd6.report', old).g.state;
+  const ids = (pick: P, until: string | 6 = 6, old = 0): string[] => play(pick, until, old).g.log.map(([id]) => id);
+  const today = (pick: P, until: string | 6, old = 0): GameEvent[] => { const { events } = play(pick, until, old); return events.slice(events.map((e) => e.type).lastIndexOf('day')); };
   const text = (e: GameEvent[]): string => e.flatMap((x) => (x.type === 'line' ? [x.line.text] : [])).join(' ');
   const came = (e: GameEvent[]): string[] => e.flatMap((x) => (x.type === 'enter' ? [x.id] : []));
   const has = (e: GameEvent[], lines: readonly string[]): boolean => lines.every((l) => text(e).includes(l.replace(/^(> |[^:]{1,8}: )/, '')));
@@ -656,15 +659,15 @@ describe('6일차', () => {
     for (const id of ['gitae', 'jang', 'shin']) expect(s.vips).not.toContain(id);
     expect(play(ALL6, 6).g.state.contacts).not.toContain('gitae');
   });
-  it('금액: 셋이 1,030만, 목표는 1,060만. 5일차를 못 채우면 신경희가 넘어가고 목표가 180만 내려간다', () => {
-    expect(reportOf(s6({ ...TO5, 'd6.texting': 'finish' }))).toMatchObject({ daySum: 10_300_000, target: 10_600_000, missed: true });
+  it('금액: 셋이 1,030만, 목표는 820만. 5일차를 못 채우면 신경희가 넘어가고 목표가 180만 내려간다', () => {
+    expect(reportOf(s6({ ...TO5, 'd6.texting': 'finish' }))).toMatchObject({ daySum: 10_300_000, target: 8_200_000, missed: false });
     expect(reportOf(s6(ALL6)).missed).toBe(false);
     const miss = { ...ALL6, 'd5.texting': 'finish' };
-    const s = s6(miss);
+    const s = s6(miss, OLD);
     expect(s.target).toBe(8_800_000);
     expect(s.cards.filter((c) => c.day === 6 && c.byStaff)).toEqual([]);
-    expect(has(today(miss, 'd6.reply0444'), dayDef('shin').handover!.enter)).toBe(true);
-    expect(ids(miss)).not.toContain('shin.greet');
+    expect(has(today(miss, 'd6.reply0444', OLD), dayDef('shin').handover!.enter)).toBe(true);
+    expect(ids(miss, 6, OLD)).not.toContain('shin.greet');
   });
   it('장민서와 신경희에게 예산을 물으면 실수고 오기태는 먼저 말했다. 오기태는 상자를 다 마다하고, 둘은 금색만 마다한다', () => {
     expect(rude(s6({ ...ALL6, 'gitae.probe1': 'budget', 'jang.probe1': 'budget', 'shin.probe1': 'budget' }))).toEqual(['jang', 'shin']);
@@ -695,12 +698,12 @@ describe('6일차', () => {
     expect(s.messages.filter((m) => m.day === 7 && m.photo).map((m) => m.photo)).toEqual(expect.arrayContaining(['jamie_two', 'ma_hand']));
   });
   it('6일차 목표를 못 채워도 정산서와 7일차 아침에 인계 안내가 없다', () => {
-    const { g, events } = play({ ...ALL6, 'd6.texting': 'finish' }, 6);
+    const { g, events } = play({ ...ALL6, 'd6.texting': 'finish' }, 6, OLD);
     expect(g.state.day).toBe(7);
     expect(g.state.handover).toBe(false);
     const said = events.slice(events.map((e) => e.type).lastIndexOf('day')).flatMap((e) => (e.type === 'line' ? [e.line.text] : []));
     expect(said.filter((x) => x.includes('인계'))).toEqual([]);
-    const r = reportOf(play({ ...ALL6, 'd6.texting': 'finish' }, 'd6.report').g.state);
+    const r = reportOf(play({ ...ALL6, 'd6.texting': 'finish' }, 'd6.report', OLD).g.state);
     expect(r).toMatchObject({ missed: true, handover: false });
   });
   it('새 쪽지가 오지 않고, 새벽 근무 수칙은 5일차 그대로다', () => {
@@ -766,7 +769,7 @@ describe('6일차', () => {
   });
   it('6일차에 새벽 근무에서 빠지면 문자 여섯 줄이 남아 있고, 7일차는 낮만 지나간다', () => {
     const pick = { ...TO5, 'actor.deal': 'hide', 'beyond.deal': 'hide', 'd6.texting': ['yeom:private', 'finish'], 'yeom.small': 'case' };
-    const { g, events } = play(pick, 'end');
+    const { g, events } = play(pick, 'end', OLD);
     expect([g.state.blamed.slice(-2), g.state.excluded, g.state.day]).toEqual([[5, 6], true, 7]);
     expect(events.some((e) => e.type === 'line' && e.line.text.includes('04:44 문자 여섯 줄'))).toBe(true);
   });
@@ -792,6 +795,26 @@ describe('저장', () => {
       expect(b.ask).toEqual(a.ask);
     }
   });
+  it('목표를 낮추기 전의 저장: 정산을 마친 날은 그때의 목표로 되살리고, 하던 날부터 새 목표를 쓴다', () => {
+    // 1일차를 못 채워 박정호가, 2일차를 못 채워 도민혁이 다른 직원에게 넘어간 판
+    const { g } = play({}, 'd3.note.dawn', OLD);
+    const { oldDays: _, ...before } = g.save();
+    const store = mem();
+    store.setItem('lumiere.save.v2', JSON.stringify(before));
+    const save = readSave(store);
+    if (save === null || save === 'corrupt') throw new Error('저장을 읽지 못했다');
+    expect(save.oldDays).toBe(2);
+    const r = Session.resume(save);
+    expect([r.log, r.ask]).toEqual([g.log, g.ask]);
+    expect(r.state.target).toBe(5_980_000); // 640만에서 도민혁 몫 42만이 빠졌다
+    expect(r.state.cards.filter((c) => c.byStaff).map((c) => c.item)).toEqual(['watch', 'umbrella']);
+    // 다시 저장해도 그대로 남고, 새 게임은 처음부터 새 목표다
+    writeSave(store, r.save());
+    expect(readSave(store)).toMatchObject({ oldDays: 2 });
+    expect(new Session('정연', 1).save().oldDays).toBe(0);
+    // 표시가 없으면 넘어갔던 손님이 다시 나타나 기록이 거기서 끊긴다
+    expect(Session.resume({ ...save, oldDays: 0 }).ask?.id).toBe('park.greet');
+  });
   it('예전에 끝 화면이던 3일차 아침에서 멈춘 저장은 3일차로 이어진다', () => {
     const { log } = play({ 'jin.addon': 'case' }, 3).g;
     const at = log.findIndex(([id]) => id === 'd3.texting');
@@ -804,7 +827,7 @@ describe('저장', () => {
     const old = { ...play({}).g.save(), log: log.slice(0, log.findIndex(([id]) => id === 'd4.texting')) };
     const g = Session.resume(old);
     expect([g.state.day, g.ask?.id]).toEqual([4, 'd4.texting']);
-    const out = play({ 'jin.addon': 'case', 'd2.texting': ['kang:arrival', 'finish'], 'kang.small': 'case', 'marsh.deal': 'hide', 'heosu.deal': 'hide', 'd3.texting': ['oh:arrival', 'yoon:private', 'finish'], 'oh.small': 'case', 'yoon.small': 'cloth' }, 'end').g;
+    const out = play({ 'jin.addon': 'case', 'd2.texting': ['kang:arrival', 'finish'], 'kang.small': 'case', 'marsh.deal': 'hide', 'heosu.deal': 'hide', 'd3.texting': ['oh:arrival', 'yoon:private', 'finish'], 'oh.small': 'case', 'yoon.small': 'cloth' }, 'end', OLD).g;
     expect([out.state.excluded, out.state.excludedOn, out.state.day, out.state.ending, out.ask?.kind]).toEqual([true, 3, 7, 'C', 'end']);
     expect(Session.resume(out.save()).ask?.kind).toBe('end');
     const cut = out.log.findIndex(([id]) => id === 'd3.report') + 1;

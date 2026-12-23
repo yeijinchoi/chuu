@@ -43,6 +43,8 @@ export interface Message { with: string; dir: 'in' | 'out'; text: string; day: n
 export interface State {
   name: string;
   seed: number;
+  /** 목표를 낮추기 전에 정산을 마친 날 수 */
+  oldDays: number;
   day: number;
   clock: string;
   shift: Shift;
@@ -187,5 +189,5 @@ export type Ask =
   | { id: string; kind: 'coda' } // 닫힌 짝이 지나가는 마지막 화면
   | { id: string; kind: 'end' };
 
-export interface SaveV2 { v: 2; name: string; seed: number; log: [string, string][]; day: number; clock: string }
+export interface SaveV2 { v: 2; name: string; seed: number; log: [string, string][]; /** 목표를 낮추기 전에 정산을 마친 날 수 */ oldDays: number; day: number; clock: string }
 export type Flow<T = void> = Generator<GameEvent | { type: 'ask'; ask: Ask }, T, string>;

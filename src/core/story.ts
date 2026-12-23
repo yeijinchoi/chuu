@@ -3,12 +3,15 @@ import { coming, dayVisit, handedOver, pickup, revisit, textable, texting } from
 import { at0444, closing, nightGuests, nightVisit } from './dawn';
 import { ask, choose, clock, enter, guide, leave, message, opts, power, say, scene, type Cues } from './parts';
 import { endingOf, released, reportOf } from './results';
-import { HOLD_MAX, SCORE, TARGET } from './rules';
+import { HOLD_MAX, OLD_TARGET, SCORE, TARGET } from './rules';
 import type { CutId, DayPerson, Ending, Flow, KeptId, NotePage, State } from './types';
 
-export function newState(name: string, seed: number): State {
+type Day = keyof typeof TARGET;
+const goal = (oldDays: number, day: Day): number => (day <= oldDays ? OLD_TARGET : TARGET)[day];
+/** oldDays: 목표를 낮추기 전에 정산을 마친 날 수. 새 게임은 0이다 */
+export function newState(name: string, seed: number, oldDays = 0): State {
   return {
-    name, seed, day: 1, clock: '12:30', shift: 'afternoon', target: TARGET[1], calm: 100, visitor: null,
+    name, seed, oldDays, day: 1, clock: '12:30', shift: 'afternoon', target: goal(oldDays, 1), calm: 100, visitor: null,
     sales: [], deals: [], returned: [], textsLeft: SCORE.texts, sent: {}, liking: {}, asked: {},
     cards: [], drawer: [], outcomes: {}, ledger: [], mannerSlips: [], violations: [], vips: [], regulars: [], contacts: [...FIRST_CONTACTS],
     giftBox: null, dawnRules: 0, handover: false, blamed: [], excluded: false, excludedOn: null, power: null, cracks: 0, stage: 'store', ending: null, bookOpen: false, messages: [], tips: [], slip: null, cut: null, mark: null, breath: false, fog: false, gray: { ribbon: false, tag: false, light: false }, lastLine: null,
@@ -21,17 +24,17 @@ export function newState(name: string, seed: number): State {
  */
 export function* story(s: State): Flow {
   yield* day1(s);
-  yield* morning(s, TARGET[2]);
+  yield* morning(s, 2);
   yield* nextDay(s, 2, 'dawn2', STORY.at0444.message2);
-  yield* morning(s, TARGET[3]);
+  yield* morning(s, 3);
   yield* nextDay(s, 3, 'dawn3', STORY.at0444.message3);
-  yield* morning(s, TARGET[4]);
+  yield* morning(s, 4);
   yield* nextDay(s, 4, 'dawn4', STORY.at0444.message4);
-  yield* morning(s, TARGET[5]);
+  yield* morning(s, 5);
   yield* nextDay(s, 5, 'dawn5', STORY.at0444.message5);
-  yield* morning(s, TARGET[6]);
+  yield* morning(s, 6);
   yield* nextDay(s, 6, null, STORY.at0444.message6);
-  yield* morning(s, TARGET[7]);
+  yield* morning(s, 7);
   yield* nextDay(s, 7, 'dawn6', STORY.at0444.message7);
   yield* ask({ id: 'week', kind: 'week' });
   yield* monday(s);
@@ -112,12 +115,12 @@ const RESULT_PHOTO: Partial<Record<KeptId, Record<'tell' | 'back', string>>> = {
 const boxCut = (item?: KeptId): Record<number, CutId> => { const c = item && BOX_CUTS[item]; return c ? { 0: c } : {}; };
 
 /** 어젯밤에 고른 것이 돌아온다: 반품 상자 → 인계 안내 → 문자 → 장면 하나 (docs/SCRIPT_V2_REVISIT.md §4) */
-function* morning(s: State, target: number): Flow {
+function* morning(s: State, day: Day): Flow {
   const handover = reportOf(s).handover;
   const night = s.deals.filter((d) => d.day === s.day);
   const closed = (item: KeptId): string | undefined => night.find((d) => d.item === item)?.kind;
   Object.assign(s, {
-    day: s.day + 1, shift: 'afternoon', clock: '12:30', breath: false, fog: false, bookOpen: false, handover, target, calm: 100, textsLeft: SCORE.texts, liking: {},
+    day, shift: 'afternoon', clock: '12:30', breath: false, fog: false, bookOpen: false, handover, target: goal(s.oldDays, day), calm: 100, textsLeft: SCORE.texts, liking: {},
     // 미룬 물건과 아무도 찾아오지 않은 물건만 서랍에 남는다. 나머지는 주인이 찾아갔다
     drawer: s.drawer.filter((x) => !s.outcomes[x] || s.outcomes[x] === 'hold'),
   });
