@@ -83,7 +83,7 @@ function* nextDay(s: State, n: 2 | 3 | 4 | 5 | 6 | 7, page: NotePage | null, tex
     yield* settle(s, `${d}report`);
     return;
   }
-  yield* closing(s, [], `${d}note.dawn`, page, dusk(s));
+  yield* closing(s, DUSK[s.day] ?? [], `${d}note.dawn`, page, evening(s));
   yield* nightGuests(s);
   yield* at0444(s, `${d}reply0444`, text);
   yield* settle(s, `${d}report`);
@@ -258,8 +258,6 @@ function* evening(s: State): Flow {
   if (due.length > 0) yield* clock(s, '20:00');
   for (const d of due) yield* result(s, d.item === 'key' ? 'ma' : 'jamie', d.item, d.kind as 'tell' | 'back');
 }
-/** 마감: 저녁 문자를 읽고 셔터를 내린다 */
-function* dusk(s: State): Flow { yield* evening(s); yield* say(s, DUSK[s.day] ?? []); }
 const photo = (id: string): Flow<string> => choose(id, 'photo', opts('close'));
 
 /** 반품 영수증 비고: 접수 카드에 적힌 만큼 */

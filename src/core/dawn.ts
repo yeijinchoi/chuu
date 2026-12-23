@@ -96,13 +96,13 @@ const DOOR_AGAIN: Partial<Record<NightPerson, CutId>> = { shades: 'door_shades_a
 
 // ---------------------------------------------------------------- 마감
 
-/** 팻말을 뒤집고 셔터를 내린 뒤, 셔터 뒤에서 새벽 근무 수칙을 읽는다. page가 없으면 새 쪽지가 오지 않는 날이다 */
+/** 팻말을 뒤집고 저녁 문자(6일차)를 읽는다. 불을 끄고 셔터를 내린 뒤, 셔터 뒤에서 새벽 근무 수칙을 읽는다. page가 없으면 새 쪽지가 오지 않는 날이다 */
 export function* closing(s: State, lines: readonly string[], noteId: string, page: NotePage | null, evening?: Flow): Flow {
   yield* clock(s, '18:00');
   yield { type: 'sfx', id: 'sign_flip' };
-  yield* say(s, lines);
   if (evening) yield* evening;
-  yield { type: 'sfx', id: 'lights_off' };
+  yield { type: 'sfx', id: 'lights_off' }; // 불이 꺼진 다음에 어두워진 매장을 본다
+  yield* say(s, lines);
   s.shift = 'dawn';
   yield page ? { type: 'shutter', down: true } : { type: 'shutter', down: true, quiet: true };
   if (page) {

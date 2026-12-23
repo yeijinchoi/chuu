@@ -65,20 +65,35 @@ const MASTER = 0.5;
 /** 같은 소리가 겹쳐 울리지 않게 두는 간격 */
 const GAP_MS = 250;
 
-export function connectSounds(audible: () => boolean): () => void {
+/**
+ * unlock은 누르는 순간에만 부른다. 아이폰은 그때 만든 오디오만 바로 켜지고, 다른 앱에 다녀오면 다시 멈춘다.
+ * 멈춘 동안에는 시계가 가지 않아서, 그때 온 소리를 쌓아 두면 켜지는 순간 한꺼번에 울린다. 그래서 켜져 있지 않으면 버린다.
+ */
+export function soundPlayer(make: () => AudioContext): { unlock(): void; play(id: string): boolean } {
   let ctx: AudioContext | null = null;
   let out: GainNode | null = null;
   const last = new Map<Voice, number>();
-  return sfx.subscribe((id) => {
-    const voice = VOICES[id];
-    if (!voice || !audible() || document.hidden || typeof AudioContext === 'undefined') return;
-    const now = performance.now();
-    if (now - (last.get(voice) ?? -GAP_MS) < GAP_MS) return;
-    last.set(voice, now);
-    try {
-      if (!ctx || !out) { ctx = new AudioContext(); out = ctx.createGain(); out.gain.value = MASTER; out.connect(ctx.destination); }
-      if (ctx.state === 'suspended') void ctx.resume();
+  return {
+    unlock() {
+      try {
+        if (!ctx) { ctx = make(); out = ctx.createGain(); out.gain.value = MASTER; out.connect(ctx.destination); }
+        if (ctx.state !== 'running') void ctx.resume().catch(() => { /* 다음에 누를 때 다시 켠다 */ });
+      } catch { /* 소리를 낼 수 없는 브라우저: 게임은 그대로 간다 */ }
+    },
+    play(id) {
+      const voice = VOICES[id];
+      if (!voice || !ctx || !out || ctx.state !== 'running') return false;
+      const now = performance.now();
+      if (now - (last.get(voice) ?? -GAP_MS) < GAP_MS) return false;
+      last.set(voice, now);
       voice(ctx, out, ctx.currentTime + 0.01);
-    } catch { /* 소리를 낼 수 없는 브라우저: 게임은 그대로 간다 */ }
-  });
+      return true;
+    },
+  };
+}
+
+export function connectSounds(audible: () => boolean): void {
+  const player = soundPlayer(() => new AudioContext());
+  for (const ev of ['pointerup', 'click', 'keydown']) window.addEventListener(ev, () => player.unlock(), true);
+  sfx.subscribe((id) => { if (audible() && !document.hidden) player.play(id); });
 }

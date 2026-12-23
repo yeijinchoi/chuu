@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SeenLines } from '../../src/ui/seen';
 import { sfx } from '../../src/ui/sfx';
-import { VOICES } from '../../src/ui/sounds';
+import { VOICES, soundPlayer } from '../../src/ui/sounds';
 
 const box = (): { getItem(k: string): string | null; setItem(k: string, v: string): void; n: number } => {
   const m = new Map<string, string>();
@@ -40,5 +40,21 @@ describe('효과음', () => {
     for (const id of ['door_chime', 'glass_tap', 'phone_buzz', 'lights_off', 'stamp']) expect(VOICES[id], id).toBeTypeOf('function');
     expect(new Set(Object.values(VOICES)).size).toBe(5);
     expect(() => sfx.play('door_chime')).not.toThrow();
+  });
+  it('오디오가 아직 켜지지 않았으면 소리를 쌓지 않고 버린다', () => {
+    let made = 0;
+    const param = { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} };
+    const node = () => ({ connect: (x: unknown) => x, start() { made++; }, stop() {}, gain: param, frequency: param });
+    const ctx = { state: 'suspended', currentTime: 0, sampleRate: 100, destination: {}, resume: async () => {}, createGain: node, createOscillator: node, createBiquadFilter: node, createBufferSource: node, createBuffer: () => ({ getChannelData: () => new Float32Array(4) }) };
+    const p = soundPlayer(() => ctx as unknown as AudioContext);
+    expect(p.play('phone_buzz')).toBe(false); // 아직 누른 적이 없다
+    p.unlock();
+    expect([p.play('phone_buzz'), p.play('door_chime'), made]).toEqual([false, false, 0]);
+    ctx.state = 'running';
+    expect(p.play('phone_buzz')).toBe(true);
+    expect(made).toBeGreaterThan(0);
+    expect(p.play('phone_buzz')).toBe(false); // 바로 겹쳐 울리지 않는다
+    ctx.state = 'interrupted';
+    expect(p.play('stamp')).toBe(false);
   });
 });

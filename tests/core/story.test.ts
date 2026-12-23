@@ -789,6 +789,8 @@ describe('밤이 되는 순서', () => {
     const all = DUSK_DAYS.map((d) => DUSK[d]![0]!.slice(2));
     expect(new Set(all).size).toBe(6);
     expect(lines.filter((l) => all.includes(l))).toEqual(all);
+    // 불 꺼지는 소리가 먼저다
+    expect(events.filter((e, i) => e.type === 'line' && all.includes(e.line.text) && events[i - 1]?.type === 'sfx')).toHaveLength(6);
   });
   it('아무도 오지 않는 밤마다 달라진 것이 하나씩 다르다', () => {
     const none = play({ 'baek.deal': 'back', 'marsh.deal': 'back', 'd2.texting': 'finish' }, 'd3.report');
