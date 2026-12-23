@@ -187,7 +187,7 @@ html[data-layout='mobile'] .act__title, html[data-layout='mobile'] .act .hint, h
 html[data-layout='mobile'] .receipt { width: 100%; max-width: 340px; }
 html[data-layout='mobile'] .receipt .kv__k { width: 64px; }
 html[data-layout='mobile'] .end-sum { grid-template-columns: 1fr; width: 100%; max-width: 360px; }
-@media (max-height: 700px) { html[data-layout='mobile'] .screen--end .screen-menu { flex-direction: row; } } /* 낮은 화면에서는 단추를 나란히 놓아 제목이 소리 단추에 닿지 않게 한다 */
+@media (max-height: 700px) { html[data-layout='mobile'] .screen--end .screen-menu { flex-direction: row; } html[data-layout='mobile'] .screen--end .btn__key { display: none; } } /* 낮은 화면에서는 단추를 나란히 놓아 제목이 소리 단추에 닿지 않게 한다 */
 /* 04:44: 반쯤 올린 폰에서도 문자가 보이게 머리글을 줄인다 */
 html[data-layout='mobile'] .is-half .phone__bar { height: 36px; }
 html[data-layout='mobile'] .is-half .phone__bar .avatar { display: none; }

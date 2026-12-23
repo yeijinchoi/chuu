@@ -15,6 +15,12 @@ const NONE: ReadonlySet<PaletteKey> = new Set();
 const MARK_Y = 268;
 
 /** 오프스크린 320×180 버퍼에 그린 뒤 화면 캔버스로 복사한다. 정적 배경은 교대·mood별로 한 번만 굽는다. */
+/** 유리 한 짝을 덮는 입김의 자리. 아래로 갈수록 성기게 놓아 유리가 조금 비친다 */
+const FOG: readonly (readonly [number, number])[] = [
+  [-8, -9], [4, -11], [16, -8], [-3, -2], [9, 1], [19, 4], [-9, 8], [2, 10], [13, 13], [-5, 19], [7, 21], [18, 22],
+  [-10, 30], [1, 32], [12, 31], [-4, 42], [8, 43], [19, 41], [-9, 53], [3, 55], [14, 52], [-4, 66], [10, 65], [20, 63], [0, 78], [15, 76],
+];
+
 export class Renderer {
   shift: Shift = 'afternoon';
   mood: Mood = 'calm';
@@ -276,10 +282,15 @@ export class Renderer {
     for (const d of how === 'full' ? [DOOR_GLASS_LEFT, DOOR_GLASS] : [DOOR_GLASS]) {
       const x = d.x * 2, y = d.y * 2, w = d.w * 2, h = d.h * 2;
       g.save();
-      g.beginPath(); g.rect(x, y, w, h); g.clip();
+      g.beginPath(); g.rect(x, y, w, h);
+      if (how === 'full' && d === DOOR_GLASS) g.rect(x + 4, y + 56, 4, 18); // 손잡이 자리는 비운다
+      g.clip('evenodd');
       if (how === 'breath') g.drawImage(img, x + d.w - Math.round(sp.w / 2), y + 10);
       else if (how === 'corner') g.drawImage(img, x + w - Math.round(sp.w * 0.7), y - Math.round(sp.h * 0.2));
-      else for (let j = 0, dy = -10; dy < h; j++, dy += 10) for (let dx = j % 2 ? -12 : -6; dx < w; dx += 12) g.drawImage(img, x + dx, y + dy); // 겹쳐서 유리를 다 덮는다
+      else {
+        g.globalCompositeOperation = 'lighten'; // 밝은 쪽만 남겨서 입김 자국의 테두리가 겹쳐 보이지 않게 한다
+        for (const [dx, dy] of FOG) g.drawImage(img, x + (d === DOOR_GLASS ? w - sp.w - dx : dx), y + dy);
+      }
       g.restore();
     }
   }
