@@ -888,7 +888,7 @@ describe('아무렇게나 해도 끝까지 간다', () => {
       for (const item of Object.keys(s.outcomes)) expect(s.deals.filter((d) => d.item === item && d.kind === 'hold').length).toBeLessThanOrEqual(2);
     }
     expect(endings.size).toBeGreaterThan(1);
-  });
+  }, 30_000); // 월요일까지 1,000판이라 배포 서버에서는 5초를 넘긴다
 });
 
 describe('로즈의 쪽지', () => {
