@@ -485,9 +485,9 @@ html[data-layout='desktop'] .is-phone-dark .toasts { top: 64px; }
 .inset { position: absolute; color: var(--color-paper-ink); white-space: nowrap; }
 .inset--terminal { left: 35.6%; top: 52.6%; width: 29%; height: 6%; display: flex; align-items: center; justify-content: center; font-family: var(--font-small); font-size: 9px; line-height: 1; }
 .inset--form { left: 24%; top: 52.6%; height: 12%; display: flex; align-items: center; font-size: 14px; line-height: 1; font-weight: 700; }
-.inset--contact { left: 5%; bottom: 9%; width: 37%; display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--color-paper); border-left: 4px solid var(--rose-dark); }
+.inset--contact { left: 5%; bottom: 9%; min-width: 37%; display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--color-paper); border-left: 4px solid var(--rose-dark); }
 .inset--contact .avatar { flex: none; }
-.inset__name { min-height: 16px; font-size: 14px; line-height: 16px; font-weight: 700; }
+.inset__name { min-width: 3em; min-height: 16px; font-size: 14px; line-height: 16px; font-weight: 700; }
 
 /* 월요일 아침: 매장도 폰도 없는 검은 화면에 컷과 대사만 */
 .is-monday .frame--display, .is-monday .frame--phone, .is-monday .m-status, .is-monday .m-tabbar, .is-monday .cartouche, .is-monday .viewport__canvas { visibility: hidden; }

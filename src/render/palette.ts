@@ -139,6 +139,12 @@ export function cutKey(key: PaletteKey, mood: Mood, grayLight = false): PaletteK
   return CUT_DIM[mood === 'uneasy' ? 0 : 1]?.[key] ?? key;
 }
 
+/** 새벽 조명에서도 제 색이 남는 손님: 노란 옷의 배우와 짚으로 엮은 허수. 컷씬 속 모습과 같은 규칙으로만 어두워진다 */
+const KEEPS_COLOR = ['actor', 'heosu'];
+export function spriteKey(id: string, key: PaletteKey, mood: Mood): PaletteKey {
+  return mood !== 'breach' && KEEPS_COLOR.some((x) => id.startsWith(x)) ? cutKey(key, mood) : resolveKey(key, mood);
+}
+
 export function resolve(key: PaletteKey, mood: Mood = 'calm'): string {
   return PALETTE[resolveKey(key, mood)];
 }

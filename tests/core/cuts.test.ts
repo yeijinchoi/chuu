@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Session } from '../../src/core/session';
 import { CUTS, type CutId } from '../../src/core/types';
 import META from '../../src/render/cuts.json';
-import { cutKey, resolveKey } from '../../src/render/palette';
+import { KEYS, cutKey, resolveKey, spriteKey } from '../../src/render/palette';
 import { CUT_H, CUT_W, frameAt } from '../../src/ui/cutscene';
 import { play, type Until } from './helpers';
 
@@ -112,6 +112,12 @@ describe('컷씬', () => {
     for (const k of ['paper', 'bone', 'ash', 'skin-c', 'skin-a'] as const) for (const m of ['calm', 'uneasy', 'dread'] as const) expect(cutKey(k, m), `${k} ${m}`).toBe(k === 'ash' && m === 'dread' ? 'stone' : resolveKey(k, m));
     expect(cutKey('brass', 'dread')).toBe('brass');
     expect(cutKey('oxm', 'dread')).toBe('oxm');
+  });
+  it('허수의 짚과 배우의 노란 옷은 새벽에도 색이 남고, 스탠딩과 컷씬이 같은 색이다', () => {
+    for (const id of ['heosu', 'heosu_tie', 'actor', 'actor_cape']) for (const m of ['calm', 'uneasy', 'dread', 'collapse'] as const) for (const k of KEYS) expect(spriteKey(id, k, m), `${id} ${k} ${m}`).toBe(cutKey(k, m));
+    expect(spriteKey('heosu', 'brass-light', 'dread')).toBe('brass-light');
+    expect(spriteKey('baek', 'brass', 'uneasy')).toBe('mist');
+    expect(spriteKey('heosu', 'brass', 'breach')).toBe('wine'); // 수칙을 어긴 순간에는 매장과 함께 두 색이 된다
   });
   it('되풀이하지 않는 컷씬은 끝 장에서 멈춘다', () => {
     expect([0, 3, 9].map((k) => frameAt({ n: 4, fps: 10 }, k))).toEqual([0, 3, 3]);

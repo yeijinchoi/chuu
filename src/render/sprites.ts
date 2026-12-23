@@ -1,4 +1,4 @@
-import { KEYS, PALETTE, cutKey, resolveKey, type Mood, type PaletteKey } from './palette';
+import { KEYS, PALETTE, spriteKey, type Mood, type PaletteKey } from './palette';
 
 /**
  * 컨셉 아트에서 오린 손님 스프라이트(public/art/customers).
@@ -150,10 +150,7 @@ export function spriteFor(id: string, s: CustomerSprite, mood: Mood, blink = fal
     const packed = (r << 16) | (g << 8) | b;
     let rgb = memo.get(packed);
     if (!rgb) {
-      // 노란 옷은 회색 조명 아래에서도 노랗다. 컷씬 속 배우와 같은 규칙으로 어두워진다
-      const near = nearestKey(r, g, b);
-      const k = id.startsWith('actor') ? cutKey(near, mood) : resolveKey(near, mood);
-      const n = parseInt(PALETTE[k].slice(1), 16);
+      const n = parseInt(PALETTE[spriteKey(id, nearestKey(r, g, b), mood)].slice(1), 16);
       rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
       memo.set(packed, rgb);
     }
