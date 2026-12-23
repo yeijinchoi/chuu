@@ -263,6 +263,15 @@ describe('2일차 밤', () => {
     expect(g.state.outcomes.tie).toBe('back');
     expect(g.log.filter(([id]) => id.startsWith('heosu.sure'))).toHaveLength(2);
   });
+  it('하루의 끝은 04:44 → 셔터 → 장부 → 정산서 → 다음 날 차례이고, 그 사이에 다른 말이 없다', () => {
+    const { events, g } = play({}, 'returned.gloves');
+    const a = events.findIndex((e) => e.type === 'close');
+    const b = events.findIndex((e) => e.type === 'day');
+    expect(a).toBeGreaterThan(0);
+    expect(events.slice(a, b + 1).filter((e) => e.type !== 'tip').map((e) => (e.type === 'line' ? e.line.text : e.type))).toEqual(['close', ...STORY.ledger.map((x) => x.replace(/^> /, '')), 'day']);
+    const ids = g.log.map(([id]) => id);
+    expect(ids.indexOf('report')).toBe(ids.indexOf('reply0444') + 1);
+  });
   it('수칙 14: 허수에게 그대로 건네면 위반이다', () => {
     expect(rules(end({ ...TIE, 'heosu.fit': 'hand', 'heosu.probe1': 'budget', 'd2.reply0444': 'send' }))).toEqual([2, 14, 3]);
   });

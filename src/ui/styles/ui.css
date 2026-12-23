@@ -475,6 +475,11 @@ html[data-layout='desktop'] .is-phone-dark .toasts { top: 64px; }
 .week__list { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 24px; }
 .week .btn { align-self: center; }
 
+.screen--day { z-index: 60; background: var(--ink); cursor: pointer; }
+.day-card { display: flex; flex-direction: column; align-items: center; gap: 8px; animation: caption-in 400ms steps(4, end) both; }
+.day-card__title { margin: 0; font-size: 28px; line-height: 36px; font-weight: 700; color: var(--brass); }
+.day-card__sub { margin: 0; font-size: 14px; line-height: 20px; color: var(--ash); }
+@media (prefers-reduced-motion: reduce) { .day-card { animation: none; } }
 .screen--caption, .screen--coda { z-index: 60; background: var(--ink); cursor: pointer; }
 .caption__text { margin: 0; max-width: calc(100% - 48px); font-size: 14px; line-height: 22px; color: var(--paper); text-align: center; word-break: keep-all; text-wrap: balance; animation: caption-in 640ms steps(5, end) both; }
 .caption__hint { position: absolute; left: 0; right: 0; bottom: 32px; font-family: var(--font-small); font-size: 9px; line-height: 12px; text-align: center; color: var(--ash); }

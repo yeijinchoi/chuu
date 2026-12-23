@@ -53,7 +53,7 @@ export function buildScript(data: DataSet, leaves: readonly Leaf[]): { chapters:
     { key: 'closing', title: '18:00 영업 종료 · 새벽 근무 수칙', lines: [...take('story', ['closing']), ...rulesOf(1)] },
     ...NIGHT.map(person),
     { key: '0444', title: '04:44 문자', lines: ['message', 'reply', 'rule', 'after'].flatMap((k) => take('story', ['at0444', k], '"나"의 문자', 'text')) },
-    { key: 'report', title: '05:00 정산', lines: [...take('story', ['missed'], '정산서', 'note'), ...take('story', ['ledger']), ...take('story', ['night'])] },
+    { key: 'report', title: '05:00 매장을 닫고 정산', lines: [...take('story', ['ledger']), ...take('story', ['missed'], '정산서', 'note')] },
   ];
   const morning = (...keys: string[]): ScriptLine[] => keys.flatMap((k) => take('story', ['morning', k], '', 'text'));
   const returned = (...items: string[]): ScriptLine[] => [...items.flatMap((k) => take('story', ['morning', 'receipt', k], '', 'text')), ...items.flatMap((k) => take('kept', [k], '맡은 물건', 'ui'))];

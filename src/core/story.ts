@@ -54,7 +54,6 @@ function* day1(s: State): Flow {
   for (const id of NIGHT_PEOPLE) yield* nightVisit(s, id, nightDef(id).time);
   yield* at0444(s, 'reply0444', STORY.at0444.message);
   yield* settle(s, 'report');
-  yield* say(s, STORY.night);
 }
 
 /** 2일차부터의 하루: 문자 영업 → 다시 온 손님(처음 만난 차례) → 새 손님 → 새벽(맡긴 차례) → 정산. 차례는 people.json의 시각이 정한다.
@@ -94,9 +93,12 @@ function* open(s: State): Flow {
   yield { type: 'sfx', id: 'sign_flip' };
   yield* guide(s, 'goal');
 }
+/** 하루의 끝: 셔터를 내리고 → 새벽 장부 → 정산서를 보낸다. 셔터는 다음 날 아침(day)에 올라간다 */
 function* settle(s: State, id: string): Flow {
   if (!s.excluded) yield* clock(s, '05:00');
   if (s.gray.light) yield* scene(s, { gray: { ...s.gray, light: false } }); // 색이 마지막 손님이었으면 04:44까지 회색이다
+  yield { type: 'close' };
+  if (s.day === 1 || s.deals.some((d) => d.day === s.day && (d.kind === 'tell' || d.kind === 'hide') && nightDef(d.who).pay)) yield* say(s, STORY.ledger);
   yield* guide(s, 'report');
   // 넘어간 손님의 물건은 하루가 지나도 찾아오는 이가 없으면 미수령이 된다
   for (const c of s.cards) if (c.byStaff && c.day < s.day) c.stamp = 'unclaimed';
@@ -105,7 +107,6 @@ function* settle(s: State, id: string): Flow {
   if (reportOf(s).blamed) s.blamed.push(s.day);
   if (!s.excluded && s.blamed.includes(s.day) && s.blamed.includes(s.day - 1)) { s.excluded = true; s.excludedOn = s.day; }
   yield* ask({ id, kind: 'report' });
-  if (s.day === 1 || s.deals.some((d) => d.day === s.day && (d.kind === 'tell' || d.kind === 'hide') && nightDef(d.who).pay)) yield* say(s, STORY.ledger);
   if (s.excludedOn === s.day) yield* say(s, s.day === 7 ? STORY.excluded.after7 : s.day === 6 ? STORY.excluded.after6 : s.day === 5 ? STORY.excluded.after5 : s.day === 4 ? STORY.excluded.after4 : STORY.excluded.after);
 }
 

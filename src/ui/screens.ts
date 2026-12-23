@@ -436,6 +436,21 @@ function pressOn(ov: Overlay, run: () => void): Overlay {
   return ov;
 }
 
+/** 다음 날로 넘어가는 날짜 화면. 저절로 닫히고, 누르면 바로 닫힌다 */
+export function dayScreen(host: HTMLElement, o: { title: string; sub: string; onDone: () => void }): Overlay {
+  const root = el('div', 'screen screen--day');
+  const card = el('div', 'day-card');
+  card.setAttribute('role', 'status');
+  card.append(el('p', 'day-card__title', o.title), el('p', 'day-card__sub', o.sub));
+  root.append(card);
+  let done = false;
+  const finish = (): void => { if (done) return; done = true; window.clearTimeout(timer); o.onDone(); };
+  const timer = window.setTimeout(finish, DAY_MS);
+  const ov = pressOn(mount(host, root), finish);
+  return { ...ov, close: () => { done = true; window.clearTimeout(timer); ov.close(); } };
+}
+const DAY_MS = 2200;
+
 /** 검은 화면의 자막 한 줄 */
 export function captionScreen(host: HTMLElement, o: { text: string; onDone: () => void }): Overlay {
   const root = el('div', 'screen screen--caption');

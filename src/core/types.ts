@@ -164,7 +164,8 @@ export type GameEvent =
   | { type: 'scene' } // slip · mark · breath · gray가 바뀌었다
   | { type: 'cut' } // 컷씬 창이 열리거나 닫힌다
   | { type: 'shutter'; down: boolean; /** 새 쪽지가 오지 않는 날 */ quiet?: true }
-  | { type: 'day' }
+  | { type: 'close' } // 하루가 끝나 셔터가 내려온다
+  | { type: 'day' } // 날짜 화면이 뜨고 셔터가 올라간다
   | { type: 'power' } // 업무폰이 켜지거나 꺼진다
   | { type: 'scroll' } // 04:44 문자 목록이 5년 전까지 거슬러 간다
   | { type: 'stage' } // 매장을 떠나 검은 화면으로

@@ -16,7 +16,7 @@ import { applyFrames } from './frames';
 import { Notifier } from './notify';
 import { openingScreen } from './opening';
 import { ME, Phone } from './phone';
-import { actScreen, captionScreen, codaScreen, endScreen, guideScreen, nameScreen, noteLines, noteScreen, resultsScreen, returnedScreen, terminalRow, titleScreen, weekScreen, type Overlay } from './screens';
+import { actScreen, captionScreen, codaScreen, dayScreen, endScreen, guideScreen, nameScreen, noteLines, noteScreen, resultsScreen, returnedScreen, terminalRow, titleScreen, weekScreen, type Overlay } from './screens';
 import { SeenLines } from './seen';
 import { sfx } from './sfx';
 import type { SheetId } from './sheets';
@@ -184,6 +184,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     renderer.setCustomer(null);
     hud.hidden = true;
     setShift('afternoon');
+    shutter.set(false);
     stage.stage.classList.add('is-monday');
     syncBgm();
   };
@@ -345,15 +346,29 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
             shutter.move(false, release);
           }
           return 'wait';
-        case 'day':
+        case 'close':
           setClosing(false);
+          sheets.close();
+          dialogue.hide();
+          phone.openTab('ledger');
+          sfx.play('shutter_down');
+          shutter.move(true, release);
+          return 'wait';
+        case 'day': {
+          setClosing(false);
+          sheets.close();
+          dialogue.hide();
+          toasts.replaceChildren();
           phone.reset();
           syncPhone();
           setShift('afternoon');
           display.showCatalog();
           syncCounter();
           syncBgm();
-          return 'continue';
+          const day = session?.state.day ?? 1;
+          showOverlay(dayScreen(stage.stage, { title: t('dayCard.title', { n: String(day) }), sub: t(`dayCard.when.${day}`), onDone: () => { closeOverlay(); sfx.play('shutter_up'); shutter.move(false, release); } }));
+          return 'wait';
+        }
         case 'power': syncPhone(); return 'continue';
         case 'scroll':
           dialogue.hide();
@@ -473,6 +488,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
     const s = g.state;
     phone.reset();
     if (s.shift === 'dawn' && !s.bookOpen) shutter.set(true); // 새벽 쪽지를 읽던 중
+    if (g.ask?.kind === 'report' || g.ask?.kind === 'week') shutter.set(true); // 매장을 닫고 정산하던 중
     setShift(s.shift);
     showVisitor();
     syncCounter();
@@ -572,7 +588,7 @@ export function startApp(stage: Stage, renderer: Renderer, opts: { debug: boolea
         dialogue.hide();
         toasts.replaceChildren();
         sfx.play('stamp');
-        showOverlay(resultsScreen(stage.stage, s, () => { answer('ok'); }));
+        showOverlay(resultsScreen(stage.stage, s, () => { sfx.play('msg_send'); answer('ok'); }));
         phone.openTab('ledger');
         break;
       case 'returned':
